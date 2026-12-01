@@ -69,8 +69,19 @@ class MetricPresenterTest extends TestCase
         ]);
 
         $this->assertSame([
-            ['user' => 'bob', 'used_gb' => '12.5'],
+            ['user' => 'bob', 'used_gb' => '12.5 GB'],
         ], $group['quota']['top']);
+    }
+
+    public function test_smart_values_use_readable_units(): void
+    {
+        $group = MetricPresenter::groups([
+            'smart.disk.sda.power_on_hours' => 22279,
+            'smart.disk.sda.written_gb' => 117342.2,
+        ]);
+
+        $this->assertSame('928d 7h', $group['smart']['disks'][0]['power_on_hours']);
+        $this->assertSame('117.3 TB', $group['smart']['disks'][0]['written_gb']);
     }
 
     public function test_quota_top_is_sorted_by_numeric_value_descending(): void

@@ -53,7 +53,7 @@ final class ServerDetailPresenter
             [
                 'label' => $this->metricLabel('disk'),
                 'value' => MetricFormatter::percent($sample->disk_used_pct),
-                'meta' => $this->usedTotal($sample->disk_used_bytes, $sample->disk_total_bytes),
+                'meta' => $this->usedStorageTotal($sample->disk_used_bytes, $sample->disk_total_bytes),
             ],
             [
                 'label' => $this->metricLabel('load'),
@@ -83,7 +83,7 @@ final class ServerDetailPresenter
                 'resources' => $this->chart(
                     'resources',
                     'Resource summary',
-                    'Last hour · '.(int) $this->server->interval_seconds.'s collector samples · WIB',
+                    'Last hour · CPU, memory, and disk',
                     'percent',
                     $this->seriesLines($range, [
                         ['metric' => 'cpu', 'label' => 'CPU', 'color' => '--chart-cpu'],
@@ -95,7 +95,7 @@ final class ServerDetailPresenter
                 'load-network' => $this->chart(
                     'load-network',
                     'Load and network',
-                    'Last hour · load 1m and network throughput · WIB',
+                    'Last hour · load and network throughput',
                     'mixed',
                     $this->seriesLines($range, [
                         ['metric' => 'load', 'label' => 'Load 1m', 'color' => '--chart-load', 'axis' => 'y', 'format' => 'load'],
@@ -111,7 +111,7 @@ final class ServerDetailPresenter
             'cpu' => $this->chart(
                 'cpu',
                 'CPU',
-                (int) $this->server->interval_seconds.'s collector · percent · WIB',
+                'CPU usage',
                 'percent',
                 $this->seriesLines($range, [
                     ['metric' => 'cpu', 'label' => 'CPU', 'color' => '--chart-cpu'],
@@ -121,7 +121,7 @@ final class ServerDetailPresenter
             'memory' => $this->chart(
                 'memory',
                 'Memory',
-                (int) $this->server->interval_seconds.'s collector · used bytes · WIB',
+                'Memory used',
                 'bytes',
                 $this->seriesLines($range, [
                     ['metric' => 'memory_bytes', 'label' => 'Memory used', 'color' => '--chart-memory'],
@@ -131,8 +131,8 @@ final class ServerDetailPresenter
             'disk' => $this->chart(
                 'disk',
                 'Disk',
-                (int) $this->server->interval_seconds.'s collector · used bytes · WIB',
-                'bytes',
+                'Disk used',
+                'storage',
                 $this->seriesLines($range, [
                     ['metric' => 'disk_bytes', 'label' => 'Disk used', 'color' => '--chart-disk'],
                 ]),
@@ -141,7 +141,7 @@ final class ServerDetailPresenter
             'load' => $this->chart(
                 'load',
                 'Load',
-                (int) $this->server->interval_seconds.'s collector · 1m load average · WIB',
+                '1m load average',
                 'load',
                 $this->seriesLines($range, [
                     ['metric' => 'load', 'label' => 'Load 1m', 'color' => '--chart-load'],
@@ -151,7 +151,7 @@ final class ServerDetailPresenter
             'network' => $this->chart(
                 'network',
                 'Network',
-                (int) $this->server->interval_seconds.'s collector · bytes per second · WIB',
+                'Network throughput',
                 'rate',
                 $this->seriesLines($range, [
                     ['metric' => 'rx', 'label' => 'Network in', 'color' => '--chart-network'],
@@ -251,7 +251,7 @@ final class ServerDetailPresenter
         return match ($key) {
             'cpu' => 'Current CPU '.MetricFormatter::percent($sample->cpu_usage_pct).' · '.$sample->cpu_cores.' cores.',
             'memory' => 'Current memory '.MetricFormatter::bytes($sample->mem_used_bytes).' of '.MetricFormatter::bytes($sample->mem_total_bytes).'.',
-            'disk' => 'Current disk '.MetricFormatter::bytes($sample->disk_used_bytes).' of '.MetricFormatter::bytes($sample->disk_total_bytes).'.',
+            'disk' => 'Current disk '.MetricFormatter::storageBytes($sample->disk_used_bytes).' of '.MetricFormatter::storageBytes($sample->disk_total_bytes).'.',
             'load' => 'Current load '.MetricFormatter::load($sample->load1).' · 5m '.MetricFormatter::load($sample->load5).' · 15m '.MetricFormatter::load($sample->load15).'.',
             'network' => 'Current '.$rx['value'].' '.$rx['unit'].'/s in · '.$tx['value'].' '.$tx['unit'].'/s out.',
             'resources' => 'Current CPU '.MetricFormatter::percent($sample->cpu_usage_pct).', memory '.MetricFormatter::percent($sample->mem_used_pct).', disk '.MetricFormatter::percent($sample->disk_used_pct).'. Last hour.',
@@ -267,6 +267,15 @@ final class ServerDetailPresenter
         }
 
         return MetricFormatter::gigabytes($used).' / '.MetricFormatter::gigabytes($total);
+    }
+
+    private function usedStorageTotal(?int $used, ?int $total): string
+    {
+        if ($used === null || $total === null) {
+            return '—';
+        }
+
+        return MetricFormatter::storageBytes($used).' / '.MetricFormatter::storageBytes($total);
     }
 
     private function since(MetricSample $sample): string

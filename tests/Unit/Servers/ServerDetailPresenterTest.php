@@ -5,7 +5,6 @@ namespace Tests\Unit\Servers;
 use App\Models\MetricSample;
 use App\Models\Server;
 use App\Servers\ServerDetailPresenter;
-use App\Support\MetricFormatter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -58,8 +57,8 @@ class ServerDetailPresenterTest extends TestCase
             'swap_total_bytes' => 0,
             'swap_used_bytes' => 0,
             'swap_used_pct' => 0,
-            'disk_total_bytes' => 100 * 1024 ** 3,
-            'disk_used_bytes' => 50 * 1024 ** 3,
+            'disk_total_bytes' => 2000 * 1000 ** 3,
+            'disk_used_bytes' => 1000 * 1000 ** 3,
             'disk_used_pct' => 50.0,
             'disk_inode_pct' => 10.0,
             'net_rx_bps' => (int) (4.2 * 1024 ** 2),
@@ -93,7 +92,7 @@ class ServerDetailPresenterTest extends TestCase
         $this->assertSame([
             ['label' => 'CPU', 'value' => '42%', 'meta' => '8 cores · iowait 2%'],
             ['label' => 'Memory', 'value' => '50%', 'meta' => '4.00 GB / 8.00 GB'],
-            ['label' => 'Disk', 'value' => '50%', 'meta' => '50.0 GB / 100.0 GB'],
+            ['label' => 'Disk', 'value' => '50%', 'meta' => '1 TB / 2 TB'],
             ['label' => 'Load', 'value' => '1.23', 'meta' => '5m 1.50 · 15m 2.00'],
             ['label' => 'Network', 'value' => '4.20 / 1.00', 'meta' => 'MB/s in · KB/s out'],
             ['label' => 'Uptime', 'value' => '38d 4h', 'meta' => 'Since 24 Mar 2026'],
@@ -111,7 +110,7 @@ class ServerDetailPresenterTest extends TestCase
 
         $resources = $charts['resources'];
         $this->assertSame('Resource summary', $resources['title']);
-        $this->assertSame('Last hour · 30s collector samples · WIB', $resources['subtitle']);
+        $this->assertSame('Last hour · CPU, memory, and disk', $resources['subtitle']);
         $this->assertSame('percent', $resources['unit']);
         $this->assertSame('Current CPU 42%, memory 50%, disk 50%. Last hour.', $resources['summary']);
         $this->assertSame(['cpu', 'memory', 'disk'], array_column($resources['series'], 'metric'));
@@ -141,13 +140,11 @@ class ServerDetailPresenterTest extends TestCase
         $charts = $this->presenter($server)->charts('performance', '24h', $sample);
 
         $this->assertSame(['cpu', 'memory', 'disk', 'load', 'network'], array_keys($charts));
-        $this->assertSame('30s collector · percent · WIB', $charts['cpu']['subtitle']);
+        $this->assertSame('CPU usage', $charts['cpu']['subtitle']);
         $this->assertSame('bytes', $charts['memory']['unit']);
         $this->assertSame('Current memory 4 GB of 8 GB.', $charts['memory']['summary']);
-        $this->assertSame(
-            'Current disk '.MetricFormatter::bytes($sample->disk_used_bytes).' of '.MetricFormatter::bytes($sample->disk_total_bytes).'.',
-            $charts['disk']['summary'],
-        );
+        $this->assertSame('storage', $charts['disk']['unit']);
+        $this->assertSame('Current disk 1 TB of 2 TB.', $charts['disk']['summary']);
         $this->assertSame('Current load 1.23 · 5m 1.50 · 15m 2.00.', $charts['load']['summary']);
         $this->assertSame('Current 4.20 MB/s in · 1.00 KB/s out.', $charts['network']['summary']);
         $this->assertSame('load', $charts['load']['unit']);

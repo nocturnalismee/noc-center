@@ -102,7 +102,7 @@ class MetricPresenter
             }
 
             if ($prefix === 'diskquota' && preg_match('/^diskquota\.top\.(.+)\.used_gb$/', $key, $matches) === 1) {
-                $quotaTop[] = ['user' => self::safeName($matches[1]), 'used_gb' => MetricFormatter::format($value, 'count')];
+                $quotaTop[] = ['user' => self::safeName($matches[1]), 'used_gb' => $value];
 
                 continue;
             }
@@ -179,8 +179,8 @@ class MetricPresenter
                 'health_label' => ucfirst($health),
                 'realloc' => MetricFormatter::format($fields['realloc'] ?? null, 'count'),
                 'pending' => MetricFormatter::format($fields['pending'] ?? null, 'count'),
-                'power_on_hours' => MetricFormatter::format($fields['power_on_hours'] ?? null, 'count'),
-                'written_gb' => MetricFormatter::format($fields['written_gb'] ?? null, 'count'),
+                'power_on_hours' => MetricFormatter::powerOn($fields['power_on_hours'] ?? null),
+                'written_gb' => MetricFormatter::storageGb($fields['written_gb'] ?? null),
             ];
         }
 
@@ -196,7 +196,7 @@ class MetricPresenter
             'cache_age' => MetricFormatter::format($flat['diskquota.cache_age_seconds'] ?? null, 'seconds'),
             'top' => array_slice(array_map(fn (array $row): array => [
                 'user' => $row['user'],
-                'used_gb' => $row['used_gb'],
+                'used_gb' => MetricFormatter::storageGb($row['used_gb']),
             ], $quotaTop), 0, self::MAX_QUOTA_USERS),
         ];
 
