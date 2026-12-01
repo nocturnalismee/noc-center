@@ -451,6 +451,6 @@ if (typeof document !== 'undefined') {
     });
 }
 
-if (typeof document !== 'undefined') {
-    document.addEventListener('theme-changed', () => refreshSeriesCharts());
+if (typeof window !== 'undefined') {
+    window.addEventListener('theme-changed', () => refreshSeriesCharts());
 }
