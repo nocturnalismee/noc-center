@@ -72,7 +72,7 @@
                                         <td class="py-2.5 pr-4 text-[13px] {{ $healthTone }}">{{ $disk['health_label'] }}</td>
                                         <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['realloc'] }}</td>
                                         <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['pending'] }}</td>
-                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['power_on_hours'] }}</td>
+                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub" @if ($disk['power_on_hours_title']) title="{{ $disk['power_on_hours_title'] }}" @endif>{{ $disk['power_on_hours'] }}</td>
                                         <td class="py-2.5 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['written_gb'] }}</td>
                                     </tr>
                                 @endforeach

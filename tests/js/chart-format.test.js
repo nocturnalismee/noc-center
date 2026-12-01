@@ -15,6 +15,9 @@ test('storage uses decimal units', () => {
     assert.equal(formatStorageGb(117342.2), '117.3 TB');
     assert.equal(formatStorageGb(0), '0 B');
     assert.equal(formatStorageBytes(1000 ** 4), '1 TB');
+    assert.equal(formatStorageBytes(999.7), '999.7 B');
+    assert.equal(formatStorageBytes(999999), '1 MB');
+    assert.equal(formatStorageBytes(999.96 * 1000 ** 3), '1 TB');
 });
 
 test('network rates append per second', () => {

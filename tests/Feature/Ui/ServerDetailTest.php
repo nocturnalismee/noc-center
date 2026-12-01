@@ -198,28 +198,37 @@ class ServerDetailTest extends TestCase
         $server = $this->server();
         $this->sample($server);
 
-        $this->actingAs($viewer)
+        $overview = $this->actingAs($viewer)
             ->get(route('servers.show', $server))
             ->assertOk()
             ->assertSee('Data as of')
             ->assertSee('WIB')
             ->assertDontSee('collector samples')
-            ->assertDontSee('60s collector');
+            ->assertDontSee('60s collector')
+            ->getContent();
 
-        $this->actingAs($viewer)
+        $this->assertSame(1, substr_count($overview, 'Data as of'));
+
+        $performance = $this->actingAs($viewer)
             ->get(route('servers.show', ['server' => $server, 'tab' => 'performance']))
             ->assertOk()
             ->assertSee('Data as of')
             ->assertSee('WIB')
             ->assertDontSee('downsampled for display')
-            ->assertDontSee('60s collector');
+            ->assertDontSee('60s collector')
+            ->getContent();
+
+        $this->assertSame(1, substr_count($performance, 'Data as of'));
 
         foreach (['panel', 'modules'] as $tab) {
-            $this->actingAs($viewer)
+            $html = $this->actingAs($viewer)
                 ->get(route('servers.show', ['server' => $server, 'tab' => $tab]))
                 ->assertOk()
                 ->assertSee('Data as of')
-                ->assertSee('WIB');
+                ->assertSee('WIB')
+                ->getContent();
+
+            $this->assertSame(1, substr_count($html, 'Data as of'), $tab);
         }
     }
 

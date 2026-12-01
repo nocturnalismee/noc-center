@@ -69,7 +69,7 @@ class MetricPresenterTest extends TestCase
         ]);
 
         $this->assertSame([
-            ['user' => 'bob', 'used_gb' => '12.5 GB'],
+            ['user' => 'bob', 'used_gb' => '13.4 GB'],
         ], $group['quota']['top']);
     }
 
@@ -81,6 +81,7 @@ class MetricPresenterTest extends TestCase
         ]);
 
         $this->assertSame('928d 7h', $group['smart']['disks'][0]['power_on_hours']);
+        $this->assertSame('22279 hours', $group['smart']['disks'][0]['power_on_hours_title']);
         $this->assertSame('117.3 TB', $group['smart']['disks'][0]['written_gb']);
     }
 

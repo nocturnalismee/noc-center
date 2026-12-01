@@ -167,7 +167,6 @@ class ServerDetailPresenterTest extends TestCase
     public function test_itsm_facts(): void
     {
         $server = $this->server();
-        $sample = $this->sample($server);
 
         $this->assertSame([
             'Hostname' => 'web-01.example.test',
@@ -178,10 +177,9 @@ class ServerDetailPresenterTest extends TestCase
             'Location' => 'nbg1',
             'Panel' => 'cpanel',
             'Agent' => 'v1.4.2',
-            'Last sample' => $sample->collected_at->diffForHumans(short: true),
             'OS' => 'Ubuntu 24.04',
             'Kernel' => '6.8.0-generic',
-        ], $this->presenter($server)->itsm($sample));
+        ], $this->presenter($server)->itsm());
     }
 
     public function test_itsm_fallbacks_without_a_sample(): void
@@ -199,12 +197,11 @@ class ServerDetailPresenterTest extends TestCase
             'kernel' => null,
         ]);
 
-        $itsm = $this->presenter($server)->itsm(null);
+        $itsm = $this->presenter($server)->itsm();
 
         $this->assertSame('—', $itsm['Primary IP']);
         $this->assertSame('—', $itsm['Agent']);
         $this->assertSame('—', $itsm['OS']);
-        $this->assertSame('No sample yet', $itsm['Last sample']);
     }
 
     public function test_last_seen(): void

@@ -38,6 +38,7 @@
 **Interfaces:**
 - Produces: `MetricFormatter::storageBytes(mixed $value): string`
 - Produces: `MetricFormatter::storageGb(mixed $value): string`
+- Produces: `MetricFormatter::storageGib(mixed $value): string`
 - Produces: `MetricFormatter::powerOn(mixed $hours): string`
 
 - [ ] **Step 1: Write failing formatter tests**
@@ -68,7 +69,7 @@ Expected: FAIL because the methods do not exist.
 
 - [ ] **Step 3: Implement the formatters**
 
-Add `storageBytes()` with decimal units `B`, `KB`, `MB`, `GB`, `TB`, `PB`, `storageGb()` delegating `$gb * 1000 ** 3`, and `powerOn()` splitting hours into `d` and `h`. Reuse the existing decimal-string trimming rule. Return `—` for null and `0 B` for zero.
+Add `storageBytes()` with decimal units `B`, `KB`, `MB`, `GB`, `TB`, `PB`, `storageGb()` delegating `$gb * 1000 ** 3`, `storageGib()` delegating `$gib * 1024 ** 3` for the quota source, and `powerOn()` splitting hours into `d` and `h`. Promote a rounded `1000` to the next unit. Return `—` for null and `0 B` for zero.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -121,7 +122,8 @@ In `ServerDetailPresenter`:
 - Set the disk chart unit to `storage`.
 
 In `MetricPresenter`:
-- Use `MetricFormatter::storageGb()` for `used_gb` and `written_gb`.
+- Use `MetricFormatter::storageGib()` for `used_gb` and
+  `MetricFormatter::storageGb()` for `written_gb`.
 - Use `MetricFormatter::powerOn()` for `power_on_hours`.
 - Keep sorting quota rows by the numeric source value before formatting, so text fallbacks still sort predictably.
 

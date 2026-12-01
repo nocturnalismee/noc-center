@@ -27,7 +27,7 @@ class MetricPresenter
      * @return array{
      *     groups: list<array{key:string,label:string,rows:list<array{key:string,label:string,value:string,type:string}>}>,
      *     services: list<array{name:string,installed:string,enabled:string,running:string,severity:string}>,
-     *     smart: array{status:string,status_label:string,detail:string,cache_age:string,disks:list<array{device:string,health:string,health_label:string,realloc:string,pending:string,power_on_hours:string,written_gb:string}>},
+     *     smart: array{status:string,status_label:string,detail:string,cache_age:string,disks:list<array{device:string,health:string,health_label:string,realloc:string,pending:string,power_on_hours:string,power_on_hours_title:?string,written_gb:string}>},
      *     quota: array{accounts:string,over:string,cache_age:string,top:list<array{user:string,used_gb:string}>},
      *     imunify: array{scanning:string,age:string,files:string,target:string,cache_age:string},
      *     queries: list<array{user:string,db:string,state:string,time:string,info:string}>,
@@ -180,6 +180,9 @@ class MetricPresenter
                 'realloc' => MetricFormatter::format($fields['realloc'] ?? null, 'count'),
                 'pending' => MetricFormatter::format($fields['pending'] ?? null, 'count'),
                 'power_on_hours' => MetricFormatter::powerOn($fields['power_on_hours'] ?? null),
+                'power_on_hours_title' => is_numeric($fields['power_on_hours'] ?? null)
+                    ? (int) $fields['power_on_hours'].' hours'
+                    : null,
                 'written_gb' => MetricFormatter::storageGb($fields['written_gb'] ?? null),
             ];
         }
@@ -196,7 +199,7 @@ class MetricPresenter
             'cache_age' => MetricFormatter::format($flat['diskquota.cache_age_seconds'] ?? null, 'seconds'),
             'top' => array_slice(array_map(fn (array $row): array => [
                 'user' => $row['user'],
-                'used_gb' => MetricFormatter::storageGb($row['used_gb']),
+                'used_gb' => MetricFormatter::storageGib($row['used_gb']),
             ], $quotaTop), 0, self::MAX_QUOTA_USERS),
         ];
 

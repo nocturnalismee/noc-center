@@ -93,6 +93,12 @@ class PanelMetricsTest extends TestCase
             ->assertOk()
             ->assertSee('mailman')
             ->assertSee('Stopped (ignored)');
+
+        $this->actingAs($admin)
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'panel']))
+            ->assertOk()
+            ->assertSee('caption class="sr-only">Reported services and their running state', false)
+            ->assertSee('scope="col"', false);
     }
 
     public function test_viewers_never_see_mysql_query_text(): void
@@ -196,8 +202,12 @@ class PanelMetricsTest extends TestCase
             ->assertSee('928d 7h')
             ->assertSee('117.3 TB')
             ->assertSee('alice')
-            ->assertSee('12.5 GB')
+            ->assertSee('13.4 GB')
+            ->assertSee('title="22279 hours"', false)
             ->assertSee('public_html')
+            ->assertSee('caption class="sr-only">SMART health, lifetime hours, and bytes written per disk', false)
+            ->assertSee('caption class="sr-only">Largest disk quota usage by account', false)
+            ->assertSee('scope="col"', false)
             ->assertSee('1024')
             ->assertSee('3');
     }

@@ -103,7 +103,7 @@ class Show extends Component
             'lastSeen' => $presenter->lastSeen(),
             'statusState' => $this->server->status()->value,
             'issueLabels' => $presenter->issueLabels(),
-            'itsm' => $presenter->itsm($sample),
+            'itsm' => $presenter->itsm(),
             'panel' => $panel,
         ]);
     }

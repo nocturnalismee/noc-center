@@ -36,10 +36,6 @@ export function formatStorageBytes(value) {
         return '—';
     }
 
-    if (Math.abs(number) < STORAGE_BASE) {
-        return `${Math.round(number)} B`;
-    }
-
     let scaled = Math.abs(number);
     let unit = 0;
 
@@ -48,9 +44,17 @@ export function formatStorageBytes(value) {
         unit++;
     }
 
-    const decimals = scaled >= 10 ? 1 : 2;
+    let decimals = scaled >= 10 ? 1 : 2;
+    let rendered = trimNumber(scaled.toFixed(decimals));
 
-    return `${number < 0 ? '-' : ''}${trimNumber(scaled.toFixed(decimals))} ${BYTE_UNITS[unit]}`;
+    if (Number(rendered) >= STORAGE_BASE && unit < BYTE_UNITS.length - 1) {
+        scaled /= STORAGE_BASE;
+        unit++;
+        decimals = scaled >= 10 ? 1 : 2;
+        rendered = trimNumber(scaled.toFixed(decimals));
+    }
+
+    return `${number < 0 ? '-' : ''}${rendered} ${BYTE_UNITS[unit]}`;
 }
 
 export function formatStorageGb(value) {

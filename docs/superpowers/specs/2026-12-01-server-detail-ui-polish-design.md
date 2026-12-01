@@ -44,8 +44,10 @@ place per tab.
 
 - Add `MetricFormatter::storageBytes()` with decimal units (`B`, `KB`, `MB`,
   `GB`, `TB`, `PB`, base 1000).
-- Add `MetricFormatter::storageGb()` for values already expressed in GB
-  (`written_gb`, `used_gb`).
+- Add `MetricFormatter::storageGb()` for values already expressed in decimal
+  GB (`written_gb`).
+- Add `MetricFormatter::storageGib()` for quota values the agent derives from
+  binary GiB, so they are converted to true bytes before decimal formatting.
 - Keep `MetricFormatter::bytes()` and `gigabytes()` binary for memory and
   network.
 - Add a chart unit named `storage` so the disk chart axis and tooltips use the
@@ -59,8 +61,12 @@ Examples:
 | `1000 GB` | `1 TB` |
 | `950 GB` | `950 GB` |
 | `117342.2 GB` | `117.3 TB` |
-| `72.1 GB` | `72.1 GB` |
+| `72.1 GiB` (agent quota value) | `77.4 GB` |
 | `0` | `0 B` |
+
+Quota values arrive as GiB because the agent divides `repquota` 1 KiB
+blocks by 1048576. Convert them to bytes before formatting so the Modules
+table agrees with the decimal disk totals elsewhere on the page.
 
 ### Power-on duration
 
@@ -100,7 +106,7 @@ Examples:
 - Edit server detail on a host with a `1000 GB` disk: the summary shows `1 TB`.
 - SMART `Power-on` `22279` shows `928d 7h`; `Written` `117342.2` shows
   `117.3 TB`.
-- Disk quota `72.1` shows `72.1 GB`.
+- Disk quota `72.1 GiB` shows `77.4 GB`.
 - Overview and Performance each show the interval once and `WIB` once per
   sample timestamp, not in every chart subtitle.
 - Panel and Modules each show a sample timestamp, and their numeric tables are

@@ -165,7 +165,7 @@ final class ServerDetailPresenter
     /**
      * @return array<string, string>
      */
-    public function itsm(?MetricSample $sample): array
+    public function itsm(): array
     {
         return [
             'Hostname' => $this->server->hostname,
@@ -176,9 +176,6 @@ final class ServerDetailPresenter
             'Location' => $this->server->location ?: '—',
             'Panel' => $this->server->panel ?: '—',
             'Agent' => $this->server->agent_version ? 'v'.$this->server->agent_version : '—',
-            'Last sample' => $sample === null
-                ? 'No sample yet'
-                : $sample->collected_at->diffForHumans(short: true),
             'OS' => trim(($this->server->os_name ?? '').' '.($this->server->os_version ?? '')) ?: '—',
             'Kernel' => $this->server->kernel ?: '—',
         ];

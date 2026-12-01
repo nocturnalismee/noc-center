@@ -340,8 +340,9 @@ Maximum four series. No dual axes. Units live in the tick labels and legend.
   for a while”.
 - Times: UTC in storage, `Asia/Jakarta` in the UI, always with a timezone
   hint on first use.
-- Numbers: thousands separators, one decimal for percentages, binary units
-  for disk/memory.
+- Numbers: thousands separators, one decimal for percentages. Memory and
+  network use binary units; disk, SMART, and quota storage use compact
+  decimal units (1000-based).
 - Destructive actions name the object: “Revoke token `noc_7f3a…`”.
 - Error messages say what failed, why if known, and what to do next; never
   echo secrets or raw query text.

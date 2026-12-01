@@ -7,9 +7,9 @@ use Illuminate\Support\Str;
 /**
  * The single implementation of metric value formatting.
  *
- * Visible output is preserved from the previous per-component helpers; do not
- * introduce a new formatting style here. Locale, timezone and timestamp
- * rendering stay in the views/presenters.
+ * Server metrics keep their established binary units; panel/module storage
+ * uses compact decimal units. Locale, timezone and timestamp rendering stay
+ * in the views/presenters.
  */
 final class MetricFormatter
 {
@@ -94,13 +94,38 @@ final class MetricFormatter
             $unit++;
         }
 
-        if ($bytes === 0.0) {
-            return '0 B';
+        $decimals = $bytes >= 10 ? 1 : 2;
+        $scaled = number_format($bytes, $decimals, '.', '');
+
+        // Rounding can push a value such as 999.96 GB to "1000.0"; promote
+        // that to the next unit instead of showing an awkward 1000 GB.
+        if ((float) $scaled >= 1000 && $unit < count($units) - 1) {
+            $bytes /= 1000;
+            $unit++;
+            $decimals = $bytes >= 10 ? 1 : 2;
+            $scaled = number_format($bytes, $decimals, '.', '');
         }
 
-        $scaled = number_format($bytes, $bytes >= 10 ? 1 : 2, '.', '');
-
         return rtrim(rtrim($scaled, '0'), '.').' '.$units[$unit];
+    }
+
+    /**
+     * Convert a value the agent reports in GiB into compact decimal storage.
+     *
+     * `repquota` reports 1 KiB blocks, and `agent/modules/diskquota.sh`
+     * divides them by 1048576, so `diskquota.top.*.used_gb` is really GiB.
+     */
+    public static function storageGib(mixed $value): string
+    {
+        if ($value === null) {
+            return '—';
+        }
+
+        if (! is_numeric($value)) {
+            return self::text($value);
+        }
+
+        return self::storageBytes((float) $value * 1024 ** 3);
     }
 
     public static function storageGb(mixed $value): string
