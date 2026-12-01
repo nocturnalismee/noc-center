@@ -43,7 +43,7 @@
 
 - [ ] **Step 1: Write failing formatter tests**
 
-Add tests for `1000` GB -> `1 TB`, `950` GB -> `950 GB`, `117342.2` GB -> `117.3 TB`, `0` -> `0 B`, null -> `—`, and `22279` hours -> `928d 7h`.
+Add tests for `1000` GB -> `1 TB`, `950` GB -> `950 GB`, `117342.2` GB -> `117.3 TB`, `0` -> `0 B`, null -> `—`, `23` hours -> `23h`, and `22279` hours -> `928d`.
 
 ```php
 public function test_storage_bytes_uses_decimal_units(): void
@@ -55,9 +55,11 @@ public function test_storage_bytes_uses_decimal_units(): void
     $this->assertSame('—', MetricFormatter::storageGb(null));
 }
 
-public function test_power_on_formats_days_and_hours(): void
+public function test_power_on_uses_hours_below_a_day_and_days_at_or_above(): void
 {
-    $this->assertSame('928d 7h', MetricFormatter::powerOn(22279));
+    $this->assertSame('23h', MetricFormatter::powerOn(23));
+    $this->assertSame('1d', MetricFormatter::powerOn(24));
+    $this->assertSame('928d', MetricFormatter::powerOn(22279));
     $this->assertSame('—', MetricFormatter::powerOn(null));
 }
 ```
@@ -105,7 +107,7 @@ Update `tests/Unit/Servers/ServerDetailPresenterTest.php`:
 - Disk chart unit becomes `storage`.
 
 Update `tests/Unit/Support/MetricPresenterTest.php`:
-- `power_on_hours` `22279` becomes `928d 7h`.
+- `power_on_hours` `22279` becomes `928d`.
 - `written_gb` `117342.2` becomes `117.3 TB`.
 - quota `12.5` becomes `12.5 GB`.
 
@@ -199,7 +201,7 @@ Update `tests/Feature/Ui/ServerDetailTest.php`:
 - Assert Panel and Modules render `Data as of`.
 
 Update `tests/Feature/Ui/PanelMetricsTest.php`:
-- Assert `928d 7h` and `117.3 TB` render.
+- Assert `928d` and `117.3 TB` render.
 - Assert quota `12.5 GB` renders.
 - Assert `Stopped (ignored)` still renders.
 

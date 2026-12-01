@@ -87,10 +87,13 @@ class MetricFormatterTest extends TestCase
         $this->assertSame('1.5 GB', MetricFormatter::storageBytes('1.5 GB'));
     }
 
-    public function test_power_on_formats_days_and_hours(): void
+    public function test_power_on_uses_hours_below_a_day_and_days_at_or_above(): void
     {
-        $this->assertSame('928d 7h', MetricFormatter::powerOn(22279));
-        $this->assertSame('1551d 12h', MetricFormatter::powerOn(37236));
+        $this->assertSame('23h', MetricFormatter::powerOn(23));
+        $this->assertSame('1d', MetricFormatter::powerOn(24));
+        $this->assertSame('1d', MetricFormatter::powerOn(25));
+        $this->assertSame('928d', MetricFormatter::powerOn(22279));
+        $this->assertSame('1551d', MetricFormatter::powerOn(37236));
         $this->assertSame('7h', MetricFormatter::powerOn(7));
         $this->assertSame('0h', MetricFormatter::powerOn(0));
         $this->assertSame('—', MetricFormatter::powerOn(null));

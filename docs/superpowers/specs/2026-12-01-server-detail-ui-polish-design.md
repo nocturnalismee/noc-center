@@ -70,7 +70,8 @@ table agrees with the decimal disk totals elsewhere on the page.
 
 ### Power-on duration
 
-- Add `MetricFormatter::powerOn()`: days and hours, for example `928d 7h`.
+- Add `MetricFormatter::powerOn()`: hours below 24 (`23h`), days at or above
+  24 (`928d`).
 - Keep the exact hour count in the cell's `title` attribute for anyone who
   needs it.
 
@@ -104,7 +105,7 @@ table agrees with the decimal disk totals elsewhere on the page.
 ## Acceptance
 
 - Edit server detail on a host with a `1000 GB` disk: the summary shows `1 TB`.
-- SMART `Power-on` `22279` shows `928d 7h`; `Written` `117342.2` shows
+- SMART `Power-on` `22279` shows `928d`; `Written` `117342.2` shows
   `117.3 TB`.
 - Disk quota `72.1 GiB` shows `77.4 GB`.
 - Overview and Performance each show the interval once and `WIB` once per

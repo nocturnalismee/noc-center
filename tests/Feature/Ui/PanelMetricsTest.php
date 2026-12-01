@@ -199,7 +199,7 @@ class PanelMetricsTest extends TestCase
             ->assertSee('Healthy')
             ->assertSee('Failed')
             ->assertSee('text-critical', false)
-            ->assertSee('928d 7h')
+            ->assertSee('928d')
             ->assertSee('117.3 TB')
             ->assertSee('alice')
             ->assertSee('13.4 GB')

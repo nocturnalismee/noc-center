@@ -80,7 +80,7 @@ class MetricPresenterTest extends TestCase
             'smart.disk.sda.written_gb' => 117342.2,
         ]);
 
-        $this->assertSame('928d 7h', $group['smart']['disks'][0]['power_on_hours']);
+        $this->assertSame('928d', $group['smart']['disks'][0]['power_on_hours']);
         $this->assertSame('22279 hours', $group['smart']['disks'][0]['power_on_hours_title']);
         $this->assertSame('117.3 TB', $group['smart']['disks'][0]['written_gb']);
     }

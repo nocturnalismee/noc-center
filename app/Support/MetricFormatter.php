@@ -152,10 +152,12 @@ final class MetricFormatter
         }
 
         $total = max(0, (int) $hours);
-        $days = intdiv($total, 24);
-        $remaining = $total % 24;
 
-        return $days > 0 ? $days.'d '.$remaining.'h' : $remaining.'h';
+        if ($total < 24) {
+            return $total.'h';
+        }
+
+        return intdiv($total, 24).'d';
     }
 
     /**
