@@ -71,7 +71,47 @@ class ExpectedStoppedServicesTest extends TestCase
             ->set('expected_stopped_services', 'mailman, bad service')
             ->call('save')
             ->assertHasErrors('expected_stopped_services')
-            ->assertSee('Use only lowercase letters, numbers, hyphens, and underscores in service names.');
+            ->assertSee('Use only letters, numbers, hyphens, and underscores in service names.');
+
+        $this->assertNull($server->fresh()->expected_stopped_services);
+    }
+
+    public function test_edit_can_clear_expected_stopped_services(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = Server::query()->create([
+            'name' => 'mail-01',
+            'hostname' => 'mail-01.example.test',
+            'expected_stopped_services' => ['mailman'],
+        ]);
+
+        $this->actingAs($operator);
+
+        Livewire::test(Edit::class, ['server' => $server])
+            ->set('expected_stopped_services', '')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('expected_stopped_services', '');
+
+        $this->assertSame([], $server->fresh()->expected_stopped_services);
+    }
+
+    public function test_edit_reports_every_invalid_service_name(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = Server::query()->create([
+            'name' => 'mail-01',
+            'hostname' => 'mail-01.example.test',
+        ]);
+
+        $this->actingAs($operator);
+
+        Livewire::test(Edit::class, ['server' => $server])
+            ->set('expected_stopped_services', 'bad service, '.str_repeat('a', 65))
+            ->call('save')
+            ->assertHasErrors('expected_stopped_services')
+            ->assertSee('Use only letters, numbers, hyphens, and underscores in service names.')
+            ->assertSee('Each service name must be 64 characters or fewer.');
 
         $this->assertNull($server->fresh()->expected_stopped_services);
     }

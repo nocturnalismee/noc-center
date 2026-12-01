@@ -300,6 +300,7 @@ class MetricPresenter
 
         if (
             $service['installed'] === true
+            && $service['enabled'] === true
             && $service['running'] === false
             && in_array(Str::lower($service['name']), $expectedStopped, true)
         ) {

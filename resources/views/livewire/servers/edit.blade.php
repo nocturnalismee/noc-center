@@ -217,7 +217,7 @@
                             Comma-separated. These installed services may stay stopped without opening a service down issue. Example: mailman.
                         </p>
                         @error('expected_stopped_services')
-                            <p id="expected-stopped-services-error" class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
+                            <p id="expected-stopped-services-error" class="mt-1.5 text-[12px] text-critical">{{ implode(' ', $errors->get('expected_stopped_services')) }}</p>
                         @enderror
                     </div>
 

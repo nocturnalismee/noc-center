@@ -87,12 +87,17 @@ class Edit extends Component
             // Keep the entered values on screen and show the service's rules
             // inline. The service remains the single source of validation.
             $errors = $exception->errors();
+            $serviceErrors = [];
 
             foreach ($errors as $key => $messages) {
                 if (str_starts_with($key, 'expected_stopped_services.')) {
-                    $errors['expected_stopped_services'] ??= $messages;
+                    $serviceErrors = array_merge($serviceErrors, $messages);
                     unset($errors[$key]);
                 }
+            }
+
+            if ($serviceErrors !== []) {
+                $errors['expected_stopped_services'] = array_values(array_unique($serviceErrors));
             }
 
             $this->setErrorBag($errors);

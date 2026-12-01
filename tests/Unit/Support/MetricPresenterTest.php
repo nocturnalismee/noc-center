@@ -40,6 +40,17 @@ class MetricPresenterTest extends TestCase
         $this->assertSame('critical', $services['httpd']['severity']);
     }
 
+    public function test_an_expected_service_that_is_disabled_is_not_marked_ignored(): void
+    {
+        $group = MetricPresenter::groups([
+            'service.mailman.installed' => 1,
+            'service.mailman.enabled' => 0,
+            'service.mailman.running' => 0,
+        ], ['mailman']);
+
+        $this->assertSame('critical', $group['services'][0]['severity']);
+    }
+
     public function test_an_expected_service_that_is_running_stays_ok(): void
     {
         $group = MetricPresenter::groups([

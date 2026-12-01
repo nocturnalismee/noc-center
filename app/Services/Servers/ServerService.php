@@ -159,7 +159,7 @@ class ServerService
         ], [
             'expected_stopped_services.max' => 'List at most 50 expected stopped services.',
             'expected_stopped_services.*.max' => 'Each service name must be 64 characters or fewer.',
-            'expected_stopped_services.*.regex' => 'Use only lowercase letters, numbers, hyphens, and underscores in service names.',
+            'expected_stopped_services.*.regex' => 'Use only letters, numbers, hyphens, and underscores in service names.',
         ])->validate();
 
         $wasEnabled = (bool) $server->alerts_enabled;
