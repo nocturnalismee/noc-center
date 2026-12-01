@@ -360,6 +360,54 @@ class IssueDetectorTest extends TestCase
         ], $issues->details[AlertRule::ServiceDown->value]);
     }
 
+    public function test_expected_stopped_services_are_excluded_from_service_down(): void
+    {
+        $server = $this->server();
+        $server->update(['expected_stopped_services' => ['mailman']]);
+
+        $issues = $this->detect($this->sample(server: $server), [
+            'service.mailman.installed' => 1,
+            'service.mailman.enabled' => 1,
+            'service.mailman.running' => 0,
+            'service.httpd.installed' => 1,
+            'service.httpd.enabled' => 1,
+            'service.httpd.running' => 0,
+        ], []);
+
+        $this->assertSame(
+            ['httpd'],
+            $issues->details[AlertRule::ServiceDown->value]['value'],
+        );
+    }
+
+    public function test_a_server_with_only_expected_stopped_services_has_no_service_down(): void
+    {
+        $server = $this->server();
+        $server->update(['expected_stopped_services' => ['mailman']]);
+
+        $issues = $this->detect($this->sample(server: $server), [
+            'service.mailman.installed' => 1,
+            'service.mailman.enabled' => 1,
+            'service.mailman.running' => 0,
+        ], []);
+
+        $this->assertSame([], $issues->codes);
+    }
+
+    public function test_expected_stopped_service_matching_is_case_insensitive(): void
+    {
+        $server = $this->server();
+        $server->update(['expected_stopped_services' => ['mailman']]);
+
+        $issues = $this->detect($this->sample(server: $server), [
+            'service.Mailman.installed' => 1,
+            'service.Mailman.enabled' => 1,
+            'service.Mailman.running' => 0,
+        ], []);
+
+        $this->assertSame([], $issues->codes);
+    }
+
     public function test_a_running_service_does_not_trigger(): void
     {
         $this->assertSame([], $this->detect($this->sample(), [

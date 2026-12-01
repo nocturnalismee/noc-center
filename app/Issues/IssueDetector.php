@@ -73,7 +73,7 @@ class IssueDetector
             $this->percentage($latest->disk_inode_pct, AlertRule::InodeHigh),
             $this->loadHigh($server, $latest),
             $this->smartStatus($panelMetrics, $extensions) ?? $this->smartSectors($panelMetrics, $extensions),
-            $this->serviceDown($panelMetrics, $extensions),
+            $this->serviceDown($server, $panelMetrics, $extensions),
             $this->mysqlUnreachable($panelMetrics),
             $this->quotaOver($panelMetrics),
             $this->moduleCacheStale($panelMetrics, $extensions, $now),
@@ -289,11 +289,16 @@ class IssueDetector
      * Installed and enabled but not running. Only an explicit report for all
      * three states can be judged; a partial report is not "installed".
      */
-    private function serviceDown(array $panelMetrics, array $extensions): ?array
+    private function serviceDown(Server $server, array $panelMetrics, array $extensions): ?array
     {
         if (! $this->enabled(AlertRule::ServiceDown)) {
             return null;
         }
+
+        $expected = array_map(
+            static fn (mixed $name): string => Str::lower(trim((string) $name)),
+            (array) ($server->expected_stopped_services ?? []),
+        );
 
         $services = [];
 
@@ -317,6 +322,10 @@ class IssueDetector
             }
 
             if (($states['running'] ?? null) !== null && ! $this->truthy($states['running'])) {
+                if (in_array(Str::lower((string) $name), $expected, true)) {
+                    continue;
+                }
+
                 $down[] = (string) $name;
             }
         }
