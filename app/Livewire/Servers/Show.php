@@ -53,10 +53,13 @@ class Show extends Component
         if (in_array($tab, ['panel', 'modules'], true)) {
             $detail = $sample?->detail()->first();
 
-            $panel = MetricPresenter::groups(array_merge(
-                $detail?->panel_metrics ?? [],
-                $detail?->extensions ?? [],
-            ));
+            $panel = MetricPresenter::groups(
+                array_merge(
+                    $detail?->panel_metrics ?? [],
+                    $detail?->extensions ?? [],
+                ),
+                $this->server->expected_stopped_services ?? [],
+            );
         }
 
         if ($tab === 'alerts') {

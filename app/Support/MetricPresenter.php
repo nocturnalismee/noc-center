@@ -38,8 +38,13 @@ class MetricPresenter
      *     total: int
      * }
      */
-    public static function groups(array $flat): array
+    public static function groups(array $flat, array $expectedStoppedServices = []): array
     {
+        $expectedStopped = array_map(
+            static fn (mixed $name): string => Str::lower(trim((string) $name)),
+            $expectedStoppedServices,
+        );
+
         $groups = [];
         $services = [];
         $smartDisks = [];
@@ -148,7 +153,7 @@ class MetricPresenter
                 'installed' => MetricFormatter::boolLabel($service['installed']),
                 'enabled' => MetricFormatter::boolLabel($service['enabled']),
                 'running' => MetricFormatter::boolLabel($service['running']),
-                'severity' => self::serviceSeverity($service),
+                'severity' => self::serviceSeverity($service, $expectedStopped),
             ];
         }
 
@@ -287,10 +292,18 @@ class MetricPresenter
     /**
      * @param  array{installed:?bool,enabled:?bool,running:?bool}  $service
      */
-    private static function serviceSeverity(array $service): string
+    private static function serviceSeverity(array $service, array $expectedStopped): string
     {
         if ($service['installed'] === false) {
             return 'unknown';
+        }
+
+        if (
+            $service['installed'] === true
+            && $service['running'] === false
+            && in_array(Str::lower($service['name']), $expectedStopped, true)
+        ) {
+            return 'ignored';
         }
 
         if ($service['installed'] === true && $service['running'] === false) {

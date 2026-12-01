@@ -62,6 +62,9 @@
                                             'critical' => 'text-critical',
                                             default => 'text-text-muted',
                                         };
+                                        $stateLabel = $service['severity'] === 'ignored'
+                                            ? 'Stopped (ignored)'
+                                            : ucfirst($service['severity']);
                                     @endphp
                                     <tr class="border-b border-divider">
                                         <td class="py-2.5 pr-4 font-mono text-[13px] text-text">{{ $service['name'] }}</td>
@@ -71,7 +74,7 @@
                                         <td class="py-2.5">
                                             <span class="inline-flex items-center gap-1.5 text-[13px] {{ $tone }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
-                                                {{ ucfirst($service['severity']) }}
+                                                {{ $stateLabel }}
                                             </span>
                                         </td>
                                     </tr>

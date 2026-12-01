@@ -74,6 +74,27 @@ class PanelMetricsTest extends TestCase
             ->assertDontSee("SELECT * FROM users WHERE id = 1 AND email = 'a@example.test'");
     }
 
+    public function test_expected_stopped_services_render_as_ignored(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $server = $this->server([
+            'expected_stopped_services' => ['mailman'],
+        ]);
+        $sample = $this->sample($server);
+
+        $this->detail($sample, [
+            'service.mailman.installed' => true,
+            'service.mailman.enabled' => true,
+            'service.mailman.running' => false,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'panel']))
+            ->assertOk()
+            ->assertSee('mailman')
+            ->assertSee('Stopped (ignored)');
+    }
+
     public function test_viewers_never_see_mysql_query_text(): void
     {
         $viewer = User::factory()->create();

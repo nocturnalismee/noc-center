@@ -23,6 +23,34 @@ class MetricPresenterTest extends TestCase
         ], $group['quota']['top']);
     }
 
+    public function test_expected_stopped_services_are_marked_ignored_and_others_stay_critical(): void
+    {
+        $group = MetricPresenter::groups([
+            'service.mailman.installed' => 1,
+            'service.mailman.enabled' => 1,
+            'service.mailman.running' => 0,
+            'service.httpd.installed' => 1,
+            'service.httpd.enabled' => 1,
+            'service.httpd.running' => 0,
+        ], ['mailman']);
+
+        $services = collect($group['services'])->keyBy('name');
+
+        $this->assertSame('ignored', $services['mailman']['severity']);
+        $this->assertSame('critical', $services['httpd']['severity']);
+    }
+
+    public function test_an_expected_service_that_is_running_stays_ok(): void
+    {
+        $group = MetricPresenter::groups([
+            'service.mailman.installed' => 1,
+            'service.mailman.enabled' => 1,
+            'service.mailman.running' => 1,
+        ], ['mailman']);
+
+        $this->assertSame('ok', $group['services'][0]['severity']);
+    }
+
     public function test_quota_used_gb_formats_numeric_values(): void
     {
         $group = MetricPresenter::groups([
