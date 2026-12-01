@@ -56,6 +56,33 @@ class MetricFormatterTest extends TestCase
         $this->assertSame('—', MetricFormatter::gigabytes(null));
     }
 
+    public function test_storage_gb_uses_decimal_units(): void
+    {
+        $this->assertSame('1 TB', MetricFormatter::storageGb(1000));
+        $this->assertSame('950 GB', MetricFormatter::storageGb(950));
+        $this->assertSame('117.3 TB', MetricFormatter::storageGb(117342.2));
+        $this->assertSame('72.1 GB', MetricFormatter::storageGb(72.1));
+        $this->assertSame('0 B', MetricFormatter::storageGb(0));
+        $this->assertSame('—', MetricFormatter::storageGb(null));
+        $this->assertSame('1.5 GB', MetricFormatter::storageGb('1.5 GB'));
+    }
+
+    public function test_storage_bytes_uses_decimal_units(): void
+    {
+        $this->assertSame('1 TB', MetricFormatter::storageBytes(1000 ** 4));
+        $this->assertSame('950 GB', MetricFormatter::storageBytes(950 * 1000 ** 3));
+        $this->assertSame('0 B', MetricFormatter::storageBytes(0));
+        $this->assertSame('—', MetricFormatter::storageBytes(null));
+    }
+
+    public function test_power_on_formats_days_and_hours(): void
+    {
+        $this->assertSame('928d 7h', MetricFormatter::powerOn(22279));
+        $this->assertSame('1551d 12h', MetricFormatter::powerOn(37236));
+        $this->assertSame('7h', MetricFormatter::powerOn(7));
+        $this->assertSame('—', MetricFormatter::powerOn(null));
+    }
+
     public function test_rate_parts_split_value_and_unit(): void
     {
         $this->assertSame(['value' => '4.20', 'unit' => 'MB'], MetricFormatter::rateParts(4.2 * 1024 ** 2));

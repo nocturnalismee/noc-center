@@ -72,6 +72,68 @@ final class MetricFormatter
     }
 
     /**
+     * Storage is labelled in decimal units because hosting providers size
+     * disks that way: 1000 GB is one TB, not 0.91 TB.
+     */
+    public static function storageBytes(mixed $value): string
+    {
+        if ($value === null) {
+            return '—';
+        }
+
+        if (! is_numeric($value)) {
+            return self::text($value);
+        }
+
+        $units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+        $bytes = (float) max(0, $value);
+        $unit = 0;
+
+        while ($bytes >= 1000 && $unit < count($units) - 1) {
+            $bytes /= 1000;
+            $unit++;
+        }
+
+        if ($bytes === 0.0) {
+            return '0 B';
+        }
+
+        $scaled = number_format($bytes, $bytes >= 10 ? 1 : 2, '.', '');
+
+        return rtrim(rtrim($scaled, '0'), '.').' '.$units[$unit];
+    }
+
+    public static function storageGb(mixed $value): string
+    {
+        if ($value === null) {
+            return '—';
+        }
+
+        if (! is_numeric($value)) {
+            return self::text($value);
+        }
+
+        return self::storageBytes((float) $value * 1000 ** 3);
+    }
+
+    public static function powerOn(mixed $hours): string
+    {
+        if ($hours === null) {
+            return '—';
+        }
+
+        if (! is_numeric($hours)) {
+            return self::text($hours);
+        }
+
+        $total = max(0, (int) $hours);
+        $days = intdiv($total, 24);
+        $remaining = $total % 24;
+
+        return $days > 0 ? $days.'d '.$remaining.'h' : $remaining.'h';
+    }
+
+    /**
      * @return array{value:string, unit:string}
      */
     public static function rateParts(int|float|null $value): array
