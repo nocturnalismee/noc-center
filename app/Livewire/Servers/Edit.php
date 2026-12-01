@@ -37,6 +37,8 @@ class Edit extends Component
 
     public bool $alerts_enabled = true;
 
+    public string $expected_stopped_services = '';
+
     public string $deleteName = '';
 
     public ?string $statusMessage = null;
@@ -57,6 +59,7 @@ class Edit extends Component
         $this->interval_seconds = (string) $server->interval_seconds;
         $this->notes = $server->notes ?? '';
         $this->alerts_enabled = (bool) $server->alerts_enabled;
+        $this->expected_stopped_services = implode(', ', $server->expected_stopped_services ?? []);
     }
 
     public function save(): void
@@ -78,11 +81,21 @@ class Edit extends Component
                 'interval_seconds' => $this->interval_seconds,
                 'notes' => $this->notes,
                 'alerts_enabled' => $this->alerts_enabled,
+                'expected_stopped_services' => $this->expected_stopped_services,
             ], auth()->user());
         } catch (ValidationException $exception) {
             // Keep the entered values on screen and show the service's rules
             // inline. The service remains the single source of validation.
-            $this->setErrorBag($exception->errors());
+            $errors = $exception->errors();
+
+            foreach ($errors as $key => $messages) {
+                if (str_starts_with($key, 'expected_stopped_services.')) {
+                    $errors['expected_stopped_services'] ??= $messages;
+                    unset($errors[$key]);
+                }
+            }
+
+            $this->setErrorBag($errors);
 
             return;
         }
@@ -97,6 +110,7 @@ class Edit extends Component
         $this->interval_seconds = (string) $this->server->interval_seconds;
         $this->notes = $this->server->notes ?? '';
         $this->alerts_enabled = (bool) $this->server->alerts_enabled;
+        $this->expected_stopped_services = implode(', ', $this->server->expected_stopped_services ?? []);
         $this->statusMessage = 'Server updated.';
     }
 

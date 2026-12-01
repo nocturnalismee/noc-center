@@ -14,6 +14,7 @@ use App\Services\Tokens\TokenService;
 use App\Support\Realtime;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -136,6 +137,12 @@ class ServerService
             }
         }
 
+        if (array_key_exists('expected_stopped_services', $attributes)) {
+            $attributes['expected_stopped_services'] = $this->normalizeExpectedStoppedServices(
+                $attributes['expected_stopped_services'],
+            );
+        }
+
         $validated = Validator::make($attributes, [
             'name' => ['required', 'string', 'max:100', Rule::unique('servers', 'name')->ignore($server->getKey())],
             'hostname' => ['required', 'string', 'max:255'],
@@ -145,8 +152,14 @@ class ServerService
             'ip_address' => ['sometimes', 'nullable', 'string', 'max:45', 'ip'],
             'label' => ['sometimes', 'nullable', 'string', 'max:100'],
             'alerts_enabled' => ['sometimes', 'boolean'],
+            'expected_stopped_services' => ['sometimes', 'array', 'max:50'],
+            'expected_stopped_services.*' => ['string', 'max:64', 'regex:/^[a-z0-9_-]+$/'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'interval_seconds' => ['sometimes', 'integer', 'between:10,3600'],
+        ], [
+            'expected_stopped_services.max' => 'List at most 50 expected stopped services.',
+            'expected_stopped_services.*.max' => 'Each service name must be 64 characters or fewer.',
+            'expected_stopped_services.*.regex' => 'Use only lowercase letters, numbers, hyphens, and underscores in service names.',
         ])->validate();
 
         $wasEnabled = (bool) $server->alerts_enabled;
@@ -168,6 +181,10 @@ class ServerService
                 $payload['alerts_enabled'] = filter_var($validated['alerts_enabled'], FILTER_VALIDATE_BOOLEAN);
             }
 
+            if (array_key_exists('expected_stopped_services', $validated)) {
+                $payload['expected_stopped_services'] = $validated['expected_stopped_services'];
+            }
+
             $server->fill($payload)->save();
 
             $alertsEnabled = (bool) $server->alerts_enabled;
@@ -183,6 +200,7 @@ class ServerService
                 [
                     'server_id' => $server->getKey(),
                     'alerts_enabled' => $alertsEnabled,
+                    'expected_stopped_services' => $server->expected_stopped_services ?? [],
                     'closed_alerts' => $closed,
                 ],
                 $actor?->getKey(),
@@ -322,5 +340,38 @@ class ServerService
 
             return $counts;
         });
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function normalizeExpectedStoppedServices(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = explode(',', $value);
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($value as $name) {
+            if (! is_scalar($name)) {
+                continue;
+            }
+
+            $name = Str::lower(trim((string) $name));
+
+            if ($name !== '') {
+                $names[] = $name;
+            }
+        }
+
+        $names = array_values(array_unique($names));
+        sort($names);
+
+        return $names;
     }
 }

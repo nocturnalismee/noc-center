@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Per-server expected stopped services, so an installed but intentionally stopped service such as cPanel Mailman no longer opens a Critical service down issue.
+
 ## [1.2.1] - 2026-11-27
 
 ### Changed

@@ -202,6 +202,26 @@
                     </div>
 
                     <div class="sm:col-span-2">
+                        <label for="expected_stopped_services" class="field-label">Expected stopped services</label>
+                        <input
+                            id="expected_stopped_services"
+                            type="text"
+                            wire:model="expected_stopped_services"
+                            class="field"
+                            autocomplete="off"
+                            spellcheck="false"
+                            aria-describedby="expected-stopped-services-help expected-stopped-services-error"
+                            @error('expected_stopped_services') aria-invalid="true" @enderror
+                        >
+                        <p id="expected-stopped-services-help" class="mt-1.5 text-[11px] text-text-muted">
+                            Comma-separated. These installed services may stay stopped without opening a service down issue. Example: mailman.
+                        </p>
+                        @error('expected_stopped_services')
+                            <p id="expected-stopped-services-error" class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="sm:col-span-2">
                         <label for="notes" class="field-label">Notes</label>
                         <textarea
                             id="notes"
