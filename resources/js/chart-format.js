@@ -1,4 +1,5 @@
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+const STORAGE_BASE = 1000;
 
 function trimNumber(value) {
     return value.replace(/\.0+$|(\.\d*?)0+$/, '$1');
@@ -28,6 +29,38 @@ export function formatBytes(value) {
     return `${number < 0 ? '-' : ''}${trimNumber(scaled.toFixed(decimals))} ${BYTE_UNITS[unit]}`;
 }
 
+export function formatStorageBytes(value) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        return '—';
+    }
+
+    if (Math.abs(number) < STORAGE_BASE) {
+        return `${Math.round(number)} B`;
+    }
+
+    let scaled = Math.abs(number);
+    let unit = 0;
+
+    while (scaled >= STORAGE_BASE && unit < BYTE_UNITS.length - 1) {
+        scaled /= STORAGE_BASE;
+        unit++;
+    }
+
+    const decimals = scaled >= 10 ? 1 : 2;
+
+    return `${number < 0 ? '-' : ''}${trimNumber(scaled.toFixed(decimals))} ${BYTE_UNITS[unit]}`;
+}
+
+export function formatStorageGb(value) {
+    if (value === null || value === undefined) {
+        return '—';
+    }
+
+    return formatStorageBytes(Number(value) * STORAGE_BASE ** 3);
+}
+
 export function formatRate(value) {
     return `${formatBytes(value)}/s`;
 }
@@ -46,6 +79,8 @@ export function formatMetricValue(value, unit) {
     switch (unit) {
         case 'bytes':
             return formatBytes(value);
+        case 'storage':
+            return formatStorageBytes(value);
         case 'rate':
             return formatRate(value);
         case 'load':

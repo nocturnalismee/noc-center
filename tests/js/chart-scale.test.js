@@ -12,6 +12,7 @@ test('percentage charts always span zero to one hundred', () => {
 
 test('non-percentage axes start at zero and format their unit', () => {
     assert.equal(chartAxis('bytes').ticks.callback(1024), '1 KB');
+    assert.equal(chartAxis('storage').ticks.callback(1000 ** 4), '1 TB');
     assert.equal(chartAxis('rate').ticks.callback(1024), '1 KB/s');
     assert.equal(chartAxis('load').ticks.callback(1.234), '1.23');
 });

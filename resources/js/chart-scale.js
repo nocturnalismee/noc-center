@@ -1,4 +1,4 @@
-import { formatBytes, formatLoad, formatRate } from './chart-format.js';
+import { formatBytes, formatLoad, formatRate, formatStorageBytes } from './chart-format.js';
 
 /**
  * Chart scales and point visibility.
@@ -24,9 +24,11 @@ export function chartAxis(unit) {
 
     const formatter = unit === 'bytes'
         ? formatBytes
-        : unit === 'rate'
-            ? formatRate
-            : formatLoad;
+        : unit === 'storage'
+            ? formatStorageBytes
+            : unit === 'rate'
+                ? formatRate
+                : formatLoad;
 
     return {
         min: 0,
