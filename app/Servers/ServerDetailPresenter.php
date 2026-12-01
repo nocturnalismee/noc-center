@@ -176,7 +176,6 @@ final class ServerDetailPresenter
             'Location' => $this->server->location ?: '—',
             'Panel' => $this->server->panel ?: '—',
             'Agent' => $this->server->agent_version ? 'v'.$this->server->agent_version : '—',
-            'Interval' => $this->server->interval_seconds.'s',
             'Last sample' => $sample === null
                 ? 'No sample yet'
                 : $sample->collected_at->diffForHumans(short: true),

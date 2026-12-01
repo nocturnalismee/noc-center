@@ -178,7 +178,6 @@ class ServerDetailPresenterTest extends TestCase
             'Location' => 'nbg1',
             'Panel' => 'cpanel',
             'Agent' => 'v1.4.2',
-            'Interval' => '30s',
             'Last sample' => $sample->collected_at->diffForHumans(short: true),
             'OS' => 'Ubuntu 24.04',
             'Kernel' => '6.8.0-generic',

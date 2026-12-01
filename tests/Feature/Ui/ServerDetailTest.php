@@ -192,22 +192,35 @@ class ServerDetailTest extends TestCase
             ->assertSee('—');
     }
 
-    public function test_the_chart_subtexts_render_wib_and_not_utc(): void
+    public function test_each_tab_shows_one_sample_timestamp_without_repeating_the_interval(): void
     {
         $viewer = User::factory()->create();
         $server = $this->server();
+        $this->sample($server);
 
         $this->actingAs($viewer)
             ->get(route('servers.show', $server))
             ->assertOk()
-            ->assertSee('collector samples · WIB')
-            ->assertDontSee('collector samples · UTC');
+            ->assertSee('Data as of')
+            ->assertSee('WIB')
+            ->assertDontSee('collector samples')
+            ->assertDontSee('60s collector');
 
         $this->actingAs($viewer)
             ->get(route('servers.show', ['server' => $server, 'tab' => 'performance']))
             ->assertOk()
-            ->assertSee('downsampled for display · WIB')
-            ->assertDontSee('downsampled for display · UTC');
+            ->assertSee('Data as of')
+            ->assertSee('WIB')
+            ->assertDontSee('downsampled for display')
+            ->assertDontSee('60s collector');
+
+        foreach (['panel', 'modules'] as $tab) {
+            $this->actingAs($viewer)
+                ->get(route('servers.show', ['server' => $server, 'tab' => $tab]))
+                ->assertOk()
+                ->assertSee('Data as of')
+                ->assertSee('WIB');
+        }
     }
 
     public function test_each_tab_renders_its_section_and_invalid_tabs_fall_back_to_overview(): void

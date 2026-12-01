@@ -31,7 +31,7 @@
                             @foreach ($group['rows'] as $row)
                                 <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
                                     <dt class="text-[13px] text-text-sub">{{ $row['label'] }}</dt>
-                                    <dd class="max-w-[60%] truncate text-right font-mono text-[13px] text-text" title="{{ $row['value'] }}">{{ $row['value'] }}</dd>
+                                    <dd class="max-w-[60%] truncate text-right text-[13px] tabular-nums text-text" title="{{ $row['value'] }}">{{ $row['value'] }}</dd>
                                 </div>
                             @endforeach
                         </dl>
@@ -43,14 +43,15 @@
                 <section aria-labelledby="panel-services">
                     <h3 id="panel-services" class="text-[13px] font-semibold text-text">Services</h3>
                     <div class="mt-2 overflow-x-auto">
-                        <table class="w-full border-collapse text-left">
+                        <table class="w-full min-w-[560px] border-collapse text-left">
+                            <caption class="sr-only">Reported services and their running state</caption>
                             <thead>
                                 <tr class="border-y border-border table-heading">
-                                    <th class="py-2 pr-4 font-medium">Service</th>
-                                    <th class="py-2 pr-4 font-medium">Installed</th>
-                                    <th class="py-2 pr-4 font-medium">Enabled</th>
-                                    <th class="py-2 pr-4 font-medium">Running</th>
-                                    <th class="py-2 font-medium">State</th>
+                                    <th scope="col" class="py-2 pr-4 font-medium">Service</th>
+                                    <th scope="col" class="py-2 pr-4 text-center font-medium">Installed</th>
+                                    <th scope="col" class="py-2 pr-4 text-center font-medium">Enabled</th>
+                                    <th scope="col" class="py-2 pr-4 text-center font-medium">Running</th>
+                                    <th scope="col" class="py-2 font-medium">State</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -68,9 +69,9 @@
                                     @endphp
                                     <tr class="border-b border-divider">
                                         <td class="py-2.5 pr-4 font-mono text-[13px] text-text">{{ $service['name'] }}</td>
-                                        <td class="py-2.5 pr-4 text-[13px] text-text-sub">{{ $service['installed'] }}</td>
-                                        <td class="py-2.5 pr-4 text-[13px] text-text-sub">{{ $service['enabled'] }}</td>
-                                        <td class="py-2.5 pr-4 text-[13px] text-text-sub">{{ $service['running'] }}</td>
+                                        <td class="py-2.5 pr-4 text-center text-[13px] text-text-sub">{{ $service['installed'] }}</td>
+                                        <td class="py-2.5 pr-4 text-center text-[13px] text-text-sub">{{ $service['enabled'] }}</td>
+                                        <td class="py-2.5 pr-4 text-center text-[13px] text-text-sub">{{ $service['running'] }}</td>
                                         <td class="py-2.5">
                                             <span class="inline-flex items-center gap-1.5 text-[13px] {{ $tone }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
@@ -92,20 +93,21 @@
                         <p class="text-[11px] text-text-muted">Query values are masked.</p>
                     </div>
                     <div class="mt-2 overflow-x-auto">
-                        <table class="w-full border-collapse text-left">
+                        <table class="w-full min-w-[720px] border-collapse text-left">
+                            <caption class="sr-only">Long-running MySQL queries, masked</caption>
                             <thead>
                                 <tr class="border-y border-border table-heading">
-                                    <th class="py-2 pr-4 font-medium">Time</th>
-                                    <th class="py-2 pr-4 font-medium">User</th>
-                                    <th class="py-2 pr-4 font-medium">Database</th>
-                                    <th class="py-2 pr-4 font-medium">State</th>
-                                    <th class="py-2 font-medium">Statement</th>
+                                    <th scope="col" class="py-2 pr-4 text-right font-medium">Time</th>
+                                    <th scope="col" class="py-2 pr-4 font-medium">User</th>
+                                    <th scope="col" class="py-2 pr-4 font-medium">Database</th>
+                                    <th scope="col" class="py-2 pr-4 font-medium">State</th>
+                                    <th scope="col" class="py-2 font-medium">Statement</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($queries as $query)
                                     <tr class="border-b border-divider">
-                                        <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub">{{ $query['time'] }}</td>
+                                        <td class="py-2.5 pr-4 text-right font-mono text-[12px] tabular-nums text-text-sub">{{ $query['time'] }}</td>
                                         <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub">{{ $query['user'] }}</td>
                                         <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub">{{ $query['db'] }}</td>
                                         <td class="py-2.5 pr-4 text-[12px] text-text-sub">{{ $query['state'] }}</td>
@@ -129,7 +131,7 @@
                         @foreach ($other['rows'] as $row)
                             <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
                                 <dt class="text-[13px] text-text-sub">{{ $row['label'] }}</dt>
-                                <dd class="max-w-[60%] truncate text-right font-mono text-[13px] text-text" title="{{ $row['value'] }}">{{ $row['value'] }}</dd>
+                                <dd class="max-w-[60%] truncate text-right text-[13px] tabular-nums text-text" title="{{ $row['value'] }}">{{ $row['value'] }}</dd>
                             </div>
                         @endforeach
                     </dl>

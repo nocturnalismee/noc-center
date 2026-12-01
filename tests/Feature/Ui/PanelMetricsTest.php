@@ -168,8 +168,8 @@ class PanelMetricsTest extends TestCase
             'smart.disk.sda.health' => 'PASSED',
             'smart.disk.sda.realloc' => 8,
             'smart.disk.sda.pending' => 0,
-            'smart.disk.sda.power_on_hours' => 12000,
-            'smart.disk.sda.written_gb' => 2048,
+            'smart.disk.sda.power_on_hours' => 22279,
+            'smart.disk.sda.written_gb' => 117342.2,
             'smart.disk.sdb.health' => 'FAILED',
             'smart.disk.sdb.realloc' => 2,
             'smart.disk.sdb.pending' => 1,
@@ -193,8 +193,10 @@ class PanelMetricsTest extends TestCase
             ->assertSee('Healthy')
             ->assertSee('Failed')
             ->assertSee('text-critical', false)
+            ->assertSee('928d 7h')
+            ->assertSee('117.3 TB')
             ->assertSee('alice')
-            ->assertSee('12.5')
+            ->assertSee('12.5 GB')
             ->assertSee('public_html')
             ->assertSee('1024')
             ->assertSee('3');

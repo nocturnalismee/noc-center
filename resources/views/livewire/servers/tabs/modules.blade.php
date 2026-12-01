@@ -31,27 +31,30 @@
                             default => 'unknown',
                         };
                     @endphp
-                    <x-status :state="$smartState" :label="$smart['status_label'] ?? 'Unknown'" />
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="text-[11px] text-text-muted">Cache age {{ $smart['cache_age'] ?? 'Not reported' }}</span>
+                        <x-status :state="$smartState" :label="$smart['status_label'] ?? 'Unknown'" />
+                    </div>
                 </div>
 
                 @if (($smart['detail'] ?? '—') !== '—')
                     <p class="mt-1 text-[12px] text-text-muted">{{ $smart['detail'] }}</p>
                 @endif
-                <p class="mt-1 text-[11px] text-text-muted">Cache age {{ $smart['cache_age'] ?? 'Not reported' }}</p>
 
                 @if (($smart['disks'] ?? []) === [])
                     <p class="mt-3 border-y border-divider py-4 text-[12px] text-text-muted">No disk health data reported.</p>
                 @else
                     <div class="mt-2 overflow-x-auto">
-                        <table class="w-full border-collapse text-left">
+                        <table class="w-full min-w-[720px] border-collapse text-left">
+                            <caption class="sr-only">SMART health, lifetime hours, and bytes written per disk</caption>
                             <thead>
                                 <tr class="border-y border-border table-heading">
-                                    <th class="py-2 pr-4 font-medium">Disk</th>
-                                    <th class="py-2 pr-4 font-medium">Health</th>
-                                    <th class="py-2 pr-4 font-medium">Reallocated</th>
-                                    <th class="py-2 pr-4 font-medium">Pending</th>
-                                    <th class="py-2 pr-4 font-medium">Power-on</th>
-                                    <th class="py-2 font-medium">Written</th>
+                                    <th scope="col" class="py-2 pr-4 font-medium">Disk</th>
+                                    <th scope="col" class="py-2 pr-4 font-medium">Health</th>
+                                    <th scope="col" class="py-2 pr-4 text-right font-medium">Reallocated</th>
+                                    <th scope="col" class="py-2 pr-4 text-right font-medium">Pending</th>
+                                    <th scope="col" class="py-2 pr-4 text-right font-medium">Power-on</th>
+                                    <th scope="col" class="py-2 text-right font-medium">Written</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -67,10 +70,10 @@
                                     <tr class="border-b border-divider">
                                         <td class="py-2.5 pr-4 font-mono text-[13px] text-text">{{ $disk['device'] }}</td>
                                         <td class="py-2.5 pr-4 text-[13px] {{ $healthTone }}">{{ $disk['health_label'] }}</td>
-                                        <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub">{{ $disk['realloc'] }}</td>
-                                        <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub">{{ $disk['pending'] }}</td>
-                                        <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub">{{ $disk['power_on_hours'] }}</td>
-                                        <td class="py-2.5 font-mono text-[12px] text-text-sub">{{ $disk['written_gb'] }}</td>
+                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['realloc'] }}</td>
+                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['pending'] }}</td>
+                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['power_on_hours'] }}</td>
+                                        <td class="py-2.5 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['written_gb'] }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -84,37 +87,40 @@
                 <dl class="mt-2 grid grid-cols-1 border-t border-divider sm:grid-cols-3">
                     <div class="flex items-baseline justify-between gap-4 border-b border-divider py-2 sm:block sm:pr-4">
                         <dt class="text-[12px] font-medium text-text-muted">Accounts</dt>
-                        <dd class="font-mono text-[13px] text-text">{{ $quota['accounts'] ?? 'Not reported' }}</dd>
+                        <dd class="text-[13px] tabular-nums text-text">{{ $quota['accounts'] ?? 'Not reported' }}</dd>
                     </div>
                     <div class="flex items-baseline justify-between gap-4 border-b border-divider py-2 sm:block sm:px-4">
                         <dt class="text-[12px] font-medium text-text-muted">Over quota</dt>
-                        <dd class="font-mono text-[13px] {{ $quotaOverWarning ? 'text-warning' : 'text-text' }}">{{ $quotaOver }}</dd>
+                        <dd class="text-[13px] tabular-nums {{ $quotaOverWarning ? 'text-warning' : 'text-text' }}">{{ $quotaOver }}</dd>
                     </div>
                     <div class="flex items-baseline justify-between gap-4 border-b border-divider py-2 sm:block sm:pl-4">
                         <dt class="text-[12px] font-medium text-text-muted">Cache age</dt>
-                        <dd class="font-mono text-[13px] text-text">{{ $quota['cache_age'] ?? 'Not reported' }}</dd>
+                        <dd class="text-[13px] tabular-nums text-text">{{ $quota['cache_age'] ?? 'Not reported' }}</dd>
                     </div>
                 </dl>
 
                 @if (($quota['top'] ?? []) === [])
                     <p class="mt-3 border-b border-divider pb-3 text-[12px] text-text-muted">No quota usage reported.</p>
                 @else
-                    <table class="mt-2 w-full border-collapse text-left">
-                        <thead>
-                            <tr class="border-y border-border table-heading">
-                                <th class="py-2 pr-4 font-medium">Account</th>
-                                <th class="py-2 text-right font-medium">Used</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($quota['top'] as $entry)
-                                <tr class="border-b border-divider">
-                                    <td class="py-2 pr-4 font-mono text-[13px] text-text">{{ $entry['user'] }}</td>
-                                    <td class="py-2 text-right font-mono text-[13px] text-text-sub">{{ $entry['used_gb'] }}</td>
+                    <div class="mt-2 overflow-x-auto">
+                        <table class="w-full min-w-[280px] border-collapse text-left">
+                            <caption class="sr-only">Largest disk quota usage by account</caption>
+                            <thead>
+                                <tr class="border-y border-border table-heading">
+                                    <th scope="col" class="py-2 pr-4 font-medium">Account</th>
+                                    <th scope="col" class="py-2 text-right font-medium">Used</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach ($quota['top'] as $entry)
+                                    <tr class="border-b border-divider">
+                                        <td class="py-2 pr-4 font-mono text-[13px] text-text">{{ $entry['user'] }}</td>
+                                        <td class="py-2 text-right text-[13px] tabular-nums text-text-sub">{{ $entry['used_gb'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
             </section>
 
@@ -123,15 +129,15 @@
                 <dl class="mt-2 border-t border-divider">
                     <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
                         <dt class="text-[13px] text-text-sub">Scanning</dt>
-                        <dd class="font-mono text-[13px] text-text">{{ $imunify['scanning'] ?? 'Not reported' }}</dd>
+                        <dd class="text-[13px] text-text">{{ $imunify['scanning'] ?? 'Not reported' }}</dd>
                     </div>
                     <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
                         <dt class="text-[13px] text-text-sub">Scan age</dt>
-                        <dd class="font-mono text-[13px] text-text">{{ $imunify['age'] ?? 'Not reported' }}</dd>
+                        <dd class="text-[13px] tabular-nums text-text">{{ $imunify['age'] ?? 'Not reported' }}</dd>
                     </div>
                     <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
                         <dt class="text-[13px] text-text-sub">Files scanned</dt>
-                        <dd class="font-mono text-[13px] text-text">{{ $imunify['files'] ?? 'Not reported' }}</dd>
+                        <dd class="text-[13px] tabular-nums text-text">{{ $imunify['files'] ?? 'Not reported' }}</dd>
                     </div>
                     <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
                         <dt class="text-[13px] text-text-sub">Target</dt>
@@ -139,7 +145,7 @@
                     </div>
                     <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
                         <dt class="text-[13px] text-text-sub">Cache age</dt>
-                        <dd class="font-mono text-[13px] text-text">{{ $imunify['cache_age'] ?? 'Not reported' }}</dd>
+                        <dd class="text-[13px] tabular-nums text-text">{{ $imunify['cache_age'] ?? 'Not reported' }}</dd>
                     </div>
                 </dl>
             </section>

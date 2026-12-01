@@ -116,7 +116,7 @@
             <section aria-labelledby="performance-heading" class="space-y-8">
                 <div>
                     <h2 id="performance-heading" class="text-[15px] font-semibold text-text">Performance</h2>
-                    <p class="mt-1 text-[12px] text-text-muted">Last hour · {{ $server->interval_seconds }}s collector samples · WIB</p>
+                    <p class="mt-1 text-[12px] text-text-muted">Last hour</p>
                 </div>
 
                 <p class="text-[12px] text-text-muted">Data as of {{ $sample?->collected_at?->timezone('Asia/Jakarta')->format('d M Y H:i:s') ?? 'no sample received' }}{{ $sample ? ' WIB' : '' }}</p>
@@ -159,7 +159,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 id="range-heading" class="text-[15px] font-semibold text-text">Resource history</h2>
-                    <p class="mt-1 text-[12px] text-text-muted">{{ $server->interval_seconds }}s collector · downsampled for display · WIB</p>
+                    <p class="mt-1 text-[12px] text-text-muted">Downsampled for longer ranges</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 text-[12px]">
                     @foreach ($ranges as $key)
@@ -193,12 +193,14 @@
         <section class="mt-6" aria-labelledby="panel-heading">
             <h2 id="panel-heading" class="text-[15px] font-semibold text-text">Panel metrics</h2>
             <p class="mt-1 text-[12px] text-text-muted">cPanel and security facts reported by the agent.</p>
+            <p class="mt-4 text-[12px] text-text-muted">Data as of {{ $sample?->collected_at?->timezone('Asia/Jakarta')->format('d M Y H:i:s') ?? 'no sample received' }}{{ $sample ? ' WIB' : '' }}</p>
             @include('livewire.servers.tabs.panel', ['panel' => $panel])
         </section>
     @elseif ($tab === 'modules')
         <section class="mt-6" aria-labelledby="modules-heading">
             <h2 id="modules-heading" class="text-[15px] font-semibold text-text">Module freshness</h2>
             <p class="mt-1 text-[12px] text-text-muted">SMART, quota, Imunify, and database module state.</p>
+            <p class="mt-4 text-[12px] text-text-muted">Data as of {{ $sample?->collected_at?->timezone('Asia/Jakarta')->format('d M Y H:i:s') ?? 'no sample received' }}{{ $sample ? ' WIB' : '' }}</p>
             @include('livewire.servers.tabs.modules', ['modules' => $panel])
         </section>
     @elseif ($tab === 'alerts')
