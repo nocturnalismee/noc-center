@@ -28,6 +28,7 @@ class Server extends Model
         'ip_address',
         'label',
         'alerts_enabled',
+        'expected_stopped_services',
         'notes',
         'os_name',
         'os_version',
@@ -85,6 +86,7 @@ class Server extends Model
             'uptime_seconds' => 'integer',
             'health' => ServerHealth::class,
             'issue_codes' => 'array',
+            'expected_stopped_services' => 'array',
             'is_active' => 'boolean',
             'alerts_enabled' => 'boolean',
         ];
