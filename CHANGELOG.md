@@ -11,6 +11,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Per-server expected stopped services, so an installed but intentionally stopped service such as cPanel Mailman no longer opens a Critical service down issue.
 
+### Changed
+
+- Server detail now shows compact storage units, readable SMART power-on time, one sample timestamp per tab, and less repeated interval and timezone copy.
+- Panel and modules tables use aligned numeric columns, visible overflow, and compact unit-aware values.
+
 ## [1.2.1] - 2026-11-27
 
 ### Changed
