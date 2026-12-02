@@ -69,7 +69,9 @@ class PanelMetricsTest extends TestCase
             ->assertSee('On')
             ->assertSee('mysql')
             ->assertSee('nginx')
-            ->assertSee('Critical')
+            ->assertSee('Stopped')
+            ->assertDontSee('>Running</th>', false)
+            ->assertSeeInOrder(['Installed', 'Enabled', 'State'])
             ->assertSee('SELECT * FROM users WHERE id = ? AND email = ?')
             ->assertDontSee("SELECT * FROM users WHERE id = 1 AND email = 'a@example.test'");
     }
@@ -97,7 +99,8 @@ class PanelMetricsTest extends TestCase
         $this->actingAs($admin)
             ->get(route('servers.show', ['server' => $server, 'tab' => 'panel']))
             ->assertOk()
-            ->assertSee('caption class="sr-only">Reported services and their running state', false)
+            ->assertSee('caption class="sr-only">Reported services, their configuration, and running state', false)
+            ->assertDontSee('>Running</th>', false)
             ->assertSee('scope="col"', false);
     }
 

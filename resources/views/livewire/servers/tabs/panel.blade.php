@@ -42,16 +42,15 @@
             @if ($services !== [])
                 <section aria-labelledby="panel-services">
                     <h3 id="panel-services" class="text-[13px] font-semibold text-text">Services</h3>
-                    <div class="mt-2 overflow-x-auto">
-                        <table class="w-full min-w-[560px] border-collapse text-left">
-                            <caption class="sr-only">Reported services and their running state</caption>
+                    <div class="mt-2 overflow-x-auto" tabindex="0" role="region" aria-labelledby="panel-services">
+                        <table class="w-auto min-w-[560px] max-w-full border-collapse text-left">
+                            <caption class="sr-only">Reported services, their configuration, and running state</caption>
                             <thead>
                                 <tr class="border-y border-border table-heading">
                                     <th scope="col" class="py-2 pr-4 font-medium">Service</th>
-                                    <th scope="col" class="py-2 pr-4 text-center font-medium">Installed</th>
-                                    <th scope="col" class="py-2 pr-4 text-center font-medium">Enabled</th>
-                                    <th scope="col" class="py-2 pr-4 text-center font-medium">Running</th>
-                                    <th scope="col" class="py-2 font-medium">State</th>
+                                    <th scope="col" class="w-[92px] py-2 text-center font-medium">Installed</th>
+                                    <th scope="col" class="w-[92px] py-2 text-center font-medium">Enabled</th>
+                                    <th scope="col" class="w-[176px] py-2 pl-4 font-medium">State</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -63,16 +62,21 @@
                                             'critical' => 'text-critical',
                                             default => 'text-text-muted',
                                         };
-                                        $stateLabel = $service['severity'] === 'ignored'
-                                            ? 'Stopped (ignored)'
-                                            : ucfirst($service['severity']);
+                                        $stateLabel = match ($service['severity']) {
+                                            'ok' => 'Running',
+                                            'warning' => 'Disabled',
+                                            'critical' => 'Stopped',
+                                            'ignored' => 'Stopped (ignored)',
+                                            default => 'Unknown',
+                                        };
+                                        $installedTone = $service['installed'] === 'No' ? 'text-text-muted' : 'text-text-sub';
+                                        $enabledTone = $service['enabled'] === 'No' ? 'text-warning' : 'text-text-sub';
                                     @endphp
                                     <tr class="border-b border-divider">
-                                        <td class="py-2.5 pr-4 font-mono text-[13px] text-text">{{ $service['name'] }}</td>
-                                        <td class="py-2.5 pr-4 text-center text-[13px] text-text-sub">{{ $service['installed'] }}</td>
-                                        <td class="py-2.5 pr-4 text-center text-[13px] text-text-sub">{{ $service['enabled'] }}</td>
-                                        <td class="py-2.5 pr-4 text-center text-[13px] text-text-sub">{{ $service['running'] }}</td>
-                                        <td class="py-2.5">
+                                        <td class="truncate py-2.5 pr-4 font-mono text-[13px] text-text" title="{{ $service['name'] }}">{{ $service['name'] }}</td>
+                                        <td class="py-2.5 text-center text-[13px] {{ $installedTone }}">{{ $service['installed'] }}</td>
+                                        <td class="py-2.5 text-center text-[13px] {{ $enabledTone }}">{{ $service['enabled'] }}</td>
+                                        <td class="py-2.5 pl-4">
                                             <span class="inline-flex items-center gap-1.5 text-[13px] {{ $tone }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
                                                 {{ $stateLabel }}
