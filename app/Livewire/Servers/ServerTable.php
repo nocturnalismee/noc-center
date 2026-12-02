@@ -111,6 +111,7 @@ class ServerTable extends Component
             'mem_used_pct',
             'disk_used_pct',
             'load1',
+            'mail_queue',
             'health',
             'issue_codes',
         ]);
@@ -185,6 +186,11 @@ class ServerTable extends Component
     public function load(?float $value): string
     {
         return MetricFormatter::load($value);
+    }
+
+    public function mailQueue(?int $value): string
+    {
+        return $value === null ? '—' : number_format($value);
     }
 
     public function sampleAge(\DateTimeInterface|string|null $value): string

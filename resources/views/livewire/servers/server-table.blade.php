@@ -87,7 +87,7 @@
             aria-label="Servers table"
             tabindex="0"
         >
-            <table class="w-full min-w-[940px] table-fixed border-collapse">
+            <table class="w-full min-w-[1040px] table-fixed border-collapse">
                 <caption class="sr-only">Servers</caption>
                 <thead>
                     <tr class="h-10 border-b border-divider text-left table-heading">
@@ -110,6 +110,7 @@
                         <th class="w-[78px] pr-3 text-right font-medium" scope="col" @if ($sort === 'load') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                             <button type="button" wire:click="sortBy('load')" class="hover:text-text-sub">Load <span aria-hidden="true">{{ $sort === 'load' ? ($dir === 'asc' ? '↑' : '↓') : '' }}</span></button>
                         </th>
+                        <th class="w-[94px] pr-2 text-right font-medium" scope="col">Mail queue</th>
                         <th class="w-[120px] pl-3 font-medium" scope="col">Last sample</th>
                         <th class="w-[152px] pr-5 font-medium" scope="col">Issues</th>
                     </tr>
@@ -158,6 +159,7 @@
                                 @endif
                             </td>
                             <td class="pr-2 text-right font-mono text-[13px] {{ $server->load1 === null ? 'text-text-muted' : 'text-text' }}">{{ $this->load($server->load1) }}</td>
+                            <td class="pr-2 text-right font-mono text-[13px] {{ $server->mail_queue === null ? 'text-text-muted' : 'text-text' }}">{{ $this->mailQueue($server->mail_queue) }}</td>
                             <td class="pl-3 pr-3">
                                 <p class="text-[12px] {{ $server->last_sample_at === null ? 'text-text-muted' : 'text-text-sub' }}">{{ $this->sampleAge($server->last_sample_at) }}</p>
                                 @if ($server->last_sample_at)

@@ -138,6 +138,26 @@ class IngestStorageTest extends TestCase
         $this->assertSame(987_654, $server->uptime_seconds);
     }
 
+    public function test_the_mail_queue_is_denormalized_from_the_panel_metrics(): void
+    {
+        [$server, $plain] = $this->serverWithToken();
+        $body = $this->payload();
+        $body['panel_metrics']['cpanel.mailq'] = '37';
+
+        $this->ingest($plain, $this->payloadJson($body))->assertStatus(202);
+
+        $this->assertSame(37, $server->refresh()->mail_queue);
+    }
+
+    public function test_the_mail_queue_stays_null_when_the_panel_does_not_report_it(): void
+    {
+        [$server, $plain] = $this->serverWithToken();
+
+        $this->ingest($plain)->assertStatus(202);
+
+        $this->assertNull($server->refresh()->mail_queue);
+    }
+
     public function test_the_server_identity_and_interval_are_updated(): void
     {
         [$server, $plain] = $this->serverWithToken();

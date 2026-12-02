@@ -429,6 +429,15 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString('Never seen', $html);
     }
 
+    public function test_the_fleet_table_shows_the_mail_queue_after_load(): void
+    {
+        $this->online('web-01', ['mail_queue' => 1234]);
+
+        Livewire::test(ServerTable::class)
+            ->assertSeeInOrder(['Load', 'Mail queue', 'Last sample'])
+            ->assertSee('1,234');
+    }
+
     public function test_issue_codes_render_as_compact_labels(): void
     {
         $this->online('web-01', ['issue_codes' => ['cpu_high', 'service_down', 'module_cache_stale']]);

@@ -251,10 +251,24 @@ class StoreSample
             'net_tx_bps' => $payload->metric('network', 'tx_bytes_per_sec'),
             'processes_running' => $payload->metric('processes', 'running'),
             'processes_blocked' => $payload->metric('processes', 'blocked'),
+            'mail_queue' => $this->mailQueue($payload),
             'uptime_seconds' => $payload->uptimeSeconds ?? 0,
         ];
 
         $server->forceFill($attributes)->save();
+    }
+
+    /**
+     * cPanel reports the mail queue size as the flat panel key `cpanel.mailq`.
+     * Missing or malformed values stay null instead of becoming a fake zero,
+     * so the fleet table can distinguish "no mail queue data" from an empty
+     * queue.
+     */
+    private function mailQueue(IngestPayload $payload): ?int
+    {
+        $value = $payload->panelMetrics['cpanel.mailq'] ?? null;
+
+        return is_numeric($value) ? max(0, (int) $value) : null;
     }
 
     /**
