@@ -100,6 +100,7 @@ class PanelMetricsTest extends TestCase
             ->get(route('servers.show', ['server' => $server, 'tab' => 'panel']))
             ->assertOk()
             ->assertSee('caption class="sr-only">Reported services, their configuration, and running state', false)
+            ->assertSee('w-full min-w-[560px] table-fixed', false)
             ->assertDontSee('>Running</th>', false)
             ->assertSee('scope="col"', false);
     }

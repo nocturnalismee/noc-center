@@ -43,14 +43,14 @@
                 <section aria-labelledby="panel-services">
                     <h3 id="panel-services" class="text-[13px] font-semibold text-text">Services</h3>
                     <div class="mt-2 overflow-x-auto" tabindex="0" role="region" aria-labelledby="panel-services">
-                        <table class="w-auto min-w-[560px] max-w-full border-collapse text-left">
+                        <table class="w-full min-w-[560px] table-fixed border-collapse text-left">
                             <caption class="sr-only">Reported services, their configuration, and running state</caption>
                             <thead>
                                 <tr class="border-y border-border table-heading">
-                                    <th scope="col" class="py-2 pr-4 font-medium">Service</th>
-                                    <th scope="col" class="w-[92px] py-2 text-center font-medium">Installed</th>
-                                    <th scope="col" class="w-[92px] py-2 text-center font-medium">Enabled</th>
-                                    <th scope="col" class="w-[176px] py-2 pl-4 font-medium">State</th>
+                                    <th scope="col" class="w-[50%] py-2 pr-4 font-medium">Service</th>
+                                    <th scope="col" class="w-[12%] py-2 text-center font-medium">Installed</th>
+                                    <th scope="col" class="w-[12%] py-2 text-center font-medium">Enabled</th>
+                                    <th scope="col" class="w-[26%] py-2 pl-4 font-medium">State</th>
                                 </tr>
                             </thead>
                             <tbody>
