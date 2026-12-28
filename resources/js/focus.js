@@ -45,6 +45,21 @@ export function focusableElements(container) {
             return false;
         }
 
+        const view = element.ownerDocument?.defaultView
+            ?? (typeof globalThis.getComputedStyle === 'function' ? globalThis : null);
+
+        if (view && typeof view.getComputedStyle === 'function') {
+            const style = view.getComputedStyle(element);
+
+            if (style?.display === 'none' || style?.visibility === 'hidden' || style?.visibility === 'collapse') {
+                return false;
+            }
+        }
+
+        if (typeof element.getClientRects === 'function' && element.getClientRects().length === 0) {
+            return false;
+        }
+
         return true;
     });
 }

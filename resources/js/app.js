@@ -5,8 +5,10 @@ import { Alpine, Livewire } from '../../vendor/livewire/livewire/dist/livewire.e
 import { initAlertSound } from './alert-sound';
 import { fitSeriesCharts, initSeriesCharts, refreshSeriesCharts, updateSeriesCharts } from './charts';
 import { focusableElements, nextFocusIndex } from './focus';
+import { createMorphedHandler } from './morph';
 import { bootRealtime } from './realtime';
 import { registerRealtimeRefresh } from './realtime-refresh';
+import { registerLivewireProgress } from './refresh-progress';
 import { initLiveValues, initTabs } from './ui';
 
 window.Alpine = Alpine;
@@ -15,14 +17,16 @@ window.NocCharts = { fitSeriesCharts, refreshSeriesCharts, updateSeriesCharts };
 registerRealtimeRefresh(Alpine);
 bootRealtime();
 
-Livewire.hook('morphed', ({ el }) => {
-    window.requestAnimationFrame(() => {
-        fitSeriesCharts(el);
-        initTabs(el);
-        initLiveValues(el);
-        initWaitingIndicators(el);
-    });
+const handleMorphed = createMorphedHandler({
+    fitSeriesCharts,
+    updateSeriesCharts,
+    initTabs,
+    initLiveValues,
+    initWaitingIndicators,
 });
+
+Livewire.hook('morphed', ({ el }) => handleMorphed(el));
+registerLivewireProgress(Livewire, document.querySelector('[data-refresh-progress]'));
 
 Livewire.start();
 

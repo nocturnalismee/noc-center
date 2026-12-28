@@ -6,7 +6,6 @@
     @else
         wire:poll.30s.visible="pollRefresh"
     @endif
-    class="mx-auto w-full max-w-[1440px]"
 >
     @section('title')
         {{ $alert->title }} · NOC Center
@@ -19,48 +18,53 @@
         <span class="text-text">{{ $alert->title }}</span>
     @endsection
 
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
-                <span @class([
-                    'inline-flex items-center gap-1.5 font-medium uppercase tracking-[0.06em]',
-                    'text-critical' => $alert->severity->value === 'critical',
-                    'text-warning' => $alert->severity->value === 'warning',
-                ])>
-                    <span aria-hidden="true" @class([
-                        'h-[6px] w-[6px] rounded-full',
-                        'bg-critical' => $alert->severity->value === 'critical',
-                        'bg-warning' => $alert->severity->value === 'warning',
-                    ])></span>
-                    {{ $alert->severity->value }}
-                </span>
-                <span class="text-border-strong">·</span>
-                <span class="text-text-sub">{{ ucfirst($alert->status->value) }}</span>
-                <span class="text-border-strong">·</span>
-                <span class="text-text-muted">{{ $alert->first_seen_at?->diffForHumans(short: true) }} old</span>
-            </div>
+    <x-ui.page>
+        <x-ui.page-header :title="$alert->title">
+            <x-slot:before>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+                    <span @class([
+                        'inline-flex items-center gap-1.5 font-medium uppercase tracking-[0.06em]',
+                        'text-critical' => $alert->severity->value === 'critical',
+                        'text-warning' => $alert->severity->value === 'warning',
+                    ])>
+                        <span aria-hidden="true" @class([
+                            'h-[6px] w-[6px] rounded-full',
+                            'bg-critical' => $alert->severity->value === 'critical',
+                            'bg-warning' => $alert->severity->value === 'warning',
+                        ])></span>
+                        {{ $alert->severity->value }}
+                    </span>
+                    <span class="text-border-strong">·</span>
+                    <span class="text-text-sub">{{ ucfirst($alert->status->value) }}</span>
+                    <span class="text-border-strong">·</span>
+                    <span class="text-text-muted">{{ $alert->first_seen_at?->diffForHumans(short: true) }} old</span>
+                </div>
+            </x-slot:before>
 
-            <h1 class="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">{{ $alert->title }}</h1>
+            <x-slot:lead>
+                <p class="page-header__summary flex flex-wrap items-center gap-x-2">
+                    @if ($alert->server)
+                        <a href="{{ route('servers.show', $alert->server) }}" class="font-mono hover:text-text">{{ $alert->server->hostname }}</a>
+                    @else
+                        <span class="font-mono">Deleted server</span>
+                    @endif
+                    <span class="text-border-strong">·</span>
+                    <span>{{ $alert->server?->name ?? 'Deleted server' }}</span>
+                    <span class="text-border-strong">·</span>
+                    <span>{{ ucfirst($alert->rule_key->value) }}</span>
+                </p>
+            </x-slot:lead>
 
-            <p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-text-sub">
-                @if ($alert->server)
-                    <a href="{{ route('servers.show', $alert->server) }}" class="font-mono hover:text-text">{{ $alert->server->hostname }}</a>
-                @else
-                    <span class="font-mono">Deleted server</span>
-                @endif
-                <span class="text-border-strong">·</span>
-                <span>{{ $alert->server?->name ?? 'Deleted server' }}</span>
-                <span class="text-border-strong">·</span>
-                <span>{{ ucfirst($alert->rule_key->value) }}</span>
-            </p>
+            <x-slot:after>
+                <p class="mt-1 text-[12px] text-text-muted">
+                    First seen {{ $this->formatDate($alert->first_seen_at) }} · Last seen {{ $this->formatDate($alert->last_seen_at) }}
+                </p>
+            </x-slot:after>
 
-            <p class="mt-1 text-[12px] text-text-muted">
-                First seen {{ $this->formatDate($alert->first_seen_at) }} · Last seen {{ $this->formatDate($alert->last_seen_at) }}
-            </p>
-        </div>
-
-        <a href="{{ route('alerts.index') }}" class="secondary-button">Back to alerts</a>
-    </div>
+            <x-slot:actions>
+                <a href="{{ route('alerts.index') }}" class="secondary-button">Back to alerts</a>
+            </x-slot:actions>
+        </x-ui.page-header>
 
     <x-status-toast :message="$statusMessage" :tone="$statusTone" />
 
@@ -213,4 +217,5 @@
             @endif
         </aside>
     </div>
+    </x-ui.page>
 </div>

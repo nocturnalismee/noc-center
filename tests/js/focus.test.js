@@ -37,6 +37,40 @@ test('focusableElements excludes disabled, hidden, and negative-tabindex control
     assert.deepEqual(focusableElements(container), [allowed]);
 });
 
+test('focusableElements excludes controls with no layout box or computed-hidden styles', () => {
+    const allowed = element({});
+    const displayHidden = element({}, {
+        getClientRects() {
+            return [];
+        },
+    });
+    const computedHidden = element({}, {
+        ownerDocument: {
+            defaultView: {
+                getComputedStyle() {
+                    return { display: 'none', visibility: 'visible' };
+                },
+            },
+        },
+    });
+    const visibilityHidden = element({}, {
+        ownerDocument: {
+            defaultView: {
+                getComputedStyle() {
+                    return { display: 'block', visibility: 'hidden' };
+                },
+            },
+        },
+    });
+    const container = {
+        querySelectorAll() {
+            return [allowed, displayHidden, computedHidden, visibilityHidden];
+        },
+    };
+
+    assert.deepEqual(focusableElements(container), [allowed]);
+});
+
 test('focusableElements handles a missing container', () => {
     assert.deepEqual(focusableElements(null), []);
 });

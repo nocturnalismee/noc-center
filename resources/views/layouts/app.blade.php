@@ -45,9 +45,10 @@
     <a class="skip-link" href="#main">Skip to content</a>
 
     <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
+    <div class="refresh-progress" data-refresh-progress aria-hidden="true" hidden></div>
 
     <div class="app-shell">
-        <aside id="sidebar" class="sidebar" role="dialog" aria-modal="true" aria-label="Primary" tabindex="-1">
+        <aside id="sidebar" class="sidebar" aria-label="Primary" tabindex="-1">
             <div class="sidebar-header flex h-16 items-center justify-between gap-2 border-b border-divider px-4">
                 <a href="{{ route('dashboard') }}" class="sidebar-brand flex min-w-0 items-center gap-3" aria-label="NOC Center dashboard">
                     <span class="flex h-5 items-end gap-[2px]" aria-hidden="true">

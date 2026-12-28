@@ -6,7 +6,6 @@
     @else
         wire:poll.30s.visible="pollRefresh"
     @endif
-    class="mx-auto w-full max-w-[1440px]"
 >
     @section('title', 'Alerts · NOC Center')
     @section('breadcrumb')
@@ -15,20 +14,20 @@
         <span class="text-text">Alerts</span>
     @endsection
 
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Alerts</h1>
-            <p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-text-sub">
-                <span>{{ $counts['open'] }} open</span>
-                <span class="text-border-strong">·</span>
-                <span>{{ $counts['critical'] }} critical active</span>
-                <span class="text-border-strong">·</span>
-                <span>{{ $counts['acknowledged'] }} acknowledged</span>
-                <span class="text-border-strong">·</span>
-                <span>{{ $counts['resolved'] }} resolved</span>
-            </p>
-        </div>
-    </div>
+    <x-ui.page>
+        <x-ui.page-header title="Alerts">
+            <x-slot:lead>
+                <p class="page-header__summary flex flex-wrap items-center gap-x-2">
+                    <span>{{ $counts['open'] }} open</span>
+                    <span class="text-border-strong">·</span>
+                    <span>{{ $counts['critical'] }} critical active</span>
+                    <span class="text-border-strong">·</span>
+                    <span>{{ $counts['acknowledged'] }} acknowledged</span>
+                    <span class="text-border-strong">·</span>
+                    <span>{{ $counts['resolved'] }} resolved</span>
+                </p>
+            </x-slot:lead>
+        </x-ui.page-header>
 
     <x-ui.tabs label="Alert status" class="mt-6">
         @foreach (['open' => 'Open', 'acknowledged' => 'Acknowledged', 'resolved' => 'Resolved', 'all' => 'All'] as $key => $label)
@@ -134,4 +133,5 @@
             {{ $alerts->links() }}
         </div>
     @endif
+    </x-ui.page>
 </div>

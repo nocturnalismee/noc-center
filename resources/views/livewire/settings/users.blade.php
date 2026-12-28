@@ -1,23 +1,21 @@
-<div class="mx-auto w-full max-w-[1200px]">
-    @section('title', 'Users · NOC Center')
-    @section('breadcrumb')
-        <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
-        <span class="px-2 text-border-strong">/</span>
-        <a href="{{ route('settings.index') }}" class="hover:text-text">Settings</a>
-        <span class="px-2 text-border-strong">/</span>
-        <span class="text-text">Users</span>
-    @endsection
+@section('title', 'Users · NOC Center')
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
+    <span class="px-2 text-border-strong">/</span>
+    <a href="{{ route('settings.index') }}" class="hover:text-text">Settings</a>
+    <span class="px-2 text-border-strong">/</span>
+    <span class="text-text">Users</span>
+@endsection
 
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Users</h1>
-            <p class="mt-1.5 max-w-[76ch] text-[13px] text-text-sub">
-                Accounts that can sign in to this dashboard. Administrator-set passwords must be changed at next sign-in.
-            </p>
-        </div>
-
-        <button type="button" wire:click="openCreate" class="primary-button shrink-0">Add user</button>
-    </div>
+<x-ui.page>
+    <x-ui.page-header
+        title="Users"
+        summary="Accounts that can sign in to this dashboard. Administrator-set passwords must be changed at next sign-in."
+    >
+        <x-slot:actions>
+            <button type="button" wire:click="openCreate" class="primary-button shrink-0">Add user</button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @include('livewire.settings.nav')
 
@@ -113,11 +111,37 @@
                                     <button type="button" wire:click="startReset({{ $user->id }})" class="text-text-sub hover:text-text">Reset password</button>
                                     <button
                                         type="button"
-                                        wire:click="delete({{ $user->id }})"
-                                        wire:confirm="Delete {{ $user->name }}? This cannot be undone."
+                                        id="user-delete-{{ $user->id }}"
+                                        wire:click="startDelete({{ $user->id }})"
                                         class="text-text-sub hover:text-critical"
                                     >Delete</button>
                                 </div>
+
+                                @if ($confirmingDeleteId === $user->id)
+                                    <x-ui.notice
+                                        tone="critical"
+                                        class="mt-3 text-left"
+                                        x-data
+                                        x-init="$nextTick(() => $el.querySelector('[data-confirm-focus]')?.focus())"
+                                    >
+                                        <p class="text-[13px] text-text">
+                                            Delete {{ $user->name }}? This cannot be undone.
+                                        </p>
+                                        <div class="mt-3 flex flex-wrap gap-2">
+                                            <button
+                                                type="button"
+                                                wire:click="delete({{ $user->id }})"
+                                                data-confirm-focus
+                                                class="primary-button h-8"
+                                            >Delete user</button>
+                                            <button
+                                                type="button"
+                                                x-on:click="$wire.cancelDelete().then(() => $nextTick(() => document.getElementById('user-delete-{{ $user->id }}')?.focus()))"
+                                                class="secondary-button h-8"
+                                            >Cancel</button>
+                                        </div>
+                                    </x-ui.notice>
+                                @endif
 
                                 @if ($resetFor === $user->id)
                                     <form wire:submit="resetPassword" class="mt-3 border-t border-divider pt-3 text-left">
@@ -171,4 +195,4 @@
             {{ $users->links() }}
         </div>
     @endif
-</div>
+</x-ui.page>

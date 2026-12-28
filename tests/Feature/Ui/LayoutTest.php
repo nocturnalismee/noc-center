@@ -130,11 +130,11 @@ class LayoutTest extends TestCase
             ->assertDontSee('aria-label="Activity"', false);
     }
 
-    public function test_the_account_menu_and_mobile_sidebar_expose_dialog_attributes(): void
+    public function test_the_account_menu_exposes_menu_attributes_and_the_sidebar_defers_dialog_attributes(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->get('/dashboard')
             ->assertOk()
             ->assertSee('data-account-trigger', false)
@@ -144,9 +144,18 @@ class LayoutTest extends TestCase
             ->assertSee('role="menu"', false)
             ->assertSee('role="menuitem"', false)
             ->assertSee('data-account-menu-panel', false)
-            ->assertSee('role="dialog"', false)
-            ->assertSee('aria-modal="true"', false)
-            ->assertSee('data-app-content', false);
+            ->assertSee('data-app-content', false)
+            ->assertSee('data-refresh-progress', false);
+
+        $html = (string) $response->getContent();
+        $this->assertMatchesRegularExpression('/<aside[^>]*id="sidebar"[^>]*>/s', $html);
+        preg_match('/<aside[^>]*id="sidebar"[^>]*>/s', $html, $match);
+        $this->assertStringNotContainsString('role="dialog"', $match[0]);
+        $this->assertStringNotContainsString('aria-modal="true"', $match[0]);
+        $this->assertMatchesRegularExpression(
+            '/\.refresh-progress\s*\{[^}]*height:\s*2px/s',
+            (string) file_get_contents(resource_path('css/app.css')),
+        );
     }
 
     public function test_the_mobile_menu_control_has_a_forty_four_pixel_target(): void

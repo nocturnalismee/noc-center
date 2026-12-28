@@ -25,10 +25,6 @@ export function registerRealtimeRefresh(Alpine) {
 
                         return;
                     }
-
-                    if (options.refreshCharts) {
-                        window.NocCharts?.updateSeriesCharts(this.$el);
-                    }
                 }, debounce);
             };
 

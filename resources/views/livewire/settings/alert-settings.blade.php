@@ -1,19 +1,17 @@
-<div class="mx-auto w-full max-w-[1100px]">
-    @section('title', 'Alert settings · NOC Center')
-    @section('breadcrumb')
-        <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
-        <span class="px-2 text-border-strong">/</span>
-        <a href="{{ route('settings.index') }}" class="hover:text-text">Settings</a>
-        <span class="px-2 text-border-strong">/</span>
-        <span class="text-text">Alert settings</span>
-    @endsection
+@section('title', 'Alert settings · NOC Center')
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
+    <span class="px-2 text-border-strong">/</span>
+    <a href="{{ route('settings.index') }}" class="hover:text-text">Settings</a>
+    <span class="px-2 text-border-strong">/</span>
+    <span class="text-text">Alert settings</span>
+@endsection
 
-    <div class="min-w-0">
-        <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Alert settings</h1>
-        <p class="mt-1.5 max-w-[78ch] text-[13px] text-text-sub">
-            Thresholds, reminders, and delivery channels. In-app alerts are always on. Threshold changes apply at the next evaluation.
-        </p>
-    </div>
+<x-ui.page width="document">
+    <x-ui.page-header
+        title="Alert settings"
+        summary="Thresholds, reminders, and delivery channels. In-app alerts are always on. Threshold changes apply at the next evaluation."
+    />
 
     @include('livewire.settings.nav')
 
@@ -49,7 +47,7 @@
     @endphp
 
     <x-ui.tabs label="Alert settings sections" class="mt-4">
-        <a href="#alert-rules" class="tab">Rules</a>
+        <a href="#alert-rules" class="tab" aria-current="location">Rules</a>
         <a href="#alert-email" class="tab">Email</a>
         <a href="#alert-telegram" class="tab">Telegram</a>
     </x-ui.tabs>
@@ -418,4 +416,4 @@
             </button>
         </x-ui.sticky-actions>
     </form>
-</div>
+</x-ui.page>

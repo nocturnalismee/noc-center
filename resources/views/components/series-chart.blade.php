@@ -10,7 +10,7 @@
     <figcaption>
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h3 class="text-[15px] font-semibold text-text">{{ $chart['title'] }}</h3>
+                <h3 class="text-[15px] font-semibold text-text" data-chart-title>{{ $chart['title'] }}</h3>
                 <p class="mt-1 text-[12px] text-text-muted">{{ $chart['subtitle'] }}</p>
             </div>
         </div>
@@ -36,7 +36,6 @@
             </div>
         @endif
 
-        <p class="sr-only" data-chart-summary>{{ $chart['summary'] }}</p>
     </figcaption>
 
     <div
@@ -75,7 +74,7 @@
         </noscript>
     </div>
 
-    <p class="border-t border-divider pt-3 text-[12px] text-text-muted">{{ $chart['summary'] }}</p>
+    <p class="border-t border-divider pt-3 text-[12px] text-text-muted" data-chart-summary>{{ $chart['summary'] }}</p>
 
     <details class="mt-3 border-t border-divider pt-3" data-chart-table>
         <summary class="cursor-pointer select-none text-[12px] font-medium text-text-sub hover:text-text">Data table</summary>

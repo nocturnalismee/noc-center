@@ -24,6 +24,11 @@ class AlertSettingsLayoutTest extends TestCase
             $this->assertStringContainsString('id="'.ltrim($anchor, '#').'"', $html);
         }
 
+        $this->assertMatchesRegularExpression(
+            '/<a[^>]*href="#alert-rules"[^>]*aria-current="location"[^>]*>/s',
+            $html,
+        );
+
         $this->assertStringContainsString('data-unsaved-bar', $html);
         $this->assertStringContainsString('No unsaved changes', $html);
         $this->assertStringContainsString('Unsaved changes', $html);

@@ -1,33 +1,27 @@
-<div class="mx-auto w-full max-w-[1440px]">
-    @section('title')
-        Tokens · {{ $server->name }} · NOC Center
-    @endsection
-    @section('breadcrumb')
-        <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
-        <span class="px-2 text-border-strong">/</span>
-        <a href="{{ route('servers.show', $server) }}" class="hover:text-text">{{ $server->name }}</a>
-        <span class="px-2 text-border-strong">/</span>
-        <span class="text-text">Tokens</span>
-    @endsection
+@section('title')
+    Tokens · {{ $server->name }} · NOC Center
+@endsection
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
+    <span class="px-2 text-border-strong">/</span>
+    <a href="{{ route('servers.show', $server) }}" class="hover:text-text">{{ $server->name }}</a>
+    <span class="px-2 text-border-strong">/</span>
+    <span class="text-text">Tokens</span>
+@endsection
 
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Agent tokens</h1>
-            <p class="mt-1.5 max-w-[70ch] text-[13px] text-text-sub">
-                Active, grace, and revoked tokens for {{ $server->name }}. Only an HMAC hash is stored;
-                a token is shown once at issue or rotation.
-            </p>
-            <p class="mt-1 text-[12px] text-text-muted">
-                Grace window: 24 hours for the previous token after a rotation.
-            </p>
-        </div>
-
-        @if ($canManage)
-            <button type="button" wire:click="rotate" class="primary-button">Rotate token</button>
-        @else
-            <p class="text-[12px] text-text-muted">Read-only view. Operators and administrators can rotate or revoke.</p>
-        @endif
-    </div>
+<x-ui.page>
+    <x-ui.page-header
+        title="Agent tokens"
+        summary="Active, grace, and revoked tokens for {{ $server->name }}. Only an HMAC hash is stored; a token is shown once at issue or rotation. Grace window: 24 hours for the previous token after a rotation."
+    >
+        <x-slot:actions>
+            @if ($canManage)
+                <button type="button" wire:click="rotate" class="primary-button">Rotate token</button>
+            @else
+                <p class="text-[12px] text-text-muted">Read-only view. Operators and administrators can rotate or revoke.</p>
+            @endif
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <x-status-toast :message="$statusMessage" />
 
@@ -77,7 +71,12 @@
                             <td class="py-3 text-right" data-label="Actions">
                                 @if ($status === 'Active' || $status === 'Expired')
                                     @if ($revokingTokenId === $token->id)
-                                        <x-ui.notice tone="critical" class="flex flex-col items-end gap-2 text-left">
+                                        <x-ui.notice
+                                            tone="critical"
+                                            class="flex flex-col items-end gap-2 text-left"
+                                            x-data
+                                            x-init="$nextTick(() => $el.querySelector('[data-confirm-focus]')?.focus())"
+                                        >
                                             <label for="revoke-name-{{ $token->id }}" class="text-[11px] text-text-muted">
                                                 Type <span class="font-mono text-text">{{ $server->name }}</span> to revoke
                                             </label>
@@ -87,18 +86,24 @@
                                                 wire:model="revokeName"
                                                 class="field h-9 w-56"
                                                 autocomplete="off"
+                                                data-confirm-focus
                                             >
                                             @error('revokeName')
                                                 <p class="text-[12px] text-critical">{{ $message }}</p>
                                             @enderror
                                             <div class="flex items-center gap-2">
-                                                <button type="button" wire:click="cancelRevoke" class="secondary-button h-8 px-3 text-[12px]">Cancel</button>
+                                                <button
+                                                    type="button"
+                                                    x-on:click="$wire.cancelRevoke().then(() => $nextTick(() => document.getElementById('revoke-token-{{ $token->id }}')?.focus()))"
+                                                    class="secondary-button h-8 px-3 text-[12px]"
+                                                >Cancel</button>
                                                 <button type="button" wire:click="revoke" class="secondary-button h-8 px-3 text-[12px]">Revoke token</button>
                                             </div>
                                         </x-ui.notice>
                                     @else
                                         <button
                                             type="button"
+                                            id="revoke-token-{{ $token->id }}"
                                             wire:click="startRevoke('{{ $token->id }}')"
                                             class="secondary-button h-8 px-3 text-[12px]"
                                             aria-label="Revoke token {{ $token->token_prefix }}"
@@ -125,4 +130,4 @@
     <p class="mt-4 text-[11px] text-text-muted">
         Rotating keeps the current token valid for 24 hours. Revoking is immediate and cannot be undone.
     </p>
-</div>
+</x-ui.page>

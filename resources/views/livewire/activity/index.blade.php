@@ -1,18 +1,15 @@
-<div class="mx-auto w-full max-w-[1200px]">
-    @section('title', 'Activity · NOC Center')
-    @section('breadcrumb')
-        <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
-        <span class="px-2 text-border-strong">/</span>
-        <span class="text-text">Activity</span>
-    @endsection
+@section('title', 'Activity · NOC Center')
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
+    <span class="px-2 text-border-strong">/</span>
+    <span class="text-text">Activity</span>
+@endsection
 
-    <div class="min-w-0">
-        <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Activity</h1>
-        <p class="mt-1.5 max-w-[78ch] text-[13px] text-text-sub">
-            Read-only audit trail. Records sign-ins, server and token changes, alert actions, and settings updates. Entries cannot be edited or deleted.
-            Date filters use Asia/Jakarta calendar days.
-        </p>
-    </div>
+<x-ui.page>
+    <x-ui.page-header
+        title="Activity"
+        summary="Read-only audit trail. Records sign-ins, server and token changes, alert actions, and settings updates. Entries cannot be edited or deleted. Date filters use Asia/Jakarta calendar days."
+    />
 
     <div class="mt-6 flex flex-wrap items-end gap-3 border-y border-divider py-3">
         <div>
@@ -101,4 +98,4 @@
             {{ $events->links() }}
         </div>
     @endif
-</div>
+</x-ui.page>

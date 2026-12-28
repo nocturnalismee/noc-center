@@ -1,19 +1,17 @@
-<div class="mx-auto w-full max-w-[1100px]">
-    @section('title', 'Deleted servers · NOC Center')
-    @section('breadcrumb')
-        <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
-        <span class="px-2 text-border-strong">/</span>
-        <a href="{{ route('settings.index') }}" class="hover:text-text">Settings</a>
-        <span class="px-2 text-border-strong">/</span>
-        <span class="text-text">Deleted servers</span>
-    @endsection
+@section('title', 'Deleted servers · NOC Center')
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
+    <span class="px-2 text-border-strong">/</span>
+    <a href="{{ route('settings.index') }}" class="hover:text-text">Settings</a>
+    <span class="px-2 text-border-strong">/</span>
+    <span class="text-text">Deleted servers</span>
+@endsection
 
-    <div class="min-w-0">
-        <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Deleted servers</h1>
-        <p class="mt-1.5 max-w-[78ch] text-[13px] text-text-sub">
-            Servers removed from the fleet keep their history until they are purged. Automatic purge runs daily after the grace period.
-        </p>
-    </div>
+<x-ui.page>
+    <x-ui.page-header
+        title="Deleted servers"
+        summary="Servers removed from the fleet keep their history until they are purged. Automatic purge runs daily after the grace period."
+    />
 
     @include('livewire.settings.nav')
 
@@ -114,12 +112,17 @@
                                     </p>
                                 </td>
                                 <td class="py-3 text-right" data-label="Action">
-                                    <button type="button" wire:click="startPurge('{{ $server->id }}')" class="text-[12px] text-text-sub hover:text-critical">
+                                    <button type="button" id="purge-server-{{ $server->id }}" wire:click="startPurge('{{ $server->id }}')" class="text-[12px] text-text-sub hover:text-critical">
                                         Purge now
                                     </button>
 
                                     @if ($confirmingId === $server->id)
-                                        <x-ui.notice tone="critical" class="mt-3 text-left">
+                                        <x-ui.notice
+                                            tone="critical"
+                                            class="mt-3 text-left"
+                                            x-data
+                                            x-init="$nextTick(() => $el.querySelector('[data-confirm-focus]')?.focus())"
+                                        >
                                             <p class="text-[13px] text-text">
                                                 This permanently removes the server and its history. Audit records are kept. This cannot be undone.
                                             </p>
@@ -161,6 +164,7 @@
                                                     wire:model="confirmName"
                                                     class="field mt-1.5 font-mono"
                                                     autocomplete="off"
+                                                    data-confirm-focus
                                                     @error('confirmName') aria-invalid="true" @enderror
                                                 >
                                                 @error('confirmName')
@@ -170,7 +174,11 @@
 
                                             <div class="mt-3 flex gap-2">
                                                 <button type="button" wire:click="purge" class="primary-button h-8">Purge permanently</button>
-                                                <button type="button" wire:click="cancelPurge" class="secondary-button h-8">Cancel</button>
+                                                <button
+                                                    type="button"
+                                                    x-on:click="$wire.cancelPurge().then(() => $nextTick(() => document.getElementById('purge-server-{{ $server->id }}')?.focus()))"
+                                                    class="secondary-button h-8"
+                                                >Cancel</button>
                                             </div>
                                         </x-ui.notice>
                                     @endif
@@ -191,4 +199,4 @@
             Automatic purge runs daily at 04:30 WIB for servers deleted longer than the grace period. Purging removes rows from the database but SQLite may not shrink the file until <span class="font-mono">VACUUM</span> runs.
         </p>
     </section>
-</div>
+</x-ui.page>

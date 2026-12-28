@@ -62,6 +62,8 @@ class WaitingPageTest extends TestCase
 
         $waiting->call('poll')
             ->assertSee('No sample after 10 minutes')
+            ->assertSee('data-copy-label', false)
+            ->assertSee('data-copy-target="agent-status-command"', false)
             ->assertDontSeeHtml('data-waiting-indicator');
 
         $connectedServer = $this->server('web-02');

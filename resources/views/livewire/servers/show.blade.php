@@ -2,7 +2,7 @@
     @if (config('noc.realtime.enabled'))
         wire:poll.60s.visible="pollRefresh"
         data-realtime="server-detail"
-        x-data="nocRealtimeRefresh({ listeners: [{ channel: 'server.{{ $server->getKey() }}', event: 'SampleStored' }, { channel: 'server.{{ $server->getKey() }}', event: 'ServerChanged' }, { channel: 'server.{{ $server->getKey() }}', event: 'AlertChanged' }], debounce: {{ (int) config('noc.realtime.debounce_ms', 750) }}, refreshCharts: true })"
+        x-data="nocRealtimeRefresh({ listeners: [{ channel: 'server.{{ $server->getKey() }}', event: 'SampleStored' }, { channel: 'server.{{ $server->getKey() }}', event: 'ServerChanged' }, { channel: 'server.{{ $server->getKey() }}', event: 'AlertChanged' }], debounce: {{ (int) config('noc.realtime.debounce_ms', 750) }} })"
     @else
         wire:poll.30s.visible="pollRefresh"
     @endif
@@ -17,53 +17,59 @@
     @endsection
 
     <x-ui.page>
-    <header class="page-header">
-        <div class="min-w-0">
-            <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text">
-                <x-heroicon-o-arrow-left class="size-3.5" />
-                Back to fleet
-            </a>
+        <x-ui.page-header>
+            <x-slot:before>
+                <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text">
+                    <x-heroicon-o-arrow-left class="size-3.5" />
+                    Back to fleet
+                </a>
+            </x-slot:before>
 
-            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 class="page-header__title">{{ $server->name }}</h1>
-                <x-status :state="$statusState" :label="$this->statusLabel()" />
-            </div>
+            <x-slot:heading>
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <h1 class="page-header__title">{{ $server->name }}</h1>
+                    <x-status :state="$statusState" :label="$this->statusLabel()" />
+                </div>
+            </x-slot:heading>
 
-            <p class="page-header__summary flex flex-wrap items-center gap-x-2">
-                <span>{{ $server->hostname }}</span>
-                <span class="text-border-strong">·</span>
-                <span>{{ $server->server_type ?: 'Unassigned' }}</span>
-                <span class="text-border-strong">·</span>
-                <span>{{ $server->panel ?: 'No panel' }}</span>
-                <span class="text-border-strong">·</span>
-                <span>{{ $server->agent_version ? 'agent v'.$server->agent_version : 'agent unknown' }}</span>
-                <span class="text-border-strong">·</span>
-                <span>{{ $server->interval_seconds }}s interval</span>
-            </p>
+            <x-slot:lead>
+                <p class="page-header__summary flex flex-wrap items-center gap-x-2">
+                    <span>{{ $server->hostname }}</span>
+                    <span class="text-border-strong">·</span>
+                    <span>{{ $server->server_type ?: 'Unassigned' }}</span>
+                    <span class="text-border-strong">·</span>
+                    <span>{{ $server->panel ?: 'No panel' }}</span>
+                    <span class="text-border-strong">·</span>
+                    <span>{{ $server->agent_version ? 'agent v'.$server->agent_version : 'agent unknown' }}</span>
+                    <span class="text-border-strong">·</span>
+                    <span>{{ $server->interval_seconds }}s interval</span>
+                </p>
+            </x-slot:lead>
 
-            @if ($server->last_seen_at !== null)
-                <p class="mt-1 text-[12px] text-text-muted">{{ $lastSeen }}</p>
-            @endif
+            <x-slot:after>
+                @if ($server->last_seen_at !== null)
+                    <p class="mt-1 text-[12px] text-text-muted">{{ $lastSeen }}</p>
+                @endif
 
-            @if ($issueLabels !== [])
-                <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] {{ $server->health->value === 'critical' ? 'text-critical' : 'text-warning' }}">
-                    @foreach ($issueLabels as $issue)
-                        <li>{{ $issue }}</li>
-                    @endforeach
-                </ul>
-            @endif
-        </div>
+                @if ($issueLabels !== [])
+                    <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] {{ $server->health->value === 'critical' ? 'text-critical' : 'text-warning' }}">
+                        @foreach ($issueLabels as $issue)
+                            <li>{{ $issue }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </x-slot:after>
 
-        <div class="page-header__actions">
-            @if ($canViewSnapshot)
-                <a href="{{ route('servers.snapshot', $server) }}" class="secondary-button">Stored snapshot</a>
-            @endif
-            @if ($canOperate)
-                <a href="{{ route('servers.tokens', $server) }}" class="secondary-button">Manage tokens</a>
-                <a href="{{ route('servers.edit', $server) }}" class="secondary-button">Edit server</a>
-            @endif
-        </div>
-    </header>
+            <x-slot:actions>
+                @if ($canViewSnapshot)
+                    <a href="{{ route('servers.snapshot', $server) }}" class="secondary-button">Stored snapshot</a>
+                @endif
+                @if ($canOperate)
+                    <a href="{{ route('servers.tokens', $server) }}" class="secondary-button">Manage tokens</a>
+                    <a href="{{ route('servers.edit', $server) }}" class="secondary-button">Edit server</a>
+                @endif
+            </x-slot:actions>
+        </x-ui.page-header>
 
     @if ($server->status() === \App\Enums\ServerStatus::NeverSeen)
         <div class="mt-6 border-y border-divider py-5">

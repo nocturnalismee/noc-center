@@ -1,5 +1,4 @@
 <div
-    class="mx-auto w-full max-w-[1000px]"
     @if (config('noc.realtime.enabled'))
         data-realtime="waiting"
         x-data="nocRealtimeRefresh({ listeners: [{ channel: 'server.{{ $server->getKey() }}', event: 'SampleStored' }], debounce: {{ (int) config('noc.realtime.debounce_ms', 750) }}, method: 'poll' })"
@@ -17,25 +16,29 @@
         <span class="text-text">Waiting</span>
     @endsection
 
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <a href="{{ route('servers.show', $server) }}" class="inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text">
-                <x-heroicon-o-arrow-left class="size-3.5" />
-                Back to server
-            </a>
+    <x-ui.page width="document">
+        <x-ui.page-header title="Waiting for first sample">
+            <x-slot:before>
+                <a href="{{ route('servers.show', $server) }}" class="inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text">
+                    <x-heroicon-o-arrow-left class="size-3.5" />
+                    Back to server
+                </a>
+            </x-slot:before>
 
-            <h1 class="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Waiting for first sample</h1>
-            <p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-text-sub">
-                <span>{{ $server->name }}</span>
-                <span class="text-border-strong">·</span>
-                <span class="font-mono text-[13px]">{{ $server->hostname }}</span>
-                <span class="text-border-strong">·</span>
-                <span>{{ $server->interval_seconds }}s interval</span>
-            </p>
-        </div>
+            <x-slot:lead>
+                <p class="page-header__summary flex flex-wrap items-center gap-x-2">
+                    <span>{{ $server->name }}</span>
+                    <span class="text-border-strong">·</span>
+                    <span class="font-mono text-[13px]">{{ $server->hostname }}</span>
+                    <span class="text-border-strong">·</span>
+                    <span>{{ $server->interval_seconds }}s interval</span>
+                </p>
+            </x-slot:lead>
 
-        <x-status :state="$connected ? 'online' : 'never'" :label="$connected ? 'Connected' : 'Never seen'" />
-    </div>
+            <x-slot:actions>
+                <x-status :state="$connected ? 'online' : 'never'" :label="$connected ? 'Connected' : 'Never seen'" />
+            </x-slot:actions>
+        </x-ui.page-header>
 
     @if ($connected)
         <section class="mt-6 border-y border-divider py-6" aria-labelledby="connected-heading">
@@ -62,7 +65,7 @@
                     <p class="text-[11px] font-medium uppercase tracking-[0.08em] text-text-muted">Troubleshooting</p>
                     <div class="mt-2 flex items-start gap-3 rounded-control border border-border bg-surface px-4 py-3">
                         <pre id="agent-status-command" class="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[13px] leading-5 text-text">systemctl status noc-agent.timer</pre>
-                        <button type="button" data-copy-target="agent-status-command" class="secondary-button h-9 shrink-0 px-3 text-[13px]">Copy</button>
+                        <x-ui.copy-button target="agent-status-command" class="h-9 shrink-0 px-3 text-[13px]" />
                     </div>
                 </div>
 
@@ -70,7 +73,7 @@
                     <p class="text-[11px] font-medium uppercase tracking-[0.08em] text-text-muted">Recent agent log</p>
                     <div class="mt-2 flex items-start gap-3 rounded-control border border-border bg-surface px-4 py-3">
                         <pre id="agent-log-command" class="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[13px] leading-5 text-text">journalctl -u noc-agent -n 50 --no-pager</pre>
-                        <button type="button" data-copy-target="agent-log-command" class="secondary-button h-9 shrink-0 px-3 text-[13px]">Copy</button>
+                        <x-ui.copy-button target="agent-log-command" class="h-9 shrink-0 px-3 text-[13px]" />
                     </div>
                 </div>
 
@@ -78,7 +81,7 @@
                     <p class="text-[11px] font-medium uppercase tracking-[0.08em] text-text-muted">Dashboard reachability</p>
                     <div class="mt-2 flex items-start gap-3 rounded-control border border-border bg-surface px-4 py-3">
                         <pre id="health-command" class="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[13px] leading-5 text-text">curl -sS {{ $appUrl }}/up</pre>
-                        <button type="button" data-copy-target="health-command" class="secondary-button h-9 shrink-0 px-3 text-[13px]">Copy</button>
+                        <x-ui.copy-button target="health-command" class="h-9 shrink-0 px-3 text-[13px]" />
                     </div>
                 </div>
             </div>
@@ -117,5 +120,6 @@
         </section>
     @endif
 
-    <span id="copy-status" class="sr-only" role="status" aria-live="polite"></span>
+        <span id="copy-status" class="sr-only" role="status" aria-live="polite"></span>
+    </x-ui.page>
 </div>

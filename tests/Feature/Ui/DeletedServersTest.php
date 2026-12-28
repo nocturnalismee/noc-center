@@ -467,6 +467,22 @@ class DeletedServersTest extends TestCase
             ->assertDontSee('for="confirm-name-'.$server->getKey().'" class="field-label"', false);
     }
 
+    public function test_the_purge_confirmation_focuses_the_name_field_and_restores_its_trigger(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $server = $this->server('deleted-01');
+        $server->delete();
+
+        $this->actingAs($admin);
+
+        Livewire::test(DeletedServers::class)
+            ->call('startPurge', $server->getKey())
+            ->assertSee('id="purge-server-'.$server->getKey().'"', false)
+            ->assertSee('data-confirm-focus', false)
+            ->assertSee('$nextTick', false)
+            ->assertSee("getElementById('purge-server-".$server->getKey()."')", false);
+    }
+
     private function server(string $name): Server
     {
         return Server::query()->create([

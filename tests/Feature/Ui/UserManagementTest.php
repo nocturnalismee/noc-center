@@ -209,6 +209,36 @@ class UserManagementTest extends TestCase
         $this->assertNull(User::query()->find($second->id));
     }
 
+    public function test_deleting_a_user_uses_an_inline_focused_confirmation(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $target = User::factory()->create(['role' => 'operator']);
+
+        $this->actingAs($admin);
+
+        $component = Livewire::test(Users::class)
+            ->call('startDelete', $target->id)
+            ->assertSet('confirmingDeleteId', $target->id)
+            ->assertSee('data-confirm-focus', false)
+            ->assertSee('x-init', false)
+            ->assertSee('Delete user', false)
+            ->assertDontSee('wire:confirm', false);
+
+        $component
+            ->call('cancelDelete')
+            ->assertSet('confirmingDeleteId', null)
+            ->assertDontSee('data-confirm-focus', false);
+
+        $component
+            ->call('startDelete', $target->id)
+            ->call('delete', $target->id)
+            ->assertHasNoErrors()
+            ->assertSet('confirmingDeleteId', null)
+            ->assertSee('User deleted.');
+
+        $this->assertNull(User::query()->find($target->id));
+    }
+
     public function test_an_admin_can_reset_a_password_and_the_user_must_change_it(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

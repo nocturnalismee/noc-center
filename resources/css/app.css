@@ -519,6 +519,7 @@
     }
 
     .tab[aria-current='page'],
+    .tab[aria-current='location'],
     .tab[aria-pressed='true'] {
         color: var(--text);
         font-weight: 500;
@@ -534,6 +535,23 @@
         opacity: 0;
         pointer-events: none;
         transition: transform var(--motion-medium) var(--ease-out), width var(--motion-medium) var(--ease-out);
+    }
+
+    .refresh-progress {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 60;
+        height: 2px;
+        background: var(--focus);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity var(--motion-fast) var(--ease-out);
+    }
+
+    .refresh-progress.is-active {
+        opacity: 1;
+        visibility: visible;
     }
 
     .table-surface {
@@ -567,7 +585,7 @@
     }
 
     .data-table tbody tr:hover {
-        background: var(--selected);
+        background: var(--surface-3);
     }
 
     .mobile-record-list {

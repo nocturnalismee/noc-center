@@ -193,30 +193,33 @@ const crosshairPlugin = {
 };
 
 /**
- * Update the legend latest values, hidden summary, and collapsed data table
- * from the same merged payload as the plot.
+ * Update the legend latest values, every summary copy, the canvas accessible
+ * name, and the collapsed data table from the same merged payload as the plot.
  */
-function updateChartMeta(el, series, merged) {
+function updateChartMeta(el, series, merged, emptySummary = 'No metric points are available for this range.') {
     const unit = el.dataset.chartUnit || 'percent';
     const formatValue = seriesValueFormatter(unit);
     const stats = seriesStats(merged, series, formatValue);
     const root = el.closest('figure') ?? el;
 
     root.querySelectorAll('[data-series-latest]').forEach((node, index) => {
-        if (stats[index]) {
-            node.textContent = stats[index].latest;
-        }
+        node.textContent = stats[index]?.latest ?? '—';
     });
 
-    const summary = root.querySelector('[data-chart-summary]');
+    const summaryText = merged.length > 0 && stats.length > 0
+        ? stats
+            .map((entry) => `${entry.label} latest ${entry.latest}, minimum ${entry.min}, maximum ${entry.max}`)
+            .join('; ')
+        : emptySummary;
 
-    if (summary) {
-        summary.textContent = stats.length > 0
-            ? stats
-                .map((entry) => `${entry.label} latest ${entry.latest}, minimum ${entry.min}, maximum ${entry.max}`)
-                .join('; ')
-            : 'No metric points available.';
-    }
+    root.querySelectorAll('[data-chart-summary]').forEach((summary) => {
+        summary.textContent = summaryText;
+    });
+
+    const canvas = el.querySelector('canvas') ?? root.querySelector('canvas');
+    const title = root.querySelector('[data-chart-title]')?.textContent?.trim() || 'Chart';
+
+    canvas?.setAttribute('aria-label', `${title} chart. ${summaryText}`);
 
     const table = buildChartTable(merged, series, formatValue, formatChartTableTime, 24);
     const body = root.querySelector('[data-chart-table-body]');
@@ -480,13 +483,28 @@ function setChartState(el, state, message = '') {
     }
 }
 
+function resetChartInstance(el) {
+    el.chart?.destroy?.();
+    el.chart = null;
+    delete el.dataset.chartMounted;
+    delete el.dataset.chartReady;
+    delete el.dataset.chartError;
+}
+
+function renderEmptySeriesChart(el, series, message) {
+    resetChartInstance(el);
+    updateChartMeta(el, series, [], message);
+    setChartState(el, 'empty', message);
+}
+
 /**
  * Mount a time-series chart from one or more `servers.series` URLs.
  *
  * @param {HTMLElement} el
  * @param {string|null} url Optional single-series URL when the element has no data-series payload.
+ * @param {{loadSeriesData?: Function}} deps Optional loader for tests.
  */
-export async function mountSeriesChart(el, url = null) {
+export async function mountSeriesChart(el, url = null, deps = {}) {
     if (!(el instanceof HTMLElement) || el.dataset.chartMounted === 'true') {
         return;
     }
@@ -506,19 +524,21 @@ export async function mountSeriesChart(el, url = null) {
         return;
     }
 
+    const load = deps.loadSeriesData ?? loadSeriesData;
+
     el.dataset.chartMounted = 'true';
     setChartState(el, 'loading', 'Loading chart data…');
 
     if (el.dataset.chartHasSample === 'false') {
-        setChartState(el, 'empty', 'No samples received yet.');
+        renderEmptySeriesChart(el, valid, 'No samples received yet.');
         return;
     }
 
     try {
-        const { Chart, merged } = await loadSeriesData(el, valid);
+        const { Chart, merged } = await load(el, valid);
 
         if (merged.length === 0) {
-            setChartState(el, 'empty', 'No metric points are available for this range.');
+            renderEmptySeriesChart(el, valid, 'No metric points are available for this range.');
             return;
         }
 
@@ -549,7 +569,7 @@ export async function mountSeriesChart(el, url = null) {
  * payload is loading. A destroy-and-remount creates a blank chart for the
  * duration of the three series requests.
  */
-export async function updateSeriesChart(el) {
+export async function updateSeriesChart(el, deps = {}) {
     if (!(el instanceof HTMLElement)) {
         return;
     }
@@ -561,12 +581,8 @@ export async function updateSeriesChart(el) {
     }
 
     if (!el.chart || el.chart.canvas !== canvas) {
-        el.chart?.destroy();
-        el.chart = null;
-        delete el.dataset.chartMounted;
-        delete el.dataset.chartReady;
-        delete el.dataset.chartError;
-        await mountSeriesChart(el);
+        resetChartInstance(el);
+        await mountSeriesChart(el, null, deps);
 
         return;
     }
@@ -574,12 +590,8 @@ export async function updateSeriesChart(el) {
     const unit = el.dataset.chartUnit || 'percent';
 
     if (el.chart.__chartUnit !== unit) {
-        el.chart.destroy();
-        el.chart = null;
-        delete el.dataset.chartMounted;
-        delete el.dataset.chartReady;
-        delete el.dataset.chartError;
-        await mountSeriesChart(el);
+        resetChartInstance(el);
+        await mountSeriesChart(el, null, deps);
 
         return;
     }
@@ -591,22 +603,19 @@ export async function updateSeriesChart(el) {
         return;
     }
 
+    const load = deps.loadSeriesData ?? loadSeriesData;
+
     if (el.dataset.chartHasSample === 'false') {
-        el.chart.destroy();
-        el.chart = null;
-        delete el.dataset.chartMounted;
-        delete el.dataset.chartReady;
-        delete el.dataset.chartError;
-        setChartState(el, 'empty', 'No samples received yet.');
+        renderEmptySeriesChart(el, valid, 'No samples received yet.');
 
         return;
     }
 
     try {
-        const { merged } = await loadSeriesData(el, valid);
+        const { merged } = await load(el, valid);
 
         if (merged.length === 0) {
-            setChartState(el, 'empty', 'No metric points are available for this range.');
+            renderEmptySeriesChart(el, valid, 'No metric points are available for this range.');
 
             return;
         }
@@ -640,11 +649,7 @@ export function initSeriesCharts(root = document) {
 
 export function refreshSeriesCharts(root = document) {
     root.querySelectorAll('[data-series-chart]').forEach((el) => {
-        el.chart?.destroy();
-        el.chart = null;
-        delete el.dataset.chartMounted;
-        delete el.dataset.chartReady;
-        delete el.dataset.chartError;
+        resetChartInstance(el);
         mountSeriesChart(el);
     });
 }
@@ -674,11 +679,7 @@ if (typeof document !== 'undefined') {
 
         if (chart) {
             event.preventDefault();
-            chart.chart?.destroy();
-            chart.chart = null;
-            delete chart.dataset.chartMounted;
-            delete chart.dataset.chartReady;
-            delete chart.dataset.chartError;
+            resetChartInstance(chart);
             mountSeriesChart(chart);
         }
     });

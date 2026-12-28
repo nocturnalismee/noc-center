@@ -48,6 +48,8 @@ class Users extends Component
 
     public ?string $statusMessage = null;
 
+    public ?int $confirmingDeleteId = null;
+
     public function mount(): void
     {
         Gate::authorize('viewAny', User::class);
@@ -154,6 +156,23 @@ class Users extends Component
         $this->statusMessage = 'Password reset. The user must choose a new password at next sign-in.';
     }
 
+    public function startDelete(int $userId): void
+    {
+        $target = User::query()->findOrFail($userId);
+
+        Gate::authorize('delete', $target);
+
+        $this->confirmingDeleteId = $userId;
+        $this->statusMessage = null;
+        $this->resetErrorBag();
+    }
+
+    public function cancelDelete(): void
+    {
+        $this->confirmingDeleteId = null;
+        $this->resetErrorBag('delete');
+    }
+
     public function delete(int $userId): void
     {
         $target = User::query()->findOrFail($userId);
@@ -177,6 +196,8 @@ class Users extends Component
 
             return true;
         });
+
+        $this->confirmingDeleteId = null;
 
         if (! $deleted) {
             $this->addError('delete', 'The last active administrator cannot be deleted.');

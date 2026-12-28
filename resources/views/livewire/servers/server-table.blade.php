@@ -6,9 +6,8 @@
     @else
         wire:poll.30s.visible="pollRefresh"
     @endif
-    class="rounded-panel border border-border bg-surface"
-    data-table-surface
 >
+<x-ui.table-surface>
     <div class="px-4 pt-2 lg:px-5">
         <x-ui.tabs label="Filter servers by status">
             @foreach ([
@@ -123,7 +122,7 @@
                         $diskThresholds = $thresholds['disk'];
                     @endphp
                     @foreach ($servers as $server)
-                        <tr wire:key="server-{{ $server->id }}" class="h-[52px] border-b border-divider transition-colors last:border-b-0 hover:bg-selected">
+                        <tr wire:key="server-{{ $server->id }}" class="h-[52px] border-b border-divider transition-colors last:border-b-0 hover:bg-surface-3">
                             <td class="pl-5">
                                 <x-status :state="$this->displayState($server)" />
                             </td>
@@ -178,7 +177,7 @@
 
         <div class="mobile-record-list divide-y divide-divider border-t border-divider md:hidden" data-mobile-list>
             @foreach ($servers as $server)
-                <a href="{{ route('servers.show', $server) }}" wire:key="mobile-server-{{ $server->id }}" class="block px-4 py-3 hover:bg-selected">
+                <a href="{{ route('servers.show', $server) }}" wire:key="mobile-server-{{ $server->id }}" class="block px-4 py-3 hover:bg-surface-3">
                     <div class="flex items-center justify-between gap-3">
                         <x-status :state="$this->displayState($server)" />
                         <p class="font-mono text-[11px] text-text-muted">{{ $this->sampleAge($server->last_sample_at) }}</p>
@@ -206,4 +205,5 @@
             </div>
         </div>
     @endif
+</x-ui.table-surface>
 </div>

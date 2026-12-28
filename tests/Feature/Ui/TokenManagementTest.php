@@ -263,6 +263,22 @@ class TokenManagementTest extends TestCase
         $this->assertSame((string) $issued->token->getKey(), $event->target_id);
     }
 
+    public function test_the_revoke_confirmation_focuses_the_name_field_and_restores_its_trigger(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = $this->server(['name' => 'web-01']);
+        $issued = app(TokenService::class)->issue($server);
+
+        $this->actingAs($operator);
+
+        Livewire::test(Tokens::class, ['server' => $server])
+            ->assertSee('id="revoke-token-'.$issued->token->getKey().'"', false)
+            ->call('startRevoke', $issued->token->getKey())
+            ->assertSee('data-confirm-focus', false)
+            ->assertSee('$nextTick', false)
+            ->assertSee("getElementById('revoke-token-".$issued->token->getKey()."')", false);
+    }
+
     public function test_edit_updates_every_field_and_audits_without_resetting_health(): void
     {
         $operator = User::factory()->create(['role' => 'operator']);

@@ -11,6 +11,25 @@ export function tabIndicatorGeometry(active, container) {
     };
 }
 
+export function syncAnchorTabs(tabset, hash) {
+    const anchors = Array.from(tabset?.querySelectorAll?.('a[href^="#"]') ?? []);
+    const active = anchors.find((anchor) => anchor.getAttribute?.('href') === hash);
+
+    if (!active) {
+        return false;
+    }
+
+    anchors.forEach((anchor) => {
+        if (anchor === active) {
+            anchor.setAttribute?.('aria-current', 'location');
+        } else {
+            anchor.removeAttribute?.('aria-current');
+        }
+    });
+
+    return true;
+}
+
 export function flashElement(element) {
     let timeout;
 
@@ -42,7 +61,7 @@ export function initTabs(root = document) {
         }
 
         const update = () => {
-            const active = tabset.querySelector('[aria-current="page"], [aria-pressed="true"]');
+            const active = tabset.querySelector('[aria-current="page"], [aria-current="location"], [aria-pressed="true"]');
 
             if (!active) {
                 indicator.style.opacity = '0';
@@ -77,6 +96,26 @@ export function initTabs(root = document) {
 
         if (typeof ResizeObserver === 'function') {
             new ResizeObserver(update).observe(tabset);
+        }
+
+        const anchorLinks = Array.from(tabset.querySelectorAll?.('a[href^="#"]') ?? []);
+
+        if (anchorLinks.length > 0) {
+            const syncFromHash = (hash = window.location?.hash) => {
+                if (hash) {
+                    syncAnchorTabs(tabset, hash);
+                }
+            };
+
+            syncFromHash();
+            window.addEventListener('hashchange', () => syncFromHash());
+            tabset.addEventListener('click', (event) => {
+                const link = event.target?.closest?.('a[href^="#"]');
+
+                if (link && tabset.contains?.(link)) {
+                    syncFromHash(link.getAttribute('href'));
+                }
+            });
         }
 
         window.addEventListener('resize', update);
