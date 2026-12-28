@@ -6,6 +6,7 @@ import { initAlertSound } from './alert-sound';
 import { fitSeriesCharts, initSeriesCharts, refreshSeriesCharts, updateSeriesCharts } from './charts';
 import { bootRealtime } from './realtime';
 import { registerRealtimeRefresh } from './realtime-refresh';
+import { initLiveValues, initTabs } from './ui';
 
 window.Alpine = Alpine;
 window.NocCharts = { fitSeriesCharts, refreshSeriesCharts, updateSeriesCharts };
@@ -14,7 +15,11 @@ registerRealtimeRefresh(Alpine);
 bootRealtime();
 
 Livewire.hook('morphed', ({ el }) => {
-    window.requestAnimationFrame(() => fitSeriesCharts(el));
+    window.requestAnimationFrame(() => {
+        fitSeriesCharts(el);
+        initTabs(el);
+        initLiveValues(el);
+    });
 });
 
 Livewire.start();
@@ -277,10 +282,14 @@ applySidebar(root.getAttribute('data-sidebar') === 'collapsed' ? 'collapsed' : '
 applyPlatformHints();
 
 document.addEventListener('DOMContentLoaded', () => {
+    initTabs();
+    initLiveValues();
     initSeriesCharts();
     initAlertSound();
 });
 document.addEventListener('livewire:navigated', () => {
+    initTabs();
+    initLiveValues();
     initSeriesCharts();
     initAlertSound();
 });
