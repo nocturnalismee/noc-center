@@ -97,7 +97,7 @@ class ResponsiveTablesTest extends TestCase
         $this->assertStringContainsString('mobile-record', $html);
         $this->assertStringContainsString('noc_abc', $html);
         $this->assertStringContainsString('First token', $html);
-        $this->assertStringContainsString("wire:click=\"startRevoke(", $html);
+        $this->assertStringContainsString('wire:click="startRevoke(', $html);
     }
 
     public function test_deleted_servers_table_has_caption_mobile_records_and_purge_action(): void
