@@ -71,6 +71,56 @@ export function buildChartTable(merged, series, formatValue, formatTime, maxRows
 }
 
 /**
+ * Chart animation length: 200ms on first render, 180ms on update, and zero
+ * when the visitor prefers reduced motion.
+ *
+ * @param {boolean} initial
+ * @param {boolean} reduced
+ * @returns {number}
+ */
+export function chartAnimationDuration(initial = true, reduced = false) {
+    if (reduced) {
+        return 0;
+    }
+
+    return initial ? 200 : 180;
+}
+
+/**
+ * True when two merged point sets carry identical timestamps and values.
+ * Realtime refreshes with unchanged data skip replaying the chart animation.
+ *
+ * @param {Array<{x:number, values:Array<number|null>}>} a
+ * @param {Array<{x:number, values:Array<number|null>}>} b
+ * @returns {boolean}
+ */
+export function sameSeriesData(a, b) {
+    const left = Array.isArray(a) ? a : [];
+    const right = Array.isArray(b) ? b : [];
+
+    if (left.length !== right.length) {
+        return false;
+    }
+
+    return left.every((row, index) => {
+        const other = right[index];
+
+        if (!other || row?.x !== other.x) {
+            return false;
+        }
+
+        const leftValues = Array.isArray(row.values) ? row.values : [];
+        const rightValues = Array.isArray(other.values) ? other.values : [];
+
+        if (leftValues.length !== rightValues.length) {
+            return false;
+        }
+
+        return leftValues.every((value, valueIndex) => (value ?? null) === (rightValues[valueIndex] ?? null));
+    });
+}
+
+/**
  * Latest, minimum, and maximum for each series. Null gaps are ignored and an
  * empty series reports an em dash for every statistic.
  *

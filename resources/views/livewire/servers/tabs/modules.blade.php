@@ -44,8 +44,9 @@
                 @if (($smart['disks'] ?? []) === [])
                     <p class="mt-3 border-y border-divider py-4 text-[12px] text-text-muted">No disk health data reported.</p>
                 @else
-                    <div class="mt-2 overflow-x-auto">
-                        <table class="w-full min-w-[720px] border-collapse text-left">
+                    <x-ui.table-surface class="mt-2">
+                    <div class="overflow-x-auto">
+                        <table class="data-table table-responsive w-full min-w-[720px] border-collapse text-left">
                             <caption class="sr-only">SMART health, lifetime hours, and bytes written per disk</caption>
                             <thead>
                                 <tr class="border-y border-border table-heading">
@@ -57,7 +58,7 @@
                                     <th scope="col" class="py-2 text-right font-medium">Written</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody data-mobile-list class="mobile-record-list">
                                 @foreach ($smart['disks'] as $disk)
                                     @php
                                         $healthTone = match ($disk['health']) {
@@ -67,18 +68,19 @@
                                             default => 'text-text-muted',
                                         };
                                     @endphp
-                                    <tr class="border-b border-divider">
-                                        <td class="py-2.5 pr-4 font-mono text-[13px] text-text">{{ $disk['device'] }}</td>
-                                        <td class="py-2.5 pr-4 text-[13px] {{ $healthTone }}">{{ $disk['health_label'] }}</td>
-                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['realloc'] }}</td>
-                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['pending'] }}</td>
-                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub" @if ($disk['power_on_hours_title']) title="{{ $disk['power_on_hours_title'] }}" @endif>{{ $disk['power_on_hours'] }}</td>
-                                        <td class="py-2.5 text-right text-[13px] tabular-nums text-text-sub">{{ $disk['written_gb'] }}</td>
+                                    <tr class="mobile-record border-b border-divider">
+                                        <td class="py-2.5 pr-4 font-mono text-[13px] text-text" data-label="Disk">{{ $disk['device'] }}</td>
+                                        <td class="py-2.5 pr-4 text-[13px] {{ $healthTone }}" data-label="Health">{{ $disk['health_label'] }}</td>
+                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub" data-label="Reallocated">{{ $disk['realloc'] }}</td>
+                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub" data-label="Pending">{{ $disk['pending'] }}</td>
+                                        <td class="py-2.5 pr-4 text-right text-[13px] tabular-nums text-text-sub" data-label="Power-on" @if ($disk['power_on_hours_title']) title="{{ $disk['power_on_hours_title'] }}" @endif>{{ $disk['power_on_hours'] }}</td>
+                                        <td class="py-2.5 text-right text-[13px] tabular-nums text-text-sub" data-label="Written">{{ $disk['written_gb'] }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+                    </x-ui.table-surface>
                 @endif
             </section>
 
@@ -102,8 +104,9 @@
                 @if (($quota['top'] ?? []) === [])
                     <p class="mt-3 border-b border-divider pb-3 text-[12px] text-text-muted">No quota usage reported.</p>
                 @else
-                    <div class="mt-2 overflow-x-auto">
-                        <table class="w-full min-w-[280px] border-collapse text-left">
+                    <x-ui.table-surface class="mt-2">
+                    <div class="overflow-x-auto">
+                        <table class="data-table table-responsive w-full min-w-[280px] border-collapse text-left">
                             <caption class="sr-only">Largest disk quota usage by account</caption>
                             <thead>
                                 <tr class="border-y border-border table-heading">
@@ -111,16 +114,17 @@
                                     <th scope="col" class="py-2 text-right font-medium">Used</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody data-mobile-list class="mobile-record-list">
                                 @foreach ($quota['top'] as $entry)
-                                    <tr class="border-b border-divider">
-                                        <td class="py-2 pr-4 font-mono text-[13px] text-text">{{ $entry['user'] }}</td>
-                                        <td class="py-2 text-right text-[13px] tabular-nums text-text-sub">{{ $entry['used_gb'] }}</td>
+                                    <tr class="mobile-record border-b border-divider">
+                                        <td class="py-2 pr-4 font-mono text-[13px] text-text" data-label="Account">{{ $entry['user'] }}</td>
+                                        <td class="py-2 text-right text-[13px] tabular-nums text-text-sub" data-label="Used">{{ $entry['used_gb'] }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+                    </x-ui.table-surface>
                 @endif
             </section>
 

@@ -6,7 +6,6 @@
     @else
         wire:poll.30s.visible="pollRefresh"
     @endif
-    class="mx-auto w-full max-w-[1440px]"
 >
     @section('title')
         {{ $server->name }} · NOC Center
@@ -17,7 +16,8 @@
         <span class="text-text">{{ $server->name }}</span>
     @endsection
 
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <x-ui.page>
+    <header class="page-header">
         <div class="min-w-0">
             <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text">
                 <x-heroicon-o-arrow-left class="size-3.5" />
@@ -25,11 +25,11 @@
             </a>
 
             <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">{{ $server->name }}</h1>
+                <h1 class="page-header__title">{{ $server->name }}</h1>
                 <x-status :state="$statusState" :label="$this->statusLabel()" />
             </div>
 
-            <p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-text-sub">
+            <p class="page-header__summary flex flex-wrap items-center gap-x-2">
                 <span>{{ $server->hostname }}</span>
                 <span class="text-border-strong">·</span>
                 <span>{{ $server->server_type ?: 'Unassigned' }}</span>
@@ -54,7 +54,7 @@
             @endif
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="page-header__actions">
             @if ($canViewSnapshot)
                 <a href="{{ route('servers.snapshot', $server) }}" class="secondary-button">Stored snapshot</a>
             @endif
@@ -63,7 +63,7 @@
                 <a href="{{ route('servers.edit', $server) }}" class="secondary-button">Edit server</a>
             @endif
         </div>
-    </div>
+    </header>
 
     @if ($server->status() === \App\Enums\ServerStatus::NeverSeen)
         <div class="mt-6 border-y border-divider py-5">
@@ -83,15 +83,15 @@
         </div>
     @endif
 
-    <dl class="mt-6 grid grid-cols-2 gap-px overflow-hidden border-y border-divider bg-divider sm:grid-cols-3 xl:grid-cols-6">
+    <x-ui.summary-strip class="mt-6">
         @foreach ($metrics as $metric)
-            <div class="bg-canvas px-4 py-4">
-                <dt class="text-[11px] font-medium uppercase tracking-[0.09em] text-text-muted">{{ $metric['label'] }}</dt>
-                <dd class="mt-1.5 text-[24px] font-semibold leading-7 tracking-[-0.01em] text-text">{{ $metric['value'] }}</dd>
-                <dd class="mt-1 text-[12px] text-text-muted">{{ $metric['meta'] }}</dd>
-            </div>
+            <x-ui.metric-item
+                :label="$metric['label']"
+                :value="$metric['value']"
+                :meta="$metric['meta']"
+            />
         @endforeach
-    </dl>
+    </x-ui.summary-strip>
 
     <x-ui.tabs label="Server sections" class="mt-8">
         @foreach (['overview' => 'Overview', 'performance' => 'Performance', 'panel' => 'Panel', 'modules' => 'Modules', 'alerts' => 'Alerts', 'history' => 'History'] as $key => $label)
@@ -206,34 +206,37 @@
                     No alerts have been recorded for this server.
                 </div>
             @else
-                <div class="mt-4 overflow-x-auto">
-                    <table class="w-full border-collapse text-left">
-                        <thead>
-                            <tr class="border-y border-border table-heading">
-                                <th class="py-2 pr-4 font-medium">Severity</th>
-                                <th class="py-2 pr-4 font-medium">Alert</th>
-                                <th class="py-2 pr-4 font-medium">Status</th>
-                                <th class="py-2 text-right font-medium">Last seen</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($alerts as $alert)
-                                <tr class="border-b border-divider text-[13px]">
-                                    <td class="py-2.5 pr-4">
-                                        <span class="{{ $alert->severity->value === 'critical' ? 'text-critical' : 'text-warning' }}">
-                                            {{ ucfirst($alert->severity->value) }}
-                                        </span>
-                                    </td>
-                                    <td class="py-2.5 pr-4 text-text">{{ $alert->title }}</td>
-                                    <td class="py-2.5 pr-4 text-text-sub">{{ ucfirst($alert->status->value) }}</td>
-                                    <td class="py-2.5 text-right text-[12px] text-text-muted">
-                                        {{ $alert->last_seen_at?->diffForHumans(short: true) ?? '—' }}
-                                    </td>
+                <x-ui.table-surface class="mt-4">
+                    <div class="overflow-x-auto">
+                        <table class="data-table table-responsive">
+                            <caption class="sr-only">Alerts for this server</caption>
+                            <thead>
+                                <tr class="border-y border-border table-heading">
+                                    <th scope="col" class="py-2 pr-4 font-medium">Severity</th>
+                                    <th scope="col" class="py-2 pr-4 font-medium">Alert</th>
+                                    <th scope="col" class="py-2 pr-4 font-medium">Status</th>
+                                    <th scope="col" class="py-2 text-right font-medium">Last seen</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody data-mobile-list class="mobile-record-list">
+                                @foreach ($alerts as $alert)
+                                    <tr class="mobile-record border-b border-divider align-top text-[13px]">
+                                        <td class="py-2.5 pr-4" data-label="Severity">
+                                            <span class="{{ $alert->severity->value === 'critical' ? 'text-critical' : 'text-warning' }}">
+                                                {{ ucfirst($alert->severity->value) }}
+                                            </span>
+                                        </td>
+                                        <td class="py-2.5 pr-4 text-text" data-label="Alert">{{ $alert->title }}</td>
+                                        <td class="py-2.5 pr-4 text-text-sub" data-label="Status">{{ ucfirst($alert->status->value) }}</td>
+                                        <td class="py-2.5 text-right text-[12px] text-text-muted" data-label="Last seen">
+                                            {{ $alert->last_seen_at?->diffForHumans(short: true) ?? '—' }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </x-ui.table-surface>
             @endif
         </section>
     @elseif ($tab === 'history')
@@ -270,4 +273,5 @@
             @endif
         </section>
     @endif
+    </x-ui.page>
 </div>

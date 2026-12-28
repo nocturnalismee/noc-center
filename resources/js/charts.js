@@ -1,5 +1,11 @@
 import { chartAxis, fitChartToContainer, seriesPointRadius } from './chart-scale.js';
 import { formatMetricValue } from './chart-format.js';
+import {
+    buildChartTable,
+    chartAnimationDuration,
+    sameSeriesData,
+    seriesStats,
+} from './chart-data.js';
 
 const DEFAULT_SERIES = [
     { metric: 'cpu', label: 'CPU', color: '--chart-cpu' },
@@ -52,6 +58,210 @@ function parseSeries(el) {
         return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_SERIES;
     } catch {
         return DEFAULT_SERIES;
+    }
+}
+
+function parseThresholds(el) {
+    try {
+        const parsed = JSON.parse(el.dataset.chartThresholds || '[]');
+
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function prefersReducedMotion() {
+    return typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function animationOptions(initial) {
+    return {
+        duration: chartAnimationDuration(initial, prefersReducedMotion()),
+        easing: 'easeOutQuart',
+    };
+}
+
+function withAlpha(color, alpha) {
+    const value = String(color || '').trim();
+    const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
+
+    if (!match) {
+        return value;
+    }
+
+    let hex = match[1];
+
+    if (hex.length === 3) {
+        hex = hex.split('').map((part) => part + part).join('');
+    }
+
+    const red = parseInt(hex.slice(0, 2), 16);
+    const green = parseInt(hex.slice(2, 4), 16);
+    const blue = parseInt(hex.slice(4, 6), 16);
+
+    return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
+function formatChartTableTime(x) {
+    const formatted = formatJakarta(x, jakartaTooltip);
+
+    return formatted === '' ? '—' : `${formatted} WIB`;
+}
+
+function seriesValueFormatter(unit) {
+    return (value, line) => {
+        const format = line?.format ?? (unit === 'mixed' ? 'load' : unit);
+
+        return formatMetricValue(value, format);
+    };
+}
+
+const thresholdLinesPlugin = {
+    id: 'nocThresholds',
+    beforeDatasetsDraw(chart, _args, options) {
+        const thresholds = Array.isArray(options?.thresholds) ? options.thresholds : [];
+        const y = chart.scales?.y;
+        const area = chart.chartArea;
+
+        if (!y || !area || thresholds.length === 0) {
+            return;
+        }
+
+        const ctx = chart.ctx;
+
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+
+        thresholds.forEach((threshold) => {
+            const value = Number(threshold?.value);
+
+            if (!Number.isFinite(value)) {
+                return;
+            }
+
+            const pixel = y.getPixelForValue(value);
+
+            if (!Number.isFinite(pixel) || pixel < area.top || pixel > area.bottom) {
+                return;
+            }
+
+            const token = threshold.tone === 'critical' ? '--critical' : '--warning';
+
+            ctx.strokeStyle = cssColor(token);
+            ctx.beginPath();
+            ctx.moveTo(area.left, Math.round(pixel) + 0.5);
+            ctx.lineTo(area.right, Math.round(pixel) + 0.5);
+            ctx.stroke();
+        });
+
+        ctx.restore();
+    },
+};
+
+const crosshairPlugin = {
+    id: 'nocCrosshair',
+    afterDatasetsDraw(chart) {
+        const active = chart.tooltip?.getActiveElements?.() ?? [];
+
+        if (active.length === 0) {
+            return;
+        }
+
+        const x = Number(active[0]?.element?.x);
+        const area = chart.chartArea;
+
+        if (!Number.isFinite(x) || !area || x < area.left || x > area.right) {
+            return;
+        }
+
+        const ctx = chart.ctx;
+
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = cssColor('--border-strong');
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(Math.round(x) + 0.5, area.top);
+        ctx.lineTo(Math.round(x) + 0.5, area.bottom);
+        ctx.stroke();
+        ctx.restore();
+    },
+};
+
+/**
+ * Update the legend latest values, hidden summary, and collapsed data table
+ * from the same merged payload as the plot.
+ */
+function updateChartMeta(el, series, merged) {
+    const unit = el.dataset.chartUnit || 'percent';
+    const formatValue = seriesValueFormatter(unit);
+    const stats = seriesStats(merged, series, formatValue);
+    const root = el.closest('figure') ?? el;
+
+    root.querySelectorAll('[data-series-latest]').forEach((node, index) => {
+        if (stats[index]) {
+            node.textContent = stats[index].latest;
+        }
+    });
+
+    const summary = root.querySelector('[data-chart-summary]');
+
+    if (summary) {
+        summary.textContent = stats.length > 0
+            ? stats
+                .map((entry) => `${entry.label} latest ${entry.latest}, minimum ${entry.min}, maximum ${entry.max}`)
+                .join('; ')
+            : 'No metric points available.';
+    }
+
+    const table = buildChartTable(merged, series, formatValue, formatChartTableTime, 24);
+    const body = root.querySelector('[data-chart-table-body]');
+
+    if (body) {
+        body.textContent = '';
+
+        if (table.rows.length === 0) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+
+            cell.colSpan = series.length + 1;
+            cell.className = 'py-3 text-[12px] text-text-muted';
+            cell.textContent = 'No metric points are available for this range.';
+            row.appendChild(cell);
+            body.appendChild(row);
+        } else {
+            table.rows.forEach((entry) => {
+                const row = document.createElement('tr');
+                const time = document.createElement('td');
+
+                row.className = 'border-b border-divider';
+                time.className = 'whitespace-nowrap py-2 pr-4 font-mono text-[12px] text-text-muted';
+                time.textContent = entry.time;
+                row.appendChild(time);
+
+                entry.cells.forEach((value) => {
+                    const cell = document.createElement('td');
+
+                    cell.className = 'py-2 pr-4 text-[12px] tabular-nums text-text';
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+
+                body.appendChild(row);
+            });
+        }
+    }
+
+    const caption = root.querySelector('[data-chart-caption]');
+
+    if (caption) {
+        caption.textContent = table.sampled
+            ? `Chart data, showing ${table.rows.length} of ${table.total} samples`
+            : 'Chart data';
     }
 }
 
@@ -128,10 +338,11 @@ async function loadSeriesData(el, series) {
     };
 }
 
-function chartOptions(el, series) {
+function chartOptions(el, series, initial = true) {
     const divider = cssColor('--divider');
     const muted = cssColor('--text-muted');
     const unit = el.dataset.chartUnit || 'percent';
+    const thresholds = parseThresholds(el);
     const axis = chartAxis(unit === 'mixed' ? 'load' : unit);
     const yTicks = axis.ticks ?? {};
     const y = {
@@ -188,9 +399,10 @@ function chartOptions(el, series) {
     return {
         responsive: true,
         maintainAspectRatio: false,
-        animation: false,
+        animation: animationOptions(initial),
         interaction: { mode: 'index', intersect: false },
         plugins: {
+            nocThresholds: { thresholds },
             legend: { display: false },
             tooltip: {
                 backgroundColor: cssColor('--surface-2'),
@@ -226,18 +438,25 @@ function chartOptions(el, series) {
 }
 
 function buildDatasets(series, merged) {
-    return series.map((line, index) => ({
-        label: line.label,
-        data: merged.map((entry) => ({ x: entry.x, y: entry.values[index] })),
-        borderColor: cssColor(line.color || DEFAULT_SERIES[index]?.color || '--chart-cpu'),
-        backgroundColor: 'transparent',
-        borderWidth: 1.8,
-        yAxisID: line.axis === 'y1' ? 'y1' : 'y',
-        pointRadius: seriesPointRadius(merged.length),
-        pointHitRadius: 8,
-        spanGaps: false,
-        tension: 0,
-    }));
+    const single = series.length === 1;
+
+    return series.map((line, index) => {
+        const borderColor = cssColor(line.color || DEFAULT_SERIES[index]?.color || '--chart-cpu');
+
+        return {
+            label: line.label,
+            data: merged.map((entry) => ({ x: entry.x, y: entry.values[index] })),
+            borderColor,
+            backgroundColor: single ? withAlpha(borderColor, 0.14) : 'transparent',
+            fill: single,
+            borderWidth: 1.8,
+            yAxisID: line.axis === 'y1' ? 'y1' : 'y',
+            pointRadius: seriesPointRadius(merged.length),
+            pointHitRadius: 8,
+            spanGaps: false,
+            tension: 0,
+        };
+    });
 }
 
 function setChartState(el, state, message = '') {
@@ -303,12 +522,16 @@ export async function mountSeriesChart(el, url = null) {
             return;
         }
 
+        updateChartMeta(el, valid, merged);
+
         el.chart = new Chart(canvas, {
             type: 'line',
             data: { datasets: buildDatasets(valid, merged) },
-            options: chartOptions(el, valid),
+            options: chartOptions(el, valid, true),
+            plugins: [thresholdLinesPlugin, crosshairPlugin],
         });
         el.chart.__chartUnit = el.dataset.chartUnit || 'percent';
+        el.chart.__chartData = merged;
 
         el.dataset.chartReady = 'true';
         setChartState(el, 'ready');
@@ -388,8 +611,18 @@ export async function updateSeriesChart(el) {
             return;
         }
 
-        el.chart.data.datasets = buildDatasets(valid, merged);
-        fitChartToContainer(el.chart);
+        const unchanged = sameSeriesData(el.chart.__chartData, merged);
+
+        updateChartMeta(el, valid, merged);
+
+        if (!unchanged) {
+            el.chart.data.datasets = buildDatasets(valid, merged);
+            el.chart.options.animation = animationOptions(false);
+            el.chart.__chartData = merged;
+            el.chart.resize?.();
+            el.chart.update();
+        }
+
         el.dataset.chartReady = 'true';
         setChartState(el, 'ready');
     } catch (error) {

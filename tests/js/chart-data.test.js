@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildChartTable, downsampleIndices, seriesStats } from '../../resources/js/chart-data.js';
+import { buildChartTable, chartAnimationDuration, downsampleIndices, sameSeriesData, seriesStats } from '../../resources/js/chart-data.js';
 
 test('downsampling sixty points to twenty-four keeps first and last without duplicates', () => {
     const indices = downsampleIndices(60, 24);
@@ -50,6 +50,21 @@ test('null chart values become em dashes and long tables are downsampled', () =>
     assert.equal(table.rows.at(-1).time, 't29000');
     assert.equal(table.rows[0].cells[0], 'CPU:0:0');
     assert.equal(table.rows[0].cells[1], '—');
+});
+
+test('chart animation is 200ms initially, 180ms on update, and zero with reduced motion', () => {
+    assert.equal(chartAnimationDuration(true, false), 200);
+    assert.equal(chartAnimationDuration(false, false), 180);
+    assert.equal(chartAnimationDuration(true, true), 0);
+    assert.equal(chartAnimationDuration(false, true), 0);
+});
+
+test('identical merged series data is detected so refreshes do not replay animation', () => {
+    const first = [{ x: 1, values: [10, null] }, { x: 2, values: [20, 3] }];
+
+    assert.equal(sameSeriesData(first, [{ x: 1, values: [10, null] }, { x: 2, values: [20, 3] }]), true);
+    assert.equal(sameSeriesData(first, [{ x: 1, values: [10, null] }, { x: 2, values: [21, 3] }]), false);
+    assert.equal(sameSeriesData(first, [{ x: 1, values: [10, null] }]), false);
 });
 
 test('series stats ignore nulls and return em dashes for empty input', () => {

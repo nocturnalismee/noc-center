@@ -42,8 +42,9 @@
             @if ($services !== [])
                 <section aria-labelledby="panel-services">
                     <h3 id="panel-services" class="text-[13px] font-semibold text-text">Services</h3>
-                    <div class="mt-2 overflow-x-auto" tabindex="0" role="region" aria-labelledby="panel-services">
-                        <table class="w-full min-w-[560px] table-fixed border-collapse text-left">
+                    <x-ui.table-surface class="mt-2">
+                    <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="panel-services">
+                        <table class="data-table table-responsive w-full min-w-[560px] table-fixed border-collapse text-left">
                             <caption class="sr-only">Reported services, their configuration, and running state</caption>
                             <thead>
                                 <tr class="border-y border-border table-heading">
@@ -53,7 +54,7 @@
                                     <th scope="col" class="w-[26%] py-2 pl-4 font-medium">State</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody data-mobile-list class="mobile-record-list">
                                 @foreach ($services as $service)
                                     @php
                                         $tone = match ($service['severity']) {
@@ -72,11 +73,11 @@
                                         $installedTone = $service['installed'] === 'No' ? 'text-text-muted' : 'text-text-sub';
                                         $enabledTone = $service['enabled'] === 'No' ? 'text-warning' : 'text-text-sub';
                                     @endphp
-                                    <tr class="border-b border-divider">
-                                        <td class="truncate py-2.5 pr-4 font-mono text-[13px] text-text" title="{{ $service['name'] }}">{{ $service['name'] }}</td>
-                                        <td class="py-2.5 text-center text-[13px] {{ $installedTone }}">{{ $service['installed'] }}</td>
-                                        <td class="py-2.5 text-center text-[13px] {{ $enabledTone }}">{{ $service['enabled'] }}</td>
-                                        <td class="py-2.5 pl-4">
+                                    <tr class="mobile-record border-b border-divider">
+                                        <td class="truncate py-2.5 pr-4 font-mono text-[13px] text-text" title="{{ $service['name'] }}" data-label="Service">{{ $service['name'] }}</td>
+                                        <td class="py-2.5 text-center text-[13px] {{ $installedTone }}" data-label="Installed">{{ $service['installed'] }}</td>
+                                        <td class="py-2.5 text-center text-[13px] {{ $enabledTone }}" data-label="Enabled">{{ $service['enabled'] }}</td>
+                                        <td class="py-2.5 pl-4" data-label="State">
                                             <span class="inline-flex items-center gap-1.5 text-[13px] {{ $tone }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
                                                 {{ $stateLabel }}
@@ -87,6 +88,7 @@
                             </tbody>
                         </table>
                     </div>
+                    </x-ui.table-surface>
                 </section>
             @endif
 
@@ -96,8 +98,9 @@
                         <h3 id="panel-queries" class="text-[13px] font-semibold text-text">MySQL queries</h3>
                         <p class="text-[11px] text-text-muted">Query values are masked.</p>
                     </div>
-                    <div class="mt-2 overflow-x-auto">
-                        <table class="w-full min-w-[720px] border-collapse text-left">
+                    <x-ui.table-surface class="mt-2">
+                    <div class="overflow-x-auto">
+                        <table class="data-table table-responsive w-full min-w-[720px] border-collapse text-left">
                             <caption class="sr-only">Long-running MySQL queries, masked</caption>
                             <thead>
                                 <tr class="border-y border-border table-heading">
@@ -108,19 +111,20 @@
                                     <th scope="col" class="py-2 font-medium">Statement</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody data-mobile-list class="mobile-record-list">
                                 @foreach ($queries as $query)
-                                    <tr class="border-b border-divider">
-                                        <td class="py-2.5 pr-4 text-right font-mono text-[12px] tabular-nums text-text-sub">{{ $query['time'] }}</td>
-                                        <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub">{{ $query['user'] }}</td>
-                                        <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub">{{ $query['db'] }}</td>
-                                        <td class="py-2.5 pr-4 text-[12px] text-text-sub">{{ $query['state'] }}</td>
-                                        <td class="max-w-[420px] break-all py-2.5 font-mono text-[12px] text-text">{{ $query['info'] }}</td>
+                                    <tr class="mobile-record border-b border-divider">
+                                        <td class="py-2.5 pr-4 text-right font-mono text-[12px] tabular-nums text-text-sub" data-label="Time">{{ $query['time'] }}</td>
+                                        <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub" data-label="User">{{ $query['user'] }}</td>
+                                        <td class="py-2.5 pr-4 font-mono text-[12px] text-text-sub" data-label="Database">{{ $query['db'] }}</td>
+                                        <td class="py-2.5 pr-4 text-[12px] text-text-sub" data-label="State">{{ $query['state'] }}</td>
+                                        <td class="max-w-[420px] break-all py-2.5 font-mono text-[12px] text-text" data-label="Statement">{{ $query['info'] }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+                    </x-ui.table-surface>
                 </section>
             @elseif ($queries !== [])
                 <p class="text-[12px] text-text-muted">MySQL statement text is visible to administrators only.</p>

@@ -5,6 +5,7 @@ namespace Tests\Feature\Ui;
 use App\Livewire\Servers\Show;
 use App\Models\Alert;
 use App\Models\AuditEvent;
+use App\Models\MetricDetail;
 use App\Models\MetricSample;
 use App\Models\Server;
 use App\Models\User;
@@ -384,6 +385,111 @@ class ServerDetailTest extends TestCase
             ->assertSee('data-chart-summary', false)
             ->assertSee('data-chart-table', false)
             ->assertSee('Chart data');
+    }
+
+    public function test_server_detail_uses_shared_page_shell_header_and_summary_strip(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = $this->server();
+        $this->sample($server);
+
+        $response = $this->actingAs($operator)
+            ->get(route('servers.show', $server))
+            ->assertOk()
+            ->assertSee('page-shell', false)
+            ->assertSee('page-header', false)
+            ->assertSee('page-header__title', false)
+            ->assertSee('page-header__actions', false)
+            ->assertSee('summary-strip', false)
+            ->assertSee('summary-strip__item', false)
+            ->assertSee('Manage tokens')
+            ->assertSee('Edit server');
+
+        $html = $response->getContent();
+        $this->assertSame(1, preg_match('/<header[^>]*class="[^"]*page-header[^"]*".*?<\/header>/s', $html, $header));
+        $this->assertStringContainsString('page-header__actions', $header[0]);
+        $this->assertStringContainsString('Manage tokens', $header[0]);
+        $this->assertStringContainsString('Edit server', $header[0]);
+    }
+
+    public function test_server_detail_tab_tables_use_surfaces_captions_and_mobile_records(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $server = $this->server();
+        $sample = $this->sample($server);
+
+        MetricDetail::query()->create([
+            'sample_id' => $sample->id,
+            'panel_metrics' => [
+                'cpanel.version' => '110.0.32',
+                'service.mysql.installed' => true,
+                'service.mysql.enabled' => true,
+                'service.mysql.running' => true,
+                'mysql.query.0.user' => 'app',
+                'mysql.query.0.db' => 'production',
+                'mysql.query.0.state' => 'Query',
+                'mysql.query.0.time' => 4,
+                'mysql.query.0.info' => 'SELECT 1',
+                'smart.status' => 'ok',
+                'smart.disks' => 1,
+                'smart.disk.sda.health' => 'PASSED',
+                'smart.disk.sda.realloc' => 0,
+                'smart.disk.sda.pending' => 0,
+                'smart.disk.sda.power_on_hours' => 1200,
+                'smart.disk.sda.written_gb' => 12.5,
+                'diskquota.top.alice.used_gb' => 12.5,
+            ],
+            'extensions' => [],
+            'size_bytes' => 512,
+        ]);
+
+        Alert::query()->create([
+            'server_id' => $server->id,
+            'rule_key' => 'cpu_high',
+            'severity' => 'warning',
+            'status' => 'open',
+            'title' => 'CPU high',
+            'message' => 'CPU is high',
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+        ]);
+
+        $panel = $this->actingAs($admin)
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'panel']))
+            ->assertOk()
+            ->assertSee('data-table-surface', false)
+            ->assertSee('data-mobile-list', false)
+            ->assertSee('mobile-record', false)
+            ->assertSee('data-label="Service"', false)
+            ->assertSee('data-label="Statement"', false)
+            ->getContent();
+
+        $this->assertStringContainsString('caption class="sr-only">Reported services', $panel);
+        $this->assertStringContainsString('caption class="sr-only">Long-running MySQL queries', $panel);
+
+        $modules = $this->actingAs($admin)
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'modules']))
+            ->assertOk()
+            ->assertSee('data-table-surface', false)
+            ->assertSee('data-mobile-list', false)
+            ->assertSee('mobile-record', false)
+            ->assertSee('data-label="Disk"', false)
+            ->assertSee('data-label="Account"', false)
+            ->getContent();
+
+        $this->assertStringContainsString('caption class="sr-only">SMART health', $modules);
+        $this->assertStringContainsString('caption class="sr-only">Largest disk quota usage', $modules);
+
+        $alerts = $this->actingAs($admin)
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'alerts']))
+            ->assertOk()
+            ->assertSee('data-table-surface', false)
+            ->assertSee('data-mobile-list', false)
+            ->assertSee('mobile-record', false)
+            ->assertSee('data-label="Severity"', false)
+            ->getContent();
+
+        $this->assertStringContainsString('caption class="sr-only">Alerts', $alerts);
     }
 
     public function test_livewire_normalises_an_unknown_tab_and_range(): void
