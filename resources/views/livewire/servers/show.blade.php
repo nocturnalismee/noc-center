@@ -217,24 +217,24 @@
                         <table class="data-table table-responsive">
                             <caption class="sr-only">Alerts for this server</caption>
                             <thead>
-                                <tr class="border-y border-border table-heading">
-                                    <th scope="col" class="py-2 pr-4 font-medium">Severity</th>
-                                    <th scope="col" class="py-2 pr-4 font-medium">Alert</th>
-                                    <th scope="col" class="py-2 pr-4 font-medium">Status</th>
-                                    <th scope="col" class="py-2 text-right font-medium">Last seen</th>
+                                <tr class="table-heading">
+                                    <th scope="col" class="w-[112px] font-medium">Severity</th>
+                                    <th scope="col" class="font-medium">Alert</th>
+                                    <th scope="col" class="w-[136px] font-medium">Status</th>
+                                    <th scope="col" class="w-[120px] text-right font-medium">Last seen</th>
                                 </tr>
                             </thead>
                             <tbody data-mobile-list class="mobile-record-list">
                                 @foreach ($alerts as $alert)
-                                    <tr class="mobile-record border-b border-divider align-top text-[13px]">
-                                        <td class="py-2.5 pr-4" data-label="Severity">
+                                    <tr class="mobile-record align-top text-[13px]">
+                                        <td data-label="Severity">
                                             <span class="{{ $alert->severity->value === 'critical' ? 'text-critical' : 'text-warning' }}">
                                                 {{ ucfirst($alert->severity->value) }}
                                             </span>
                                         </td>
-                                        <td class="py-2.5 pr-4 text-text" data-label="Alert">{{ $alert->title }}</td>
-                                        <td class="py-2.5 pr-4 text-text-sub" data-label="Status">{{ ucfirst($alert->status->value) }}</td>
-                                        <td class="py-2.5 text-right text-[12px] text-text-muted" data-label="Last seen">
+                                        <td class="text-text" data-label="Alert">{{ $alert->title }}</td>
+                                        <td class="text-text-sub" data-label="Status">{{ ucfirst($alert->status->value) }}</td>
+                                        <td class="text-right text-[12px] text-text-muted" data-label="Last seen">
                                             {{ $alert->last_seen_at?->diffForHumans(short: true) ?? '—' }}
                                         </td>
                                     </tr>

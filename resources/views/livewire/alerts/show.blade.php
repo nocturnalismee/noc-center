@@ -109,18 +109,18 @@
                     <table class="data-table table-responsive">
                         <caption class="sr-only">Alert delivery</caption>
                         <thead>
-                            <tr class="border-y border-border table-heading">
-                                <th scope="col" class="py-2 pr-4 font-medium">Channel</th>
-                                <th scope="col" class="py-2 pr-4 font-medium">Opened</th>
-                                <th scope="col" class="py-2 font-medium">Recovery</th>
+                            <tr class="table-heading">
+                                <th scope="col" class="w-[144px] font-medium">Channel</th>
+                                <th scope="col" class="font-medium">Opened</th>
+                                <th scope="col" class="font-medium">Recovery</th>
                             </tr>
                         </thead>
                         <tbody data-mobile-list class="mobile-record-list">
                             @foreach ($deliveryRows as $row)
-                                <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="delivery-{{ $row['channel'] }}">
-                                    <td class="py-3 pr-4 font-medium text-text" data-label="Channel">{{ $row['channel'] }}</td>
+                                <tr class="mobile-record align-top text-[13px]" wire:key="delivery-{{ $row['channel'] }}">
+                                    <td class="font-medium text-text" data-label="Channel">{{ $row['channel'] }}</td>
                                     @foreach (['opened', 'recovery'] as $event)
-                                        <td class="py-3 pr-4" data-label="{{ ucfirst($event) }}">
+                                        <td data-label="{{ ucfirst($event) }}">
                                             @php($cell = $row[$event])
                                             <span @class([
                                                 'font-medium',

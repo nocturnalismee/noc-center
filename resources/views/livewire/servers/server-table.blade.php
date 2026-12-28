@@ -89,7 +89,7 @@
             <table class="data-table w-full min-w-[1040px] table-fixed border-collapse">
                 <caption class="sr-only">Servers</caption>
                 <thead>
-                    <tr class="h-10 border-b border-divider text-left table-heading">
+                    <tr class="h-10 text-left table-heading">
                         <th class="w-[112px] pl-5 font-medium" scope="col" @if ($sort === 'status') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                             <button type="button" wire:click="sortBy('status')" class="hover:text-text-sub">Status <span aria-hidden="true">{{ $sort === 'status' ? ($dir === 'asc' ? '↑' : '↓') : '' }}</span></button>
                         </th>
@@ -122,7 +122,7 @@
                         $diskThresholds = $thresholds['disk'];
                     @endphp
                     @foreach ($servers as $server)
-                        <tr wire:key="server-{{ $server->id }}" class="h-[52px] border-b border-divider transition-colors last:border-b-0 hover:bg-surface-3">
+                        <tr wire:key="server-{{ $server->id }}" class="h-[52px] transition-colors last:border-b-0 hover:bg-surface-3">
                             <td class="pl-5">
                                 <x-status :state="$this->displayState($server)" />
                             </td>

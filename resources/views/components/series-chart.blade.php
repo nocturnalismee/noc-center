@@ -82,16 +82,16 @@
             <table class="data-table w-full border-collapse text-left">
                 <caption class="sr-only" data-chart-caption>Chart data</caption>
                 <thead>
-                    <tr class="border-y border-divider table-heading">
-                        <th scope="col" class="py-2 pr-4 font-medium">Time</th>
+                    <tr class="table-heading">
+                        <th scope="col" class="font-medium">Time</th>
                         @foreach ($chart['series'] as $line)
-                            <th scope="col" class="py-2 pr-4 font-medium">{{ $line['label'] }}</th>
+                            <th scope="col" class="font-medium">{{ $line['label'] }}</th>
                         @endforeach
                     </tr>
                 </thead>
                 <tbody data-chart-table-body>
                     <tr>
-                        <td colspan="{{ count($chart['series']) + 1 }}" class="py-3 text-[12px] text-text-muted">
+                        <td colspan="{{ count($chart['series']) + 1 }}" class="text-[12px] text-text-muted">
                             Chart data appears after samples load.
                         </td>
                     </tr>
