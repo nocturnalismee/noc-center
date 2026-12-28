@@ -66,7 +66,7 @@ class Dashboard extends Component
     }
 
     /**
-     * @param  array{total:int,online:int,attention:int,hot:int,gaps:int,open_alerts:int,samples_per_minute:int}  $summary
+     * @param  array{total:int,online:int,healthy:int,warning:int,critical:int,unknown:int,attention:int,hot:int,gaps:int,open_alerts:int,samples_per_minute:int}  $summary
      * @return array{agents:string,scheduler_heartbeat:string,last_rollup:string,last_prune:string,next_retention:string,failed_jobs:int,database:?string,wal:?string}
      */
     private function collection(array $summary): array

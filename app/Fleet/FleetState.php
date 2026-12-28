@@ -158,15 +158,15 @@ final class FleetState
     }
 
     /**
-     * @return array{total:int,online:int,attention:int,hot:int,gaps:int,samples_per_minute:int}
+     * @return array{total:int,online:int,healthy:int,warning:int,critical:int,unknown:int,attention:int,hot:int,gaps:int,samples_per_minute:int}
      */
     public static function summary(SettingsRepository $settings, ?CarbonInterface $now = null): array
     {
         $now ??= now();
         $thresholds = self::usageThresholds($settings);
 
-        // "Online" is the Online tab definition, so hot and samples only ever
-        // look at servers that are reporting right now.
+        // "Online" is the Online tab definition, so hot, samples, and the
+        // composition health partition only ever look at servers reporting now.
         $online = '(last_seen_at IS NOT NULL AND stale_after IS NOT NULL AND offline_after IS NOT NULL AND stale_after >= ?)';
         $hot = "({$online} AND (cpu_usage_pct >= ? OR mem_used_pct >= ? OR disk_used_pct >= ?))";
 
@@ -176,6 +176,9 @@ final class FleetState
                 <<<SQL
                 COUNT(*) AS total,
                 COALESCE(SUM(CASE WHEN {$online} THEN 1 ELSE 0 END), 0) AS online,
+                COALESCE(SUM(CASE WHEN {$online} AND health = 'ok' THEN 1 ELSE 0 END), 0) AS healthy_count,
+                COALESCE(SUM(CASE WHEN {$online} AND health = 'warning' THEN 1 ELSE 0 END), 0) AS warning_count,
+                COALESCE(SUM(CASE WHEN {$online} AND health = 'critical' THEN 1 ELSE 0 END), 0) AS critical_count,
                 COALESCE(SUM(CASE WHEN health IN ('warning', 'critical') THEN 1 ELSE 0 END), 0) AS attention,
                 COALESCE(SUM(CASE WHEN {$hot} THEN 1 ELSE 0 END), 0) AS hot,
                 COALESCE(SUM(CASE
@@ -184,6 +187,9 @@ final class FleetState
                     ELSE 0 END), 0) AS samples
                 SQL,
                 [
+                    $now,
+                    $now,
+                    $now,
                     $now,
                     $now,
                     $thresholds['cpu']['warning'],
@@ -196,10 +202,17 @@ final class FleetState
 
         $total = (int) $row->total;
         $onlineCount = (int) $row->online;
+        $healthy = (int) $row->healthy_count;
+        $warning = (int) $row->warning_count;
+        $critical = (int) $row->critical_count;
 
         return [
             'total' => $total,
             'online' => $onlineCount,
+            'healthy' => $healthy,
+            'warning' => $warning,
+            'critical' => $critical,
+            'unknown' => $total - $healthy - $warning - $critical,
             'attention' => (int) $row->attention,
             'hot' => (int) $row->hot,
             'gaps' => $total - $onlineCount,

@@ -15,7 +15,7 @@ class FleetSummary
     public function __construct(private readonly SettingsRepository $settings) {}
 
     /**
-     * @return array{total:int,online:int,attention:int,hot:int,gaps:int,open_alerts:int,samples_per_minute:int}
+     * @return array{total:int,online:int,healthy:int,warning:int,critical:int,unknown:int,attention:int,hot:int,gaps:int,open_alerts:int,samples_per_minute:int}
      */
     public function summary(): array
     {

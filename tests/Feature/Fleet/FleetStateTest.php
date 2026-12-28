@@ -344,6 +344,55 @@ class FleetStateTest extends TestCase
         $this->assertSame(2, $summary['samples_per_minute']);
     }
 
+    public function test_summary_partitions_reporting_health_and_unknown_as_an_exclusive_composition(): void
+    {
+        $this->server('ok-1', ['health' => 'ok']);
+        $this->server('warn-1', ['health' => 'warning']);
+        $this->server('crit-1', ['health' => 'critical']);
+        $this->server('stale-critical', [
+            'health' => 'critical',
+            'last_seen_at' => now()->subMinutes(10),
+            'stale_after' => now()->subMinutes(5),
+            'offline_after' => now()->addMinutes(5),
+        ]);
+        $this->server('offline-ok', [
+            'health' => 'ok',
+            'last_seen_at' => now()->subMinutes(20),
+            'stale_after' => now()->subMinutes(10),
+            'offline_after' => now()->subMinutes(5),
+        ]);
+        $this->server('never', [
+            'health' => 'ok',
+            'last_seen_at' => null,
+            'stale_after' => null,
+            'offline_after' => null,
+        ]);
+        $this->server('online-unknown', ['health' => 'unknown']);
+
+        $summary = FleetState::summary(app(SettingsRepository::class), now()->utc());
+
+        $this->assertSame(7, $summary['total']);
+        $this->assertSame(1, $summary['healthy']);
+        $this->assertSame(1, $summary['warning']);
+        $this->assertSame(1, $summary['critical']);
+        $this->assertSame(4, $summary['unknown']);
+        $this->assertSame(
+            $summary['total'],
+            $summary['healthy'] + $summary['warning'] + $summary['critical'] + $summary['unknown'],
+        );
+    }
+
+    public function test_summary_composition_is_all_zero_for_an_empty_fleet(): void
+    {
+        $summary = FleetState::summary(app(SettingsRepository::class), now()->utc());
+
+        $this->assertSame(0, $summary['total']);
+        $this->assertSame(0, $summary['healthy']);
+        $this->assertSame(0, $summary['warning']);
+        $this->assertSame(0, $summary['critical']);
+        $this->assertSame(0, $summary['unknown']);
+    }
+
     public function test_samples_per_minute_doubles_for_thirty_second_intervals(): void
     {
         $this->server('fast', ['interval_seconds' => 30]);

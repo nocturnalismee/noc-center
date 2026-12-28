@@ -59,6 +59,14 @@ class DashboardTest extends TestCase
         $this->assertSame(3, $summary['hot']);
         $this->assertSame(4, $summary['gaps']);
         $this->assertSame(2, $summary['open_alerts']);
+        $this->assertSame(2, $summary['healthy']);
+        $this->assertSame(1, $summary['warning']);
+        $this->assertSame(1, $summary['critical']);
+        $this->assertSame(4, $summary['unknown']);
+        $this->assertSame(
+            $summary['total'],
+            $summary['healthy'] + $summary['warning'] + $summary['critical'] + $summary['unknown'],
+        );
         // Four online servers: three at 60s and hot-disk at 30s = 5/min.
         $this->assertSame(5, $summary['samples_per_minute']);
     }
@@ -143,6 +151,84 @@ class DashboardTest extends TestCase
         $response->assertSee('node-07');
         $response->assertDontSee('<x-sparkline', false);
         $response->assertDontSee('stat-card', false);
+    }
+
+    public function test_the_dashboard_renders_fleet_composition_with_accessible_counts(): void
+    {
+        $this->online('ok-01');
+        $this->online('warn-01', ['health' => 'warning']);
+        $this->online('crit-01', ['health' => 'critical']);
+        $this->neverSeen('never-01');
+
+        $html = $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-fleet-composition', $html);
+        $this->assertStringContainsString('Fleet composition', $html);
+        $this->assertStringContainsString('1 healthy, 1 warning, 1 critical, 1 unknown / no report, 4 total', $html);
+        $this->assertStringContainsString('Unknown / no report includes servers not currently reporting.', $html);
+        $this->assertMatchesRegularExpression('/class="[^"]*fleet-composition__bar[^"]*"[^>]*aria-hidden="true"/', $html);
+        $this->assertSame(4, substr_count($html, 'style="width: 25%"'));
+    }
+
+    public function test_an_empty_dashboard_renders_zero_composition_and_clear_copy(): void
+    {
+        $html = $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('/<section[^>]*data-fleet-composition.*?<\/section>/s', $html, $match));
+        $this->assertStringContainsString('No servers yet', $match[0]);
+        $this->assertStringContainsString('0 healthy, 0 warning, 0 critical, 0 unknown / no report, 0 total', $match[0]);
+        $this->assertStringContainsString('No samples yet', $html);
+        $this->assertStringNotContainsString('style="width: 0', $html);
+    }
+
+    public function test_dashboard_states_freshness_once_in_the_header_and_marks_live_values(): void
+    {
+        $this->online('web-01', ['last_sample_at' => now()->subSeconds(8)]);
+
+        $html = $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('/<header[^>]*class="[^"]*page-header[^"]*".*?<\/header>/s', $html, $header));
+        $this->assertStringContainsString('Last sample 18:59:52 WIB', $header[0]);
+        $this->assertStringContainsString('data-live-value', $header[0]);
+        $this->assertGreaterThanOrEqual(6, substr_count($html, 'data-live-value'));
+    }
+
+    public function test_dashboard_freshness_includes_the_date_when_the_sample_is_not_from_today(): void
+    {
+        $this->online('web-01', ['last_sample_at' => now()->subDay()]);
+
+        $this->actingAs(User::factory()->create())
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Last sample 22 Nov 2026 · 19:00:00 WIB');
+    }
+
+    public function test_activity_is_a_full_width_ledger_below_the_fleet_grid(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Andi Pratama']);
+        $server = $this->online('web-01');
+
+        AuditEvent::query()->create([
+            'user_id' => $admin->id,
+            'action' => 'server.created',
+            'target_type' => Server::class,
+            'target_id' => $server->id,
+            'ip' => '10.0.0.1',
+            'meta_json' => ['server_id' => $server->id],
+        ]);
+
+        $html = $this->actingAs($admin)->get('/dashboard')->assertOk()->getContent();
+
+        $rail = strpos($html, 'aria-label="Fleet overview"');
+        $railEnd = $rail === false ? false : strpos($html, '</aside>', $rail);
+        $activity = strpos($html, 'data-dashboard-activity');
+
+        $this->assertNotFalse($rail);
+        $this->assertNotFalse($railEnd);
+        $this->assertNotFalse($activity);
+        $this->assertGreaterThan($railEnd, $activity);
+        $this->assertStringContainsString('Open audit log', $html);
+        $this->assertStringContainsString('Created server', $html);
     }
 
     public function test_the_dashboard_renders_open_alerts_collection_and_activity(): void
@@ -283,9 +369,10 @@ class DashboardTest extends TestCase
     {
         Livewire::test(ServerTable::class)
             ->assertSee('aria-pressed="true"', false)
-            ->assertSee('bg-focus', false)
+            ->assertSee('data-tab-indicator', false)
             ->call('setStatus', 'online')
-            ->assertSee('bg-focus', false);
+            ->assertSee('aria-pressed="true"', false)
+            ->assertSee('data-tab-indicator', false);
     }
 
     public function test_the_attention_tab_filters_by_server_health(): void
