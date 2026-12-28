@@ -130,6 +130,25 @@ class LayoutTest extends TestCase
             ->assertDontSee('aria-label="Activity"', false);
     }
 
+    public function test_the_account_menu_and_mobile_sidebar_expose_dialog_attributes(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('data-account-trigger', false)
+            ->assertSee('aria-haspopup="menu"', false)
+            ->assertSee('aria-controls="account-menu"', false)
+            ->assertSee('id="account-menu"', false)
+            ->assertSee('role="menu"', false)
+            ->assertSee('role="menuitem"', false)
+            ->assertSee('data-account-menu-panel', false)
+            ->assertSee('role="dialog"', false)
+            ->assertSee('aria-modal="true"', false)
+            ->assertSee('data-app-content', false);
+    }
+
     public function test_the_mobile_menu_control_has_a_forty_four_pixel_target(): void
     {
         $user = User::factory()->create();

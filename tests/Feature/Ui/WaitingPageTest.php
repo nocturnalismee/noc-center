@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Ui;
 
+use App\Livewire\Servers\Waiting;
 use App\Models\Server;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class WaitingPageTest extends TestCase
@@ -43,11 +46,39 @@ class WaitingPageTest extends TestCase
             ->assertSee('wire:poll.5s', false);
     }
 
-    private function server(): Server
+    public function test_the_waiting_indicator_only_renders_while_waiting(): void
+    {
+        Carbon::setTestNow('2026-01-01 00:00:00');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin);
+
+        $server = $this->server();
+
+        $waiting = Livewire::test(Waiting::class, ['server' => $server])
+            ->assertSeeHtml('data-waiting-indicator')
+            ->assertSee('is-breathing');
+
+        Carbon::setTestNow('2026-01-01 00:10:01');
+
+        $waiting->call('poll')
+            ->assertSee('No sample after 10 minutes')
+            ->assertDontSeeHtml('data-waiting-indicator');
+
+        $connectedServer = $this->server('web-02');
+        $connectedServer->forceFill(['last_seen_at' => now()])->save();
+
+        Livewire::test(Waiting::class, ['server' => $connectedServer])
+            ->assertSee('Agent connected')
+            ->assertDontSeeHtml('data-waiting-indicator');
+
+        Carbon::setTestNow();
+    }
+
+    private function server(string $name = 'web-01'): Server
     {
         return Server::query()->create([
-            'name' => 'web-01',
-            'hostname' => 'web-01.nusantara.id',
+            'name' => $name,
+            'hostname' => $name.'.nusantara.id',
             'server_type' => 'Web',
             'alerts_enabled' => true,
             'notes' => null,

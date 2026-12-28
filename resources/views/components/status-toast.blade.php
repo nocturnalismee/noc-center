@@ -17,8 +17,13 @@
         data-status-toast
         x-data="{ visible: true }"
         x-show="visible"
-        x-transition.opacity.duration.150ms
-        class="fixed inset-x-4 bottom-4 z-50 flex items-start gap-3 rounded-control border border-border-strong bg-surface px-4 py-3 shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24rem]"
+        x-transition:enter="status-toast-enter"
+        x-transition:enter-start="status-toast-enter-start"
+        x-transition:enter-end="status-toast-enter-end"
+        x-transition:leave="status-toast-leave"
+        x-transition:leave-start="status-toast-leave-start"
+        x-transition:leave-end="status-toast-leave-end"
+        class="status-toast fixed inset-x-4 bottom-4 z-50 flex items-start gap-3 rounded-control border border-border-strong bg-surface px-4 py-3 shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24rem]"
         role="status"
         aria-live="polite"
         aria-atomic="true"

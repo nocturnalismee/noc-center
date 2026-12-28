@@ -238,7 +238,7 @@
         color: var(--text-sub);
         font-size: 13.5px;
         font-weight: 400;
-        transition: background-color 120ms ease-out, color 120ms ease-out;
+        transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
     }
 
     .nav-link:hover {
@@ -271,7 +271,7 @@
         justify-content: center;
         border-radius: var(--radius-control);
         color: var(--text-sub);
-        transition: background-color 120ms ease-out, color 120ms ease-out;
+        transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
     }
 
     .icon-button:hover {
@@ -348,7 +348,7 @@
         color: var(--ink);
         font-size: 13px;
         font-weight: 500;
-        transition: opacity 120ms ease-out;
+        transition: opacity var(--motion-fast) var(--ease-out);
     }
 
     .primary-button:hover {
@@ -583,7 +583,7 @@
 
     .fleet-composition__segment {
         min-width: 0;
-        transition: width 180ms var(--ease-out);
+        transition: width calc((var(--motion-medium) + var(--motion-slow)) / 2) var(--ease-out);
     }
 
     .fleet-composition__segment--healthy {
@@ -743,6 +743,93 @@
             background: transparent;
         }
     }
+
+    .menu-panel {
+        transform-origin: top right;
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+        transition:
+            opacity calc((var(--motion-fast) + var(--motion-medium)) / 2) var(--ease-out),
+            transform calc((var(--motion-fast) + var(--motion-medium)) / 2) var(--ease-out);
+    }
+
+    .menu-panel.is-open {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    .status-toast {
+        animation: status-toast-in var(--motion-medium) var(--ease-out);
+    }
+
+    @keyframes status-toast-in {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+    }
+
+    .status-toast-enter,
+    .status-toast-leave {
+        transition:
+            opacity var(--motion-medium) var(--ease-out),
+            transform var(--motion-medium) var(--ease-out);
+    }
+
+    .status-toast-enter-start,
+    .status-toast-leave-end {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+
+    .status-toast-enter-end,
+    .status-toast-leave-start {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .copy-button [data-copy-label].is-copied {
+        animation: copy-label-swap var(--motion-medium) var(--ease-out);
+    }
+
+    @keyframes copy-label-swap {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    .waiting-indicator {
+        display: inline-block;
+    }
+
+    .waiting-indicator.is-breathing {
+        animation: waiting-breath 1.4s ease-in-out infinite;
+    }
+
+    @keyframes waiting-breath {
+        0%,
+        100% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.35;
+        }
+    }
+
+    @keyframes backdrop-fade {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
 }
 
 @media (pointer: coarse) {
@@ -752,6 +839,18 @@
 
     .copy-button {
         min-height: 44px;
+    }
+
+    .icon-button,
+    .account-menu-trigger {
+        position: relative;
+    }
+
+    .icon-button::before,
+    .account-menu-trigger::before {
+        position: absolute;
+        inset: -4px;
+        content: '';
     }
 }
 
@@ -935,13 +1034,13 @@
         transform: translateX(-100%);
         border-right: 1px solid var(--border);
         background: var(--surface);
-        transition: transform 180ms ease-out, visibility 0s linear 180ms;
+        transition: transform var(--motion-slow) var(--ease-out), visibility 0s linear var(--motion-slow);
     }
 
     .sidebar.is-open {
         visibility: visible;
         transform: translateX(0);
-        transition: transform 180ms ease-out;
+        transition: transform var(--motion-slow) var(--ease-out);
     }
 
     .sidebar-backdrop.is-open {
@@ -950,6 +1049,7 @@
         z-index: 30;
         display: block;
         background: rgb(0 0 0 / 0.45);
+        animation: backdrop-fade var(--motion-slow) var(--ease-out);
     }
 }
 

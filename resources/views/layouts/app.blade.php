@@ -47,7 +47,7 @@
     <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
 
     <div class="app-shell">
-        <aside id="sidebar" class="sidebar" aria-label="Primary" tabindex="-1">
+        <aside id="sidebar" class="sidebar" role="dialog" aria-modal="true" aria-label="Primary" tabindex="-1">
             <div class="sidebar-header flex h-16 items-center justify-between gap-2 border-b border-divider px-4">
                 <a href="{{ route('dashboard') }}" class="sidebar-brand flex min-w-0 items-center gap-3" aria-label="NOC Center dashboard">
                     <span class="flex h-5 items-end gap-[2px]" aria-hidden="true">
@@ -167,7 +167,7 @@
             </div>
         </aside>
 
-        <div class="flex min-h-dvh min-w-0 flex-col">
+        <div class="flex min-h-dvh min-w-0 flex-col" data-app-content>
             <header class="topbar">
                 <div class="flex min-w-0 items-center gap-2">
                     <button
@@ -260,25 +260,40 @@
                                 ->implode('');
                         @endphp
 
-                        <details class="relative">
-                            <summary class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-control border border-border bg-surface-2 text-[13px] font-medium text-text [&::-webkit-details-marker]:hidden" aria-label="Account menu">
+                        <div class="relative" data-account-menu>
+                            <button
+                                type="button"
+                                data-account-trigger
+                                aria-haspopup="menu"
+                                aria-expanded="false"
+                                aria-controls="account-menu"
+                                aria-label="Account menu"
+                                class="account-menu-trigger flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface-2 text-[13px] font-medium text-text"
+                            >
                                 {{ $initials }}
-                            </summary>
+                            </button>
 
-                            <div class="absolute right-0 top-11 z-30 w-56 rounded-control border border-border bg-surface p-1.5 shadow-lg">
-                                <div class="px-2.5 py-2">
+                            <div
+                                id="account-menu"
+                                role="menu"
+                                aria-label="Account"
+                                data-account-menu-panel
+                                class="menu-panel absolute right-0 top-11 z-30 w-56 rounded-control border border-border bg-surface p-1.5 shadow-lg"
+                                hidden
+                            >
+                                <div class="px-2.5 py-2" role="presentation">
                                     <p class="truncate text-[13px] font-medium text-text">{{ $account->name }}</p>
                                     <p class="truncate text-[12px] text-text-muted">{{ $account->email }}</p>
                                 </div>
 
-                                <form method="POST" action="{{ route('logout') }}">
+                                <form method="POST" action="{{ route('logout') }}" role="presentation">
                                     @csrf
-                                    <button type="submit" class="flex min-h-8 w-full items-center rounded-control px-2.5 text-left text-[13px] text-text-sub hover:bg-surface-2 hover:text-text">
+                                    <button type="submit" role="menuitem" class="flex min-h-8 w-full items-center rounded-control px-2.5 text-left text-[13px] text-text-sub hover:bg-surface-2 hover:text-text">
                                         Sign out
                                     </button>
                                 </form>
                             </div>
-                        </details>
+                        </div>
                     @endauth
                 </div>
             </header>

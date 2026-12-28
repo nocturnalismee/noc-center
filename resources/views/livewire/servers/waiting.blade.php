@@ -90,7 +90,10 @@
         </section>
     @else
         <section class="mt-6 border-y border-divider py-6" aria-labelledby="waiting-heading">
-            <h2 id="waiting-heading" class="text-[15px] font-semibold text-text">Waiting for first check-in</h2>
+            <div class="flex items-center gap-2.5">
+                <span data-waiting-indicator aria-hidden="true" class="waiting-indicator is-breathing h-2 w-2 shrink-0 rounded-full bg-unknown"></span>
+                <h2 id="waiting-heading" class="text-[15px] font-semibold text-text">Waiting for first check-in</h2>
+            </div>
             <p class="mt-2 max-w-[640px] text-[13px] text-text-sub">
                 The agent has not sent a sample yet. Install it with the token from the previous screen; this page
                 refreshes on its own when the first sample arrives.

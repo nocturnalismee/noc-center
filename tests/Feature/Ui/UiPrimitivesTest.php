@@ -44,6 +44,7 @@ class UiPrimitivesTest extends TestCase
     {
         $this->blade('<x-ui.copy-button target="token-box" label="Copy token" />')
             ->assertSee('data-copy-target="token-box"', false)
+            ->assertSee('<span data-copy-label>Copy token</span>', false)
             ->assertSee('Copy token');
     }
 
