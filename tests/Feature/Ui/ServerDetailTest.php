@@ -125,7 +125,7 @@ class ServerDetailTest extends TestCase
             ->assertSee('Waiting for first check-in')
             ->assertSee('No sample yet')
             ->assertSee('No samples yet')
-            ->assertSee('overflow-x-auto overflow-y-hidden', false);
+            ->assertSee('data-tabs', false);
     }
 
     public function test_offline_status_tells_the_operator_when_data_ends(): void

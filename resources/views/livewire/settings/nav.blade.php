@@ -2,7 +2,7 @@
     $settingsUser = auth()->user();
     $sections = [
         ['label' => 'Profile', 'href' => route('settings.profile'), 'active' => request()->is('settings/profile')],
-        ['label' => 'Security', 'href' => '/settings/security', 'active' => request()->is('settings/security')],
+        ['label' => 'Security', 'href' => route('settings.security'), 'active' => request()->is('settings/security')],
     ];
 
     if ($settingsUser?->isAdmin()) {
@@ -20,18 +20,14 @@
     }
 @endphp
 
-<nav class="mt-6 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-border" aria-label="Settings sections">
+<x-ui.tabs label="Settings sections" class="mt-6">
     @foreach ($sections as $section)
         <a
             href="{{ $section['href'] }}"
-            @class([
-                '-mb-px flex shrink-0 items-center border-b-2 py-3 text-[13px] transition-colors',
-                'border-focus font-medium text-text' => $section['active'],
-                'border-transparent text-text-sub hover:text-text' => ! $section['active'],
-            ])
+            class="tab"
             @if ($section['active']) aria-current="page" @endif
         >
             {{ $section['label'] }}
         </a>
     @endforeach
-</nav>
+</x-ui.tabs>

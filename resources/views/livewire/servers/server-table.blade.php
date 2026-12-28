@@ -8,8 +8,8 @@
     @endif
     class="rounded-panel border border-border bg-surface"
 >
-    <div class="flex flex-wrap items-end justify-between gap-3 px-4 pt-3 lg:px-5">
-        <nav class="flex min-w-0 gap-5 overflow-x-auto" aria-label="Filter servers by status">
+    <div class="px-4 pt-2 lg:px-5">
+        <x-ui.tabs label="Filter servers by status">
             @foreach ([
                 'all' => ['label' => 'All', 'count' => $counts['all']],
                 'online' => ['label' => 'Online', 'count' => $counts['online']],
@@ -22,18 +22,17 @@
                     type="button"
                     wire:click="setStatus('{{ $key }}')"
                     aria-pressed="{{ $status === $key ? 'true' : 'false' }}"
-                    class="relative shrink-0 pb-2.5 pt-1 text-[13px] transition-colors {{ $status === $key ? 'font-medium text-text' : 'text-text-muted hover:text-text-sub' }}"
+                    class="tab"
                 >
                     {{ $tab['label'] }}
-                    <span class="ml-1.5 font-mono text-[11px] text-text-muted">{{ $tab['count'] }}</span>
-                    @if ($status === $key)
-                        <span class="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-focus" aria-hidden="true"></span>
-                    @endif
+                    <span class="font-mono text-[11px] text-text-muted">{{ $tab['count'] }}</span>
                 </button>
             @endforeach
-        </nav>
+        </x-ui.tabs>
+    </div>
 
-        <div class="flex w-full flex-wrap items-center gap-2 pb-2 sm:w-auto">
+    <div class="flex flex-wrap items-center gap-2 px-4 py-3 lg:px-5" data-table-toolbar>
+        <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             @if (count($providers) > 0)
                 <label class="sr-only" for="server-provider-filter">Filter by provider</label>
                 <select

@@ -54,7 +54,7 @@ class SettingsTest extends TestCase
             ->assertOk()
             ->assertSee('Settings')
             ->assertSee('href="'.route('settings.profile').'"', false)
-            ->assertSee('href="/settings/security"', false)
+            ->assertSee('href="'.route('settings.security').'"', false)
             ->assertDontSee('href="'.route('settings.users').'"', false)
             ->assertDontSee('href="'.route('settings.alerts').'"', false)
             ->assertDontSee('href="'.route('settings.deleted-servers').'"', false)
@@ -73,7 +73,7 @@ class SettingsTest extends TestCase
             ->get('/settings')
             ->assertOk()
             ->assertSee('href="'.route('settings.profile').'"', false)
-            ->assertSee('href="/settings/security"', false)
+            ->assertSee('href="'.route('settings.security').'"', false)
             ->assertSee('href="'.route('settings.users').'"', false)
             ->assertSee('href="'.route('settings.alerts').'"', false)
             ->assertSee('href="'.route('settings.deleted-servers').'"', false)
@@ -329,7 +329,7 @@ class SettingsTest extends TestCase
             ->assertSee('System defaults')
             ->assertSee('CPU High')
             ->assertSee('MySQL Unreachable')
-            ->assertSee('overflow-x-auto overflow-y-hidden', false);
+            ->assertSee('data-tabs', false);
 
         $server = $this->server();
         $latest = null;

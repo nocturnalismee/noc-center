@@ -30,40 +30,36 @@
         </div>
     </div>
 
-    <nav class="mt-6 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-border" aria-label="Alert status">
+    <x-ui.tabs label="Alert status" class="mt-6">
         @foreach (['open' => 'Open', 'acknowledged' => 'Acknowledged', 'resolved' => 'Resolved', 'all' => 'All'] as $key => $label)
             <button
                 type="button"
                 wire:click="$set('status', '{{ $key }}')"
-                @class([
-                    '-mb-px flex shrink-0 items-baseline gap-1.5 border-b-2 py-3 text-[13px] transition-colors',
-                    'border-focus font-medium text-text' => $status === $key,
-                    'border-transparent text-text-sub hover:text-text' => $status !== $key,
-                ])
-                @if ($status === $key) aria-current="page" @endif
+                class="tab"
+                aria-pressed="{{ $status === $key ? 'true' : 'false' }}"
             >
                 {{ $label }}
                 <span class="font-mono text-[12px] text-text-muted">{{ $counts[$key] }}</span>
             </button>
         @endforeach
+    </x-ui.tabs>
 
-        <div class="ml-auto flex shrink-0 flex-wrap items-center gap-3 py-2">
-            <label for="severity-filter" class="sr-only">Severity</label>
-            <select id="severity-filter" wire:model.live="severity" class="field h-9 w-auto min-w-32">
-                <option value="all">All severities</option>
-                <option value="warning">Warning</option>
-                <option value="critical">Critical</option>
-            </select>
+    <div class="mt-3 flex flex-wrap items-center gap-3" data-table-toolbar>
+        <label for="severity-filter" class="sr-only">Severity</label>
+        <select id="severity-filter" wire:model.live="severity" class="field h-9 w-auto min-w-32">
+            <option value="all">All severities</option>
+            <option value="warning">Warning</option>
+            <option value="critical">Critical</option>
+        </select>
 
-            <label for="server-filter" class="sr-only">Server</label>
-            <select id="server-filter" wire:model.live="serverId" class="field h-9 w-auto min-w-40">
-                <option value="">All servers</option>
-                @foreach ($servers as $id => $name)
-                    <option value="{{ $id }}">{{ $name }}</option>
-                @endforeach
-            </select>
-        </div>
-    </nav>
+        <label for="server-filter" class="sr-only">Server</label>
+        <select id="server-filter" wire:model.live="serverId" class="field h-9 w-auto min-w-40">
+            <option value="">All servers</option>
+            @foreach ($servers as $id => $name)
+                <option value="{{ $id }}">{{ $name }}</option>
+            @endforeach
+        </select>
+    </div>
 
     @if ($alerts->isEmpty())
         <div class="mt-6 border-y border-divider py-10 text-center">

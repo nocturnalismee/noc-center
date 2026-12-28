@@ -93,23 +93,19 @@
         @endforeach
     </dl>
 
-    <nav class="mt-8 flex gap-6 overflow-x-auto overflow-y-hidden border-b border-border" aria-label="Server sections">
+    <x-ui.tabs label="Server sections" class="mt-8">
         @foreach (['overview' => 'Overview', 'performance' => 'Performance', 'panel' => 'Panel', 'modules' => 'Modules', 'alerts' => 'Alerts', 'history' => 'History'] as $key => $label)
             @continue($key === 'history' && ! $canViewHistory)
 
             <a
                 href="{{ route('servers.show', ['server' => $server, 'tab' => $key, 'range' => $range]) }}"
-                @class([
-                    '-mb-px shrink-0 border-b-2 py-3 text-[13px] transition-colors',
-                    'border-focus font-medium text-text' => $tab === $key,
-                    'border-transparent text-text-sub hover:text-text' => $tab !== $key,
-                ])
+                class="tab"
                 @if ($tab === $key) aria-current="page" @endif
             >
                 {{ $label }}
             </a>
         @endforeach
-    </nav>
+    </x-ui.tabs>
 
     @if ($tab === 'overview')
         <div class="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -161,20 +157,17 @@
                     <h2 id="range-heading" class="text-[15px] font-semibold text-text">Resource history</h2>
                     <p class="mt-1 text-[12px] text-text-muted">Downsampled for longer ranges</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-4 text-[12px]">
+                <x-ui.tabs label="Time range" class="text-[12px]">
                     @foreach ($ranges as $key)
                         <a
                             href="{{ route('servers.show', ['server' => $server, 'tab' => 'performance', 'range' => $key]) }}"
-                            @class([
-                                'border-b-2 pb-1 transition-colors',
-                                'border-focus font-medium text-text' => $range === $key,
-                                'border-transparent text-text-muted hover:text-text' => $range !== $key,
-                            ])
+                            class="tab"
+                            @if ($range === $key) aria-current="page" @endif
                         >
                             {{ $key }}
                         </a>
                     @endforeach
-                </div>
+                </x-ui.tabs>
             </div>
 
             <p class="mt-4 text-[12px] text-text-muted">Data as of {{ $sample?->collected_at?->timezone('Asia/Jakarta')->format('d M Y H:i:s') ?? 'no sample received' }}{{ $sample ? ' WIB' : '' }}</p>
