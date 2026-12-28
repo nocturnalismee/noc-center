@@ -7,6 +7,7 @@
         wire:poll.30s.visible="pollRefresh"
     @endif
     class="rounded-panel border border-border bg-surface"
+    data-table-surface
 >
     <div class="px-4 pt-2 lg:px-5">
         <x-ui.tabs label="Filter servers by status">
@@ -86,7 +87,7 @@
             aria-label="Servers table"
             tabindex="0"
         >
-            <table class="w-full min-w-[1040px] table-fixed border-collapse">
+            <table class="data-table w-full min-w-[1040px] table-fixed border-collapse">
                 <caption class="sr-only">Servers</caption>
                 <thead>
                     <tr class="h-10 border-b border-divider text-left table-heading">
@@ -175,7 +176,7 @@
             </table>
         </div>
 
-        <div class="divide-y divide-divider border-t border-divider md:hidden">
+        <div class="mobile-record-list divide-y divide-divider border-t border-divider md:hidden" data-mobile-list>
             @foreach ($servers as $server)
                 <a href="{{ route('servers.show', $server) }}" wire:key="mobile-server-{{ $server->id }}" class="block px-4 py-3 hover:bg-selected">
                     <div class="flex items-center justify-between gap-3">

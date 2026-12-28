@@ -55,8 +55,10 @@
             No audit events match the selected filters.
         </x-empty-state>
     @else
-        <div class="mt-2 overflow-x-auto">
-            <table class="w-full border-collapse text-left">
+        <x-ui.table-surface class="mt-4">
+            <div class="overflow-x-auto">
+            <table class="data-table table-responsive">
+                <caption class="sr-only">Activity events</caption>
                 <thead>
                     <tr class="border-b border-border table-heading">
                         <th scope="col" class="py-2 pr-4 font-medium">Time</th>
@@ -67,21 +69,21 @@
                         <th scope="col" class="py-2 font-medium">Metadata</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-mobile-list class="mobile-record-list">
                     @foreach ($events as $event)
-                        <tr class="border-b border-divider align-top text-[13px]" wire:key="audit-{{ $event->id }}">
-                            <td class="whitespace-nowrap py-3 pr-4 font-mono text-[12px] text-text-muted">
+                        <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="audit-{{ $event->id }}">
+                            <td class="whitespace-nowrap py-3 pr-4 font-mono text-[12px] text-text-muted" data-label="Time">
                                 {{ $event->created_at ? $event->created_at->timezone('Asia/Jakarta')->format('Y-m-d H:i:s').' WIB' : '—' }}
                             </td>
-                            <td class="py-3 pr-4 font-mono text-[12px] text-text">{{ $event->action }}</td>
-                            <td class="py-3 pr-4 text-text-sub">
+                            <td class="py-3 pr-4 font-mono text-[12px] text-text" data-label="Action">{{ $event->action }}</td>
+                            <td class="py-3 pr-4 text-text-sub" data-label="Actor">
                                 {{ $event->user?->name ?? 'System' }}
                             </td>
-                            <td class="py-3 pr-4 font-mono text-[12px] text-text-muted">
+                            <td class="py-3 pr-4 font-mono text-[12px] text-text-muted" data-label="Target">
                                 {{ $this->targetLabel($event, $targetNames) ?: '—' }}
                             </td>
-                            <td class="py-3 pr-4 font-mono text-[12px] text-text-muted">{{ $event->ip ?? '—' }}</td>
-                            <td class="py-3 text-[12px] text-text-muted">
+                            <td class="py-3 pr-4 font-mono text-[12px] text-text-muted" data-label="IP">{{ $event->ip ?? '—' }}</td>
+                            <td class="py-3 text-[12px] text-text-muted" data-label="Metadata">
                                 @php
                                     $meta = is_array($event->meta_json) ? $event->meta_json : [];
                                     $summary = collect($meta)->keys()->implode(' · ');
@@ -92,7 +94,8 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
+            </div>
+        </x-ui.table-surface>
 
         <div class="mt-4">
             {{ $events->links() }}

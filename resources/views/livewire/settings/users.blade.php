@@ -66,8 +66,10 @@
             @endif
         </x-empty-state>
     @else
-        <div class="mt-2 overflow-x-auto">
-            <table class="w-full border-collapse text-left">
+        <x-ui.table-surface class="mt-4">
+            <div class="overflow-x-auto">
+            <table class="data-table table-responsive">
+                <caption class="sr-only">Users</caption>
                 <thead>
                     <tr class="border-b border-border table-heading">
                         <th scope="col" class="py-2 pr-4 font-medium">User</th>
@@ -77,15 +79,15 @@
                         <th scope="col" class="py-2 text-right font-medium">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-mobile-list class="mobile-record-list">
                     @foreach ($users as $user)
-                        <tr class="border-b border-divider align-top text-[13px]" wire:key="user-{{ $user->id }}">
-                            <td class="py-3 pr-4">
+                        <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="user-{{ $user->id }}">
+                            <td class="py-3 pr-4" data-label="User">
                                 <p class="text-[13px] font-medium text-text">{{ $user->name }}</p>
                                 <p class="mt-0.5 font-mono text-[12px] text-text-muted">{{ $user->email }}</p>
                             </td>
-                            <td class="py-3 pr-4 text-text-sub">{{ ucfirst($user->role()->value) }}</td>
-                            <td class="py-3 pr-4">
+                            <td class="py-3 pr-4 text-text-sub" data-label="Role">{{ ucfirst($user->role()->value) }}</td>
+                            <td class="py-3 pr-4" data-label="Status">
                                 <span @class([
                                     'inline-flex items-center gap-1.5',
                                     'text-text-sub' => $user->is_active,
@@ -102,10 +104,10 @@
                                     <p class="mt-1 text-[11px] text-text-muted">Password change required</p>
                                 @endif
                             </td>
-                            <td class="py-3 pr-4 font-mono text-[12px] text-text-muted">
+                            <td class="py-3 pr-4 font-mono text-[12px] text-text-muted" data-label="Last sign-in">
                                 {{ $user->last_login_at ? $user->last_login_at->timezone('Asia/Jakarta')->format('Y-m-d H:i').' WIB' : '—' }}
                             </td>
-                            <td class="py-3 text-right">
+                            <td class="py-3 text-right" data-label="Actions">
                                 <div class="flex flex-wrap justify-end gap-3 text-[12px]">
                                     <button type="button" wire:click="openEdit({{ $user->id }})" class="text-text-sub hover:text-text">Edit</button>
                                     <button type="button" wire:click="startReset({{ $user->id }})" class="text-text-sub hover:text-text">Reset password</button>
@@ -162,7 +164,8 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
+            </div>
+        </x-ui.table-surface>
 
         <div class="mt-4">
             {{ $users->links() }}

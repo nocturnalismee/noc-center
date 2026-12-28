@@ -31,8 +31,10 @@
 
     <x-status-toast :message="$statusMessage" />
 
-    <div class="mt-6 overflow-x-auto">
-        <table class="w-full border-collapse text-left">
+    <x-ui.table-surface class="mt-6">
+        <div class="overflow-x-auto">
+        <table class="data-table table-responsive">
+            <caption class="sr-only">Agent tokens</caption>
             <thead>
                 <tr class="border-y border-border table-heading">
                     <th scope="col" class="py-2 pr-4 font-medium">Prefix</th>
@@ -47,12 +49,12 @@
                     @endif
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-mobile-list class="mobile-record-list">
                 @forelse ($tokens as $token)
                     @php($status = $this->tokenStatus($token))
-                    <tr class="border-b border-divider align-top text-[13px]" wire:key="token-{{ $token->id }}">
-                        <td class="py-3 pr-4 font-mono text-[13px] text-text">{{ $token->token_prefix }}…</td>
-                        <td class="py-3 pr-4">
+                    <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="token-{{ $token->id }}">
+                        <td class="py-3 pr-4 font-mono text-[13px] text-text" data-label="Prefix">{{ $token->token_prefix }}…</td>
+                        <td class="py-3 pr-4" data-label="Status">
                             <span @class([
                                 'font-medium',
                                 'text-ok' => $status === 'Active',
@@ -60,22 +62,22 @@
                                 'text-text-muted' => $status === 'Revoked',
                             ])>{{ $status }}</span>
                         </td>
-                        <td class="py-3 pr-4 text-text-sub">{{ $token->label ?: '—' }}</td>
-                        <td class="py-3 pr-4 text-[12px] text-text-muted">{{ $token->created_at?->timezone('Asia/Jakarta')->format('d M Y · H:i').' WIB' }}</td>
-                        <td class="py-3 pr-4 text-[12px] text-text-muted">
+                        <td class="py-3 pr-4 text-text-sub" data-label="Label">{{ $token->label ?: '—' }}</td>
+                        <td class="py-3 pr-4 text-[12px] text-text-muted" data-label="Created">{{ $token->created_at ? $token->created_at->timezone('Asia/Jakarta')->format('d M Y · H:i').' WIB' : '—' }}</td>
+                        <td class="py-3 pr-4 text-[12px] text-text-muted" data-label="Last used">
                             {{ $token->last_used_at ? $token->last_used_at->timezone('Asia/Jakarta')->format('d M Y · H:i').' WIB' : 'Never' }}
                         </td>
-                        <td class="py-3 pr-4 text-[12px] text-text-muted">
+                        <td class="py-3 pr-4 text-[12px] text-text-muted" data-label="Expires">
                             {{ $this->tokenExpiry($token, isset($graceIds[$token->id])) }}
                         </td>
-                        <td class="py-3 pr-4 text-[12px] text-text-sub">
+                        <td class="py-3 pr-4 text-[12px] text-text-sub" data-label="Created by">
                             {{ $token->created_by !== null ? ($creators[$token->created_by] ?? 'User #'.$token->created_by) : 'System' }}
                         </td>
                         @if ($canManage)
-                            <td class="py-3 text-right">
+                            <td class="py-3 text-right" data-label="Actions">
                                 @if ($status === 'Active' || $status === 'Expired')
                                     @if ($revokingTokenId === $token->id)
-                                        <div class="flex flex-col items-end gap-2">
+                                        <x-ui.notice tone="critical" class="flex flex-col items-end gap-2 text-left">
                                             <label for="revoke-name-{{ $token->id }}" class="text-[11px] text-text-muted">
                                                 Type <span class="font-mono text-text">{{ $server->name }}</span> to revoke
                                             </label>
@@ -93,7 +95,7 @@
                                                 <button type="button" wire:click="cancelRevoke" class="secondary-button h-8 px-3 text-[12px]">Cancel</button>
                                                 <button type="button" wire:click="revoke" class="secondary-button h-8 px-3 text-[12px]">Revoke token</button>
                                             </div>
-                                        </div>
+                                        </x-ui.notice>
                                     @else
                                         <button
                                             type="button"
@@ -117,7 +119,8 @@
                 @endforelse
             </tbody>
         </table>
-    </div>
+        </div>
+    </x-ui.table-surface>
 
     <p class="mt-4 text-[11px] text-text-muted">
         Rotating keeps the current token valid for 24 hours. Revoking is immediate and cannot be undone.

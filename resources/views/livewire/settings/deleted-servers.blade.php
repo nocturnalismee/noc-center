@@ -76,8 +76,10 @@
                 No deleted servers. Servers removed from the fleet appear here until they are purged.
             </x-empty-state>
         @else
-            <div class="mt-2 overflow-x-auto">
-                <table class="w-full border-collapse text-left">
+            <x-ui.table-surface class="mt-4">
+                <div class="overflow-x-auto">
+                <table class="data-table table-responsive">
+                    <caption class="sr-only">Deleted servers</caption>
                     <thead>
                         <tr class="border-b border-border table-heading">
                             <th scope="col" class="py-2 pr-4 font-medium">Server</th>
@@ -86,21 +88,21 @@
                             <th scope="col" class="py-2 text-right font-medium">Action</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody data-mobile-list class="mobile-record-list">
                         @foreach ($deletedServers as $server)
                             @php
                                 $autoPurgeAt = $this->autoPurgeAt($server);
                             @endphp
 
-                            <tr class="border-b border-divider align-top text-[13px]" wire:key="deleted-server-{{ $server->id }}">
-                                <td class="py-3 pr-4">
+                            <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="deleted-server-{{ $server->id }}">
+                                <td class="py-3 pr-4" data-label="Server">
                                     <p class="text-[13px] font-medium text-text">{{ $server->name }}</p>
                                     <p class="mt-0.5 font-mono text-[12px] text-text-muted">{{ $server->hostname }}</p>
                                 </td>
-                                <td class="py-3 pr-4 font-mono text-[12px] text-text-muted">
-                                    {{ $server->deleted_at?->timezone('Asia/Jakarta')->format('d M Y · H:i').' WIB' }}
+                                <td class="py-3 pr-4 font-mono text-[12px] text-text-muted" data-label="Deleted at">
+                                    {{ $server->deleted_at ? $server->deleted_at->timezone('Asia/Jakarta')->format('d M Y · H:i').' WIB' : '—' }}
                                 </td>
-                                <td class="py-3 pr-4">
+                                <td class="py-3 pr-4" data-label="Auto-purge">
                                     <p @class([
                                         'text-[13px]',
                                         'text-text-sub' => $this->autoPurgeState($server) === 'Disabled',
@@ -111,13 +113,13 @@
                                         {{ $autoPurgeAt ? $autoPurgeAt->timezone('Asia/Jakarta')->format('d M Y') : '—' }}
                                     </p>
                                 </td>
-                                <td class="py-3 text-right">
+                                <td class="py-3 text-right" data-label="Action">
                                     <button type="button" wire:click="startPurge('{{ $server->id }}')" class="text-[12px] text-text-sub hover:text-critical">
                                         Purge now
                                     </button>
 
                                     @if ($confirmingId === $server->id)
-                                        <div class="mt-3 border-t border-divider pt-3 text-left">
+                                        <x-ui.notice tone="critical" class="mt-3 text-left">
                                             <p class="text-[13px] text-text">
                                                 This permanently removes the server and its history. Audit records are kept. This cannot be undone.
                                             </p>
@@ -170,14 +172,15 @@
                                                 <button type="button" wire:click="purge" class="primary-button h-8">Purge permanently</button>
                                                 <button type="button" wire:click="cancelPurge" class="secondary-button h-8">Cancel</button>
                                             </div>
-                                        </div>
+                                        </x-ui.notice>
                                     @endif
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
-            </div>
+                </div>
+            </x-ui.table-surface>
 
             <div class="mt-4">
                 {{ $deletedServers->links() }}

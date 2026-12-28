@@ -79,8 +79,10 @@
             @endif
         </div>
     @else
-        <div class="mt-2 overflow-x-auto">
-            <table class="w-full border-collapse text-left">
+        <x-ui.table-surface class="mt-4">
+            <div class="overflow-x-auto">
+            <table class="data-table table-responsive">
+                <caption class="sr-only">Alerts</caption>
                 <thead>
                     <tr class="border-b border-border table-heading">
                         <th scope="col" class="py-2 pr-4 font-medium">Severity</th>
@@ -89,10 +91,10 @@
                         <th scope="col" class="py-2 text-right font-medium">Age</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-mobile-list class="mobile-record-list">
                     @foreach ($alerts as $alert)
-                        <tr class="border-b border-divider align-top text-[13px]" wire:key="alert-{{ $alert->id }}">
-                            <td class="py-3 pr-4">
+                        <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="alert-{{ $alert->id }}">
+                            <td class="py-3 pr-4" data-label="Severity">
                                 <span @class([
                                     'inline-flex items-center gap-1.5 font-medium whitespace-nowrap',
                                     'text-critical' => $alert->severity->value === 'critical',
@@ -106,7 +108,7 @@
                                     {{ ucfirst($alert->severity->value) }}
                                 </span>
                             </td>
-                            <td class="py-3 pr-4">
+                            <td class="py-3 pr-4" data-label="Alert">
                                 <a href="{{ route('alerts.show', $alert) }}" class="block text-[13px] font-medium text-text hover:underline">
                                     {{ $alert->title }}
                                 </a>
@@ -116,15 +118,16 @@
                                     <span>{{ $alert->server?->server_type ?: 'Unassigned' }}</span>
                                 </p>
                             </td>
-                            <td class="py-3 pr-4 text-text-sub">{{ ucfirst($alert->status->value) }}</td>
-                            <td class="py-3 text-right font-mono text-[12px] text-text-muted">
+                            <td class="py-3 pr-4 text-text-sub" data-label="Status">{{ ucfirst($alert->status->value) }}</td>
+                            <td class="py-3 text-right font-mono text-[12px] text-text-muted" data-label="Age">
                                 {{ $alert->last_seen_at?->diffForHumans(short: true) ?? '—' }}
                             </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
-        </div>
+            </div>
+        </x-ui.table-surface>
 
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-[12px] text-text-muted">
             <p>Showing {{ $alerts->firstItem() }}–{{ $alerts->lastItem() }} of {{ $alerts->total() }}</p>

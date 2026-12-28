@@ -100,8 +100,10 @@
             <section class="mt-8" aria-labelledby="delivery-heading">
                 <h2 id="delivery-heading" class="text-[11px] font-medium uppercase tracking-[0.09em] text-text-muted">Delivery</h2>
 
-                <div class="mt-2 overflow-x-auto">
-                    <table class="w-full border-collapse text-left">
+                <x-ui.table-surface class="mt-2">
+                    <div class="overflow-x-auto">
+                    <table class="data-table table-responsive">
+                        <caption class="sr-only">Alert delivery</caption>
                         <thead>
                             <tr class="border-y border-border table-heading">
                                 <th scope="col" class="py-2 pr-4 font-medium">Channel</th>
@@ -109,12 +111,12 @@
                                 <th scope="col" class="py-2 font-medium">Recovery</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody data-mobile-list class="mobile-record-list">
                             @foreach ($deliveryRows as $row)
-                                <tr class="border-b border-divider align-top text-[13px]" wire:key="delivery-{{ $row['channel'] }}">
-                                    <td class="py-3 pr-4 font-medium text-text">{{ $row['channel'] }}</td>
+                                <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="delivery-{{ $row['channel'] }}">
+                                    <td class="py-3 pr-4 font-medium text-text" data-label="Channel">{{ $row['channel'] }}</td>
                                     @foreach (['opened', 'recovery'] as $event)
-                                        <td class="py-3 pr-4">
+                                        <td class="py-3 pr-4" data-label="{{ ucfirst($event) }}">
                                             @php($cell = $row[$event])
                                             <span @class([
                                                 'font-medium',
@@ -137,7 +139,8 @@
                             @endforeach
                         </tbody>
                     </table>
-                </div>
+                    </div>
+                </x-ui.table-surface>
 
                 <p class="mt-3 text-[11px] text-text-muted">
                     In-app delivery is the alert row itself. Email and Telegram fail independently and retry.
