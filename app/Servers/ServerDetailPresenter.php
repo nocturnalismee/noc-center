@@ -5,6 +5,7 @@ namespace App\Servers;
 use App\Enums\AlertRule;
 use App\Models\MetricSample;
 use App\Models\Server;
+use App\Services\SettingsRepository;
 use App\Support\MetricCatalog;
 use App\Support\MetricFormatter;
 
@@ -18,7 +19,10 @@ use App\Support\MetricFormatter;
  */
 final class ServerDetailPresenter
 {
-    public function __construct(private readonly Server $server) {}
+    public function __construct(
+        private readonly Server $server,
+        private readonly SettingsRepository $settings,
+    ) {}
 
     /**
      * @return list<array{label:string, value:string, meta:string}>
@@ -74,7 +78,7 @@ final class ServerDetailPresenter
     }
 
     /**
-     * @return array<string, array{key:string,title:string,subtitle:string,unit:string,series:list<array{metric:string,label:string,color:string,url:string,axis?:string,format?:string}>,summary:string}>
+     * @return array<string, array{key:string,title:string,subtitle:string,unit:string,series:list<array{metric:string,label:string,color:string,url:string,axis?:string,format?:string}>,thresholds:list<array{value:int|float,label:string,tone:'warning'|'critical'}>,summary:string}>
      */
     public function charts(string $tab, string $range, ?MetricSample $sample): array
     {
@@ -222,7 +226,7 @@ final class ServerDetailPresenter
 
     /**
      * @param  list<array{metric:string,label:string,color:string,url:string,axis?:string,format?:string}>  $series
-     * @return array{key:string,title:string,subtitle:string,unit:string,series:list<array{metric:string,label:string,color:string,url:string,axis?:string,format?:string}>,summary:string}
+     * @return array{key:string,title:string,subtitle:string,unit:string,series:list<array{metric:string,label:string,color:string,url:string,axis?:string,format?:string}>,thresholds:list<array{value:int|float,label:string,tone:'warning'|'critical'}>,summary:string}
      */
     private function chart(
         string $key,
@@ -232,7 +236,46 @@ final class ServerDetailPresenter
         array $series,
         string $summary,
     ): array {
-        return compact('key', 'title', 'subtitle', 'unit', 'series', 'summary');
+        return [
+            ...compact('key', 'title', 'subtitle', 'unit', 'series', 'summary'),
+            'thresholds' => $this->thresholdsFor($key, $unit, $series),
+        ];
+    }
+
+    /**
+     * Only the single-series CPU percent chart plots the same metric and unit
+     * as the cpu_high rule; every other chart must stay without threshold lines.
+     *
+     * @param  list<array{metric:string,label:string,color:string,url:string,axis?:string,format?:string}>  $series
+     * @return list<array{value:int|float,label:string,tone:'warning'|'critical'}>
+     */
+    private function thresholdsFor(string $key, string $unit, array $series): array
+    {
+        if ($key !== 'cpu' || $unit !== 'percent' || count($series) !== 1 || ($series[0]['metric'] ?? null) !== 'cpu') {
+            return [];
+        }
+
+        if (! filter_var($this->server->alerts_enabled ?? true, FILTER_VALIDATE_BOOLEAN)) {
+            return [];
+        }
+
+        if (! $this->settings->get('alerts.rules.cpu_high.enabled', config('alerts.rules.cpu_high.enabled', true))) {
+            return [];
+        }
+
+        $warning = $this->settings->get('alerts.rules.cpu_high.warning', config('alerts.rules.cpu_high.warning'));
+        $critical = $this->settings->get('alerts.rules.cpu_high.critical', config('alerts.rules.cpu_high.critical'));
+        $thresholds = [];
+
+        if (is_numeric($warning)) {
+            $thresholds[] = ['value' => $warning + 0, 'label' => 'Warning', 'tone' => 'warning'];
+        }
+
+        if (is_numeric($critical)) {
+            $thresholds[] = ['value' => $critical + 0, 'label' => 'Critical', 'tone' => 'critical'];
+        }
+
+        return $thresholds;
     }
 
     private function summary(string $key, ?MetricSample $sample): string

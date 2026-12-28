@@ -367,6 +367,25 @@ class ServerDetailTest extends TestCase
             ->assertSee('metric=tx', false);
     }
 
+    public function test_charts_expose_accessible_summary_thresholds_and_collapsed_data_table(): void
+    {
+        $viewer = User::factory()->create();
+        $server = $this->server();
+        $this->sample($server);
+
+        $this->actingAs($viewer)
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'performance']))
+            ->assertOk()
+            ->assertSee('data-chart-legend', false)
+            ->assertSee('data-series-latest', false)
+            ->assertSee('data-chart-thresholds', false)
+            ->assertSee('Warning 90%')
+            ->assertSee('Critical 95%')
+            ->assertSee('data-chart-summary', false)
+            ->assertSee('data-chart-table', false)
+            ->assertSee('Chart data');
+    }
+
     public function test_livewire_normalises_an_unknown_tab_and_range(): void
     {
         $viewer = User::factory()->create();

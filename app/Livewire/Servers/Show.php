@@ -7,6 +7,7 @@ use App\Models\MetricSample;
 use App\Models\Server;
 use App\Models\User;
 use App\Servers\ServerDetailPresenter;
+use App\Services\SettingsRepository;
 use App\Support\MetricPresenter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -82,7 +83,7 @@ class Show extends Component
                 ->pluck('name', 'id');
         }
 
-        $presenter = new ServerDetailPresenter($this->server);
+        $presenter = new ServerDetailPresenter($this->server, app(SettingsRepository::class));
 
         return view('livewire.servers.show', [
             'tab' => $tab,

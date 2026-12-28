@@ -3,6 +3,7 @@
 @php
     $hasSample = $sample !== null;
     $chartHeight = max(180, (int) $height);
+    $thresholds = $chart['thresholds'] ?? [];
 @endphp
 
 <figure data-chart-key="{{ $chart['key'] }}" class="min-w-0">
@@ -14,14 +15,28 @@
             </div>
         </div>
 
-        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
-            @foreach ($chart['series'] as $line)
+        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]" data-chart-legend>
+            @foreach ($chart['series'] as $index => $line)
                 <span class="flex items-center gap-1.5 text-text-sub">
                     <span class="h-0.5 w-3" style="background: var({{ $line['color'] }})"></span>
                     {{ $line['label'] }}
+                    <span class="font-mono text-text" data-series-latest="{{ $index }}">—</span>
                 </span>
             @endforeach
         </div>
+
+        @if ($thresholds !== [])
+            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-text-muted" data-chart-threshold-legend>
+                @foreach ($thresholds as $threshold)
+                    <span class="flex items-center gap-1.5" data-chart-threshold="{{ $threshold['tone'] }}">
+                        <span class="w-3 border-t border-dashed" style="border-color: var(--{{ $threshold['tone'] }})"></span>
+                        {{ $threshold['label'] }} {{ $threshold['value'] }}{{ $chart['unit'] === 'percent' ? '%' : '' }}
+                    </span>
+                @endforeach
+            </div>
+        @endif
+
+        <p class="sr-only" data-chart-summary>{{ $chart['summary'] }}</p>
     </figcaption>
 
     <div
@@ -30,6 +45,7 @@
         data-series-chart
         data-chart-unit="{{ $chart['unit'] }}"
         data-series="{{ json_encode($chart['series'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) }}"
+        data-chart-thresholds="{{ json_encode($thresholds, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) }}"
         data-interval="{{ max(1, (int) $interval) }}"
         data-chart-has-sample="{{ $hasSample ? 'true' : 'false' }}"
         aria-busy="false"
@@ -60,4 +76,28 @@
     </div>
 
     <p class="border-t border-divider pt-3 text-[12px] text-text-muted">{{ $chart['summary'] }}</p>
+
+    <details class="mt-3 border-t border-divider pt-3" data-chart-table>
+        <summary class="cursor-pointer select-none text-[12px] font-medium text-text-sub hover:text-text">Data table</summary>
+        <div class="mt-3 overflow-x-auto">
+            <table class="data-table w-full border-collapse text-left">
+                <caption class="sr-only" data-chart-caption>Chart data</caption>
+                <thead>
+                    <tr class="border-y border-divider table-heading">
+                        <th scope="col" class="py-2 pr-4 font-medium">Time</th>
+                        @foreach ($chart['series'] as $line)
+                            <th scope="col" class="py-2 pr-4 font-medium">{{ $line['label'] }}</th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody data-chart-table-body>
+                    <tr>
+                        <td colspan="{{ count($chart['series']) + 1 }}" class="py-3 text-[12px] text-text-muted">
+                            Chart data appears after samples load.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </details>
 </figure>

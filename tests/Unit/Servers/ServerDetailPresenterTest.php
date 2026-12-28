@@ -5,6 +5,7 @@ namespace Tests\Unit\Servers;
 use App\Models\MetricSample;
 use App\Models\Server;
 use App\Servers\ServerDetailPresenter;
+use App\Services\SettingsRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -72,7 +73,7 @@ class ServerDetailPresenterTest extends TestCase
 
     private function presenter(Server $server): ServerDetailPresenter
     {
-        return new ServerDetailPresenter($server);
+        return new ServerDetailPresenter($server, app(SettingsRepository::class));
     }
 
     public function test_metric_strip_without_a_sample(): void
@@ -153,6 +154,59 @@ class ServerDetailPresenterTest extends TestCase
             route('servers.series', ['server' => $server, 'metric' => 'memory_bytes', 'range' => '24h']),
             $charts['memory']['series'][0]['url'],
         );
+    }
+
+    public function test_cpu_chart_uses_effective_thresholds_and_other_charts_have_none(): void
+    {
+        $server = $this->server();
+        $sample = $this->sample($server);
+
+        $defaults = $this->presenter($server)->charts('performance', '24h', $sample);
+        $this->assertSame([
+            ['value' => 90, 'label' => 'Warning', 'tone' => 'warning'],
+            ['value' => 95, 'label' => 'Critical', 'tone' => 'critical'],
+        ], $defaults['cpu']['thresholds']);
+
+        $settings = app(SettingsRepository::class);
+        $settings->set('alerts.rules.cpu_high.warning', 80, 'int');
+        $settings->set('alerts.rules.cpu_high.critical', 98, 'int');
+        $settings->set('alerts.rules.memory_high.warning', 70, 'int');
+        $settings->set('alerts.rules.disk_high.warning', 75, 'int');
+
+        $presenter = $this->presenter($server);
+        $performance = $presenter->charts('performance', '24h', $sample);
+
+        $this->assertSame([
+            ['value' => 80, 'label' => 'Warning', 'tone' => 'warning'],
+            ['value' => 98, 'label' => 'Critical', 'tone' => 'critical'],
+        ], $performance['cpu']['thresholds']);
+        $this->assertSame([], $performance['memory']['thresholds']);
+        $this->assertSame([], $performance['disk']['thresholds']);
+        $this->assertSame([], $performance['load']['thresholds']);
+        $this->assertSame([], $performance['network']['thresholds']);
+
+        $overview = $presenter->charts('overview', '1h', $sample);
+        $this->assertSame([], $overview['resources']['thresholds']);
+        $this->assertSame([], $overview['load-network']['thresholds']);
+    }
+
+    public function test_cpu_chart_omits_thresholds_when_the_rule_is_disabled(): void
+    {
+        $settings = app(SettingsRepository::class);
+        $settings->set('alerts.rules.cpu_high.enabled', false, 'bool');
+
+        $server = $this->server();
+        $charts = $this->presenter($server)->charts('performance', '24h', $this->sample($server));
+
+        $this->assertSame([], $charts['cpu']['thresholds']);
+    }
+
+    public function test_cpu_chart_omits_thresholds_when_server_alerts_are_disabled(): void
+    {
+        $server = $this->server(['alerts_enabled' => false]);
+        $charts = $this->presenter($server)->charts('performance', '24h', $this->sample($server));
+
+        $this->assertSame([], $charts['cpu']['thresholds']);
     }
 
     public function test_charts_without_a_sample_summarise_as_empty(): void
