@@ -10,7 +10,7 @@
 @endsection
 
 @section('content')
-    <div class="mx-auto w-full max-w-[1440px]">
+    <x-ui.page>
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
                 <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text">
@@ -35,24 +35,20 @@
 
         <div class="mt-6 grid gap-10 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div class="min-w-0">
-                <div class="flex items-start gap-3 border border-border bg-surface-2 px-4 py-3">
+                <x-ui.notice tone="warning" class="flex items-start gap-3 bg-surface-2">
                     <x-heroicon-o-exclamation-triangle class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                     <div>
                         <p class="text-[13px] font-medium text-text">Copy this token now. It will not be shown again.</p>
                         <p class="mt-0.5 text-[12px] text-text-muted">Only an HMAC hash is stored. If you lose the token, rotate it from the server page.</p>
                     </div>
-                </div>
+                </x-ui.notice>
 
                 <section class="mt-6" aria-labelledby="agent-token-heading">
                     <h2 id="agent-token-heading" class="text-[11px] font-medium uppercase tracking-[0.09em] text-text-muted">Agent token</h2>
 
                     <div class="mt-2 flex items-start gap-3 rounded-control border border-border bg-surface px-4 py-4">
                         <code id="agent-token" class="min-w-0 flex-1 break-all font-mono text-[13px] leading-5 text-text">{{ $plain }}</code>
-                        <button
-                            type="button"
-                            data-copy-target="agent-token"
-                            class="secondary-button h-9 shrink-0 px-3 text-[13px]"
-                        >Copy</button>
+                        <x-ui.copy-button target="agent-token" class="h-9 shrink-0 px-3 text-[13px]" />
                     </div>
 
                     <p class="mt-2 text-[11px] text-text-muted">Created just now · never expires · revoke or rotate at any time</p>
@@ -64,11 +60,7 @@
                     <div class="mt-2 rounded-control border border-border bg-surface">
                         <div class="flex items-start gap-3 px-4 py-4">
                             <pre id="install-command" class="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[13px] leading-5 text-text">{{ $installCommand }}</pre>
-                            <button
-                                type="button"
-                                data-copy-target="install-command"
-                                class="secondary-button h-9 shrink-0 px-3 text-[13px]"
-                            >Copy</button>
+                            <x-ui.copy-button target="install-command" class="h-9 shrink-0 px-3 text-[13px]" />
                         </div>
                         <p class="border-t border-divider px-4 py-3 font-mono text-[12px] text-text-muted">
                             # downloads the agent from this dashboard, then installs as root on {{ $server->hostname }}
@@ -83,18 +75,24 @@
                 <section class="mt-6 border-t border-border pt-5" aria-labelledby="checklist-heading">
                     <h2 id="checklist-heading" class="text-[11px] font-medium uppercase tracking-[0.09em] text-text-muted">Install checklist</h2>
 
-                    <ol class="mt-3 flex flex-col gap-3">
+                    <ol class="mt-3 flex flex-col gap-3" data-install-checklist>
                         @foreach ([
                             ['Token copied', 'Shown once. Store it in your password manager.'],
                             ['Install the agent', 'Run the command above as root.'],
                             ['Wait for the first sample', 'Usually arrives within 60 seconds.'],
                         ] as $index => $item)
                             <li class="flex items-start gap-3">
-                                <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border border-border font-mono text-[12px] text-text-muted">{{ $index + 1 }}</span>
-                                <span>
-                                    <span class="block text-[13px] font-medium text-text">{{ $item[0] }}</span>
-                                    <span class="mt-0.5 block text-[12px] text-text-muted">{{ $item[1] }}</span>
-                                </span>
+                                <label class="flex cursor-pointer items-start gap-3">
+                                    <input
+                                        type="checkbox"
+                                        data-install-check
+                                        class="peer mt-0.5 h-4 w-4 shrink-0 rounded border-border bg-surface-2 accent-text"
+                                    >
+                                    <span class="min-w-0 peer-checked:text-text-muted">
+                                        <span class="block text-[13px] font-medium text-text peer-checked:text-text-muted peer-checked:line-through">{{ $item[0] }}</span>
+                                        <span class="mt-0.5 block text-[12px] text-text-muted">{{ $item[1] }}</span>
+                                    </span>
+                                </label>
                             </li>
                         @endforeach
                     </ol>
@@ -156,5 +154,5 @@
         </div>
 
         <span id="copy-status" class="sr-only" role="status" aria-live="polite"></span>
-    </div>
+    </x-ui.page>
 @endsection

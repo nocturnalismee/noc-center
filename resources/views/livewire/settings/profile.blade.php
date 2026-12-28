@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-[1000px]">
+<x-ui.page width="document">
     @section('title', 'Profile · NOC Center')
     @section('breadcrumb')
         <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
@@ -8,12 +8,10 @@
         <span class="text-text">Profile</span>
     @endsection
 
-    <div class="min-w-0">
-        <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Profile</h1>
-        <p class="mt-1.5 max-w-[72ch] text-[13px] text-text-sub">
-            Your account details, alert email preference, and password. Changing your email requires your current password.
-        </p>
-    </div>
+    <x-ui.page-header
+        title="Profile"
+        summary="Your account details, alert email preference, and password. Changing your email requires your current password."
+    />
 
     @include('livewire.settings.nav')
 
@@ -26,11 +24,8 @@
     <x-status-toast :message="$statusMessage" />
 
     <form wire:submit="saveProfile" class="mt-8 grid gap-10 xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)]">
-        <section class="border-t border-border pt-5" aria-labelledby="profile-details-heading">
-            <h2 id="profile-details-heading" class="text-[15px] font-semibold text-text">Account details</h2>
-            <p class="mt-1 text-[12px] text-text-sub">Used for sign-in and alert email delivery.</p>
-
-            <div class="mt-5 grid gap-5 sm:grid-cols-2">
+        <x-ui.form-section title="Account details" description="Used for sign-in and alert email delivery.">
+            <div class="grid gap-5 sm:grid-cols-2">
                 <div>
                     <label for="profile-name" class="field-label">
                         Name
@@ -109,7 +104,7 @@
             <div class="mt-6">
                 <button type="submit" class="primary-button">Save profile</button>
             </div>
-        </section>
+        </x-ui.form-section>
 
         <p class="max-w-[34ch] border-t border-border pt-5 text-[12px] leading-5 text-text-muted xl:mt-0">
             Timezone in the interface follows Asia/Jakarta. Stored timestamps remain UTC.
@@ -117,11 +112,8 @@
     </form>
 
     <form wire:submit="savePassword" class="mt-10 max-w-[760px]">
-        <section class="border-t border-border pt-5" aria-labelledby="profile-password-heading">
-            <h2 id="profile-password-heading" class="text-[15px] font-semibold text-text">Password</h2>
-            <p class="mt-1 text-[12px] text-text-sub">Use at least 12 characters. Changing it clears any temporary-password requirement.</p>
-
-            <div class="mt-5 grid gap-5 sm:grid-cols-2">
+        <x-ui.form-section title="Password" description="Use at least 12 characters. Changing it clears any temporary-password requirement.">
+            <div class="grid gap-5 sm:grid-cols-2">
                 <div class="sm:col-span-2">
                     <label for="profile-password-current" class="field-label">
                         Current password
@@ -182,6 +174,6 @@
             <div class="mt-6">
                 <button type="submit" class="primary-button">Change password</button>
             </div>
-        </section>
+        </x-ui.form-section>
     </form>
-</div>
+</x-ui.page>

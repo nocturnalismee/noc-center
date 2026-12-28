@@ -74,6 +74,55 @@ class CreateServerTest extends TestCase
         }
     }
 
+    public function test_server_forms_use_shared_sections_progress_and_sticky_actions(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+
+        $this->actingAs($operator)
+            ->get('/servers/create')
+            ->assertOk()
+            ->assertSee('page-shell', false)
+            ->assertSee('page-header', false)
+            ->assertSee('form-section', false)
+            ->assertSee('data-sticky-actions', false)
+            ->assertSee('data-step-state="current"', false)
+            ->assertSee('data-step-state="upcoming"', false)
+            ->assertSee('aria-current="step"', false);
+
+        Livewire::test(Create::class)
+            ->set('name', 'web-03')
+            ->set('hostname', 'web-03.nusantara.id')
+            ->call('goToReview')
+            ->assertSee('data-step-state="completed"', false)
+            ->assertSee('data-step-state="current"', false);
+
+        $this->actingAs($operator)
+            ->get(route('servers.edit', $this->server()))
+            ->assertOk()
+            ->assertSee('page-shell', false)
+            ->assertSee('page-header', false)
+            ->assertSee('form-section', false)
+            ->assertSee('data-sticky-actions', false);
+    }
+
+    public function test_the_reveal_checklist_uses_local_checkboxes_for_each_step(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = $this->server();
+
+        $html = $this->actingAs($operator)
+            ->withSession(['issued_token' => $this->payload($server)])
+            ->get(route('servers.token-reveal', $server))
+            ->assertOk()
+            ->assertSee('Token copied')
+            ->assertSee('Install the agent')
+            ->assertSee('Wait for the first sample')
+            ->getContent();
+
+        $this->assertSame(3, preg_match_all('/<input\b[^>]*data-install-check[^>]*>/', $html));
+        $this->assertStringNotContainsString('wire:model', $html);
+    }
+
     public function test_the_operator_can_open_the_reveal_and_waiting_pages(): void
     {
         $operator = User::factory()->create(['role' => 'operator']);

@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-[1000px]">
+<x-ui.page width="document">
     @section('title', 'Security · NOC Center')
     @section('breadcrumb')
         <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
@@ -8,19 +8,17 @@
         <span class="text-text">Security</span>
     @endsection
 
-    <div class="min-w-0">
-        <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Security</h1>
-        <p class="mt-1.5 max-w-[78ch] text-[13px] text-text-sub">
-            Two-factor authentication is optional for every role. It adds a 6-digit authenticator code at sign-in; password-only sign-in remains available while it is off.
-        </p>
-    </div>
+    <x-ui.page-header
+        title="Security"
+        summary="Two-factor authentication is optional for every role. It adds a 6-digit authenticator code at sign-in; password-only sign-in remains available while it is off."
+    />
 
     @include('livewire.settings.nav')
 
     <x-status-toast :message="$statusMessage" />
 
     @if ($enabled)
-        <section class="mt-8 max-w-[820px] border-t border-border pt-5" aria-labelledby="two-factor-enabled-heading">
+        <section class="form-section mt-8 max-w-[820px]" aria-labelledby="two-factor-enabled-heading">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0">
                     <h2 id="two-factor-enabled-heading" class="text-[15px] font-semibold text-text">Two-factor authentication</h2>
@@ -126,7 +124,7 @@
             </form>
         </section>
     @elseif ($pending)
-        <section class="mt-8 max-w-[820px] border-t border-border pt-5" aria-labelledby="two-factor-pending-heading">
+        <section class="form-section mt-8 max-w-[820px]" aria-labelledby="two-factor-pending-heading">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0">
                     <h2 id="two-factor-pending-heading" class="text-[15px] font-semibold text-text">Finish setting up two-factor authentication</h2>
@@ -181,7 +179,7 @@
             </p>
         </section>
     @else
-        <section class="mt-8 max-w-[820px] border-t border-border pt-5" aria-labelledby="two-factor-disabled-heading">
+        <section class="form-section mt-8 max-w-[820px]" aria-labelledby="two-factor-disabled-heading">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0">
                     <h2 id="two-factor-disabled-heading" class="text-[15px] font-semibold text-text">Two-factor authentication</h2>
@@ -229,4 +227,4 @@
             </div>
         </section>
     @endif
-</div>
+</x-ui.page>

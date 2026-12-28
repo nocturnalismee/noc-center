@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -42,6 +43,27 @@ class AuthViewsTest extends TestCase
             ->assertOk()
             ->assertSee('Confirm your password')
             ->assertSee(route('password.confirm.store'), false);
+    }
+
+    public function test_guest_and_auth_pages_link_only_to_real_destinations(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertDontSee('Read the access policy')
+            ->assertDontSee('Changelog')
+            ->assertSee('href="'.route('agent.guide').'"', false);
+    }
+
+    public function test_no_view_references_the_legacy_auth_stylesheet(): void
+    {
+        foreach (File::allFiles(resource_path('views')) as $file) {
+            $contents = (string) file_get_contents($file->getPathname());
+
+            $this->assertStringNotContainsString('auth._styles', $contents, $file->getRelativePathname());
+            $this->assertStringNotContainsString('auth/_styles', $contents, $file->getRelativePathname());
+        }
+
+        $this->assertFileDoesNotExist(resource_path('views/auth/_styles.blade.php'));
     }
 
     public function test_the_login_page_links_to_the_registered_forgot_password_route(): void

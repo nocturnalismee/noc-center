@@ -13,27 +13,23 @@
 @endsection
 
 @section('content')
-    <div class="mx-auto w-full max-w-[1440px]">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-                <a href="{{ route('servers.show', $server) }}" class="inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text">
-                    <x-heroicon-o-arrow-left class="h-3.5 w-3.5" aria-hidden="true" />
-                    Back to {{ $server->name }}
-                </a>
-                <h1 class="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Stored snapshot</h1>
-                <p class="mt-1 text-[13px] text-text-sub">
-                    {{ $server->name }}
-                    @if ($server->hostname)
-                        <span class="text-text-muted">·</span>
-                        <span class="font-mono text-[12px]">{{ $server->hostname }}</span>
-                    @endif
-                    @if ($sample)
-                        <span class="text-text-muted">· collected {{ $sample->collected_at->utc()->format('Y-m-d H:i:s') }} UTC</span>
-                    @endif
-                </p>
-            </div>
-            <span class="rounded-control border border-border px-2 py-1 text-[11px] font-medium uppercase tracking-[0.09em] text-text-muted">Admin only</span>
-        </div>
+    <x-ui.page>
+        <a href="{{ route('servers.show', $server) }}" class="mb-3 inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text">
+            <x-heroicon-o-arrow-left class="h-3.5 w-3.5" aria-hidden="true" />
+            Back to {{ $server->name }}
+        </a>
+
+        @php
+            $snapshotSummary = $server->name
+                .($server->hostname ? ' · '.$server->hostname : '')
+                .($sample ? ' · collected '.$sample->collected_at->utc()->format('Y-m-d H:i:s').' UTC' : '');
+        @endphp
+
+        <x-ui.page-header title="Stored snapshot" :summary="$snapshotSummary">
+            <x-slot:actions>
+                <span class="rounded-control border border-border px-2 py-1 text-[11px] font-medium uppercase tracking-[0.09em] text-text-muted">Admin only</span>
+            </x-slot:actions>
+        </x-ui.page-header>
 
         <div class="mt-6 border-y border-divider py-8">
             @if ($snapshot === null)
@@ -48,5 +44,5 @@
                 <pre class="overflow-x-auto rounded-panel border border-border bg-surface p-4 font-mono text-[13px] leading-5 text-text">{{ $snapshot }}</pre>
             @endif
         </div>
-    </div>
+    </x-ui.page>
 @endsection

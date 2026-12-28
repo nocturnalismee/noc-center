@@ -287,7 +287,9 @@ class LayoutTest extends TestCase
         $response->assertSee('autocomplete="current-password"', false);
         $response->assertSee('data-theme-toggle', false);
         $response->assertSee('Accounts are created by administrators.');
-        $response->assertSee('Read the access policy');
+        $response->assertDontSee('Read the access policy');
+        $response->assertDontSee('Changelog');
+        $response->assertSee('href="'.route('agent.guide').'"', false);
         $response->assertSee(route('login.store'), false);
         $response->assertSee(route('password.request'), false);
 

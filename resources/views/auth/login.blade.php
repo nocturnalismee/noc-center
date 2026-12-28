@@ -87,6 +87,5 @@
     <div class="mt-6 border-t border-divider pt-5">
         <p class="text-[13px] text-text-sub">Accounts are created by administrators.</p>
         <p class="mt-0.5 text-[13px] text-text-sub">Public registration is disabled.</p>
-        <p class="mt-2 text-[13px] font-medium text-focus">Read the access policy →</p>
     </div>
 @endsection

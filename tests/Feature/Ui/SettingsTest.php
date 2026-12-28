@@ -80,6 +80,61 @@ class SettingsTest extends TestCase
             ->assertSee('href="'.route('activity.index').'"', false);
     }
 
+    public function test_settings_index_groups_rows_into_account_operations_and_data(): void
+    {
+        $index = (string) file_get_contents(resource_path('views/livewire/settings/index.blade.php'));
+        $this->assertStringContainsString("route('settings.security')", $index);
+
+        $viewer = User::factory()->create();
+        $operator = User::factory()->create(['role' => 'operator']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get('/settings')
+            ->assertOk()
+            ->assertSee('data-settings-group="account"', false)
+            ->assertSee('data-settings-group="operations"', false)
+            ->assertSee('data-settings-group="data"', false)
+            ->assertSee('data-settings-row', false)
+            ->assertSee('data-settings-chevron', false)
+            ->assertSeeInOrder(['Account', 'Operations', 'Data']);
+
+        $this->actingAs($operator)
+            ->get('/settings')
+            ->assertOk()
+            ->assertSee('data-settings-group="account"', false)
+            ->assertSee('data-settings-group="operations"', false)
+            ->assertDontSee('data-settings-group="data"', false);
+
+        $this->actingAs($viewer)
+            ->get('/settings')
+            ->assertOk()
+            ->assertSee('data-settings-group="account"', false)
+            ->assertDontSee('data-settings-group="operations"', false)
+            ->assertDontSee('data-settings-group="data"', false);
+    }
+
+    public function test_profile_and_security_use_the_document_page_shell_and_form_sections(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/settings/profile')
+            ->assertOk()
+            ->assertSee('page-shell', false)
+            ->assertSee('page-shell--document', false)
+            ->assertSee('page-header', false)
+            ->assertSee('form-section', false);
+
+        $this->actingAs($user)
+            ->get('/settings/security')
+            ->assertOk()
+            ->assertSee('page-shell', false)
+            ->assertSee('page-shell--document', false)
+            ->assertSee('page-header', false)
+            ->assertSee('form-section', false);
+    }
+
     public function test_settings_pages_share_the_settings_sub_navigation(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

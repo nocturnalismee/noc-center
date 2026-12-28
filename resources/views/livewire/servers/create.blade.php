@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-[1440px]">
+<x-ui.page>
     @section('title', 'Add server · NOC Center')
     @section('breadcrumb')
         <a href="{{ route('dashboard') }}" class="hover:text-text">Fleet</a>
@@ -6,42 +6,49 @@
         <span class="text-text">Add server</span>
     @endsection
 
-    <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="min-w-0">
-            <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Add server</h1>
-            <p class="mt-1 text-[13px] text-text-sub">
-                Register a server and issue its first agent token. The token is shown once.
-            </p>
-        </div>
+    <x-ui.page-header
+        title="Add server"
+        summary="Register a server and issue its first agent token. The token is shown once."
+    >
+        <x-slot:actions>
+            <a href="{{ route('agent.guide') }}" class="text-[13px] text-focus hover:underline">Need help?</a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
-        <a href="{{ route('agent.guide') }}" class="text-[13px] text-focus hover:underline">Need help?</a>
-    </div>
-
-    <ol class="mt-6 grid grid-cols-3 gap-4 border-b border-divider sm:gap-8" aria-label="Add server steps">
+    <ol class="mt-6 grid grid-cols-3 gap-4 border-b border-divider sm:gap-8" aria-label="Add server steps" data-step-indicator>
         @foreach ([
             ['step' => 1, 'index' => '01', 'label' => 'Details', 'hint' => 'Name, hostname, interval'],
             ['step' => 2, 'index' => '02', 'label' => 'Review', 'hint' => 'Confirm and create'],
             ['step' => null, 'index' => '03', 'label' => 'Install', 'hint' => 'Copy token and run agent'],
         ] as $item)
-            @php($active = $item['step'] === $step)
-            <li class="pb-3">
+            @php
+                $state = $item['step'] === $step
+                    ? 'current'
+                    : ($item['step'] !== null && $item['step'] < $step ? 'completed' : 'upcoming');
+            @endphp
+            <li class="pb-3" data-step-state="{{ $state }}" @if ($state === 'current') aria-current="step" @endif>
                 <div class="flex items-baseline gap-2">
                     <span @class([
                         'font-mono text-[12px]',
-                        'text-text' => $active,
-                        'text-text-muted' => ! $active,
+                        'text-text' => $state !== 'upcoming',
+                        'text-text-muted' => $state === 'upcoming',
                     ])>{{ $item['index'] }}</span>
                     <span @class([
                         'text-[13px]',
-                        'font-medium text-text' => $active,
-                        'text-text-sub' => ! $active,
-                    ])>{{ $item['label'] }}</span>
+                        'font-medium text-text' => $state === 'current',
+                        'text-text-sub' => $state === 'completed',
+                        'text-text-muted' => $state === 'upcoming',
+                    ])>
+                        {{ $item['label'] }}
+                        <span class="sr-only"> ({{ $state }})</span>
+                    </span>
                 </div>
                 <p class="mt-0.5 text-[12px] text-text-muted">{{ $item['hint'] }}</p>
                 <span @class([
                     'mt-2 block h-0.5',
-                    'bg-focus' => $active,
-                    'bg-transparent' => ! $active,
+                    'bg-focus' => $state === 'current',
+                    'bg-border-strong' => $state === 'completed',
+                    'bg-transparent' => $state === 'upcoming',
                 ])></span>
             </li>
         @endforeach
@@ -50,12 +57,9 @@
     <div class="mt-8 grid gap-10 xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)]">
         <div class="min-w-0">
             @if ($step === 1)
-                <form wire:submit="goToReview" class="flex flex-col gap-8">
-                    <section class="border-t border-border pt-5" aria-labelledby="identity-heading">
-                        <h2 id="identity-heading" class="text-[15px] font-semibold text-text">Identity</h2>
-                        <p class="mt-1 text-[12px] text-text-sub">How the server appears across the dashboard.</p>
-
-                        <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                <form wire:submit="goToReview" class="flex flex-col gap-8 pb-24 sm:pb-2">
+                    <x-ui.form-section title="Identity" description="How the server appears across the dashboard.">
+                        <div class="grid gap-5 sm:grid-cols-2">
                             <div>
                                 <label for="name" class="field-label">
                                     Server name
@@ -159,13 +163,10 @@
                                 @enderror
                             </div>
                         </div>
-                    </section>
+                    </x-ui.form-section>
 
-                    <section class="border-t border-border pt-5" aria-labelledby="asset-heading">
-                        <h2 id="asset-heading" class="text-[15px] font-semibold text-text">Asset metadata</h2>
-                        <p class="mt-1 text-[12px] text-text-sub">Optional inventory details. They appear on the server page.</p>
-
-                        <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                    <x-ui.form-section title="Asset metadata" description="Optional inventory details. They appear on the server page.">
+                        <div class="grid gap-5 sm:grid-cols-2">
                             <div>
                                 <label for="ip_address" class="field-label">Primary IP</label>
                                 <input
@@ -247,13 +248,10 @@
                                 @enderror
                             </div>
                         </div>
-                    </section>
+                    </x-ui.form-section>
 
-                    <section class="border-t border-border pt-5" aria-labelledby="collection-heading">
-                        <h2 id="collection-heading" class="text-[15px] font-semibold text-text">Collection</h2>
-                        <p class="mt-1 text-[12px] text-text-sub">The agent sends one sample per interval. Thresholds follow the interval.</p>
-
-                        <div class="mt-5">
+                    <x-ui.form-section title="Collection" description="The agent sends one sample per interval. Thresholds follow the interval.">
+                        <div>
                             <p class="field-label">Enable alerts</p>
                             <label for="alerts_enabled" class="mt-1 flex cursor-pointer items-center gap-3">
                                 <input
@@ -272,25 +270,20 @@
                                 A one-time agent token is generated after you review these details. Alerts apply to this server only.
                             </p>
                         </div>
-                    </section>
+                    </x-ui.form-section>
 
-                    <div class="flex flex-wrap items-center justify-end gap-3 border-t border-divider pt-5">
+                    <x-ui.sticky-actions>
                         <a href="{{ route('servers.index') }}" class="secondary-button">Cancel</a>
                         <button type="submit" class="primary-button">
                             Review server
                             <span aria-hidden="true">&rarr;</span>
                         </button>
-                    </div>
+                    </x-ui.sticky-actions>
                 </form>
             @else
-                <form wire:submit="create" class="flex flex-col gap-8">
-                    <section class="border-t border-border pt-5" aria-labelledby="review-heading">
-                        <h2 id="review-heading" class="text-[15px] font-semibold text-text">Review</h2>
-                        <p class="mt-1 text-[12px] text-text-sub">
-                            Confirm these details. The server and its first token are created together.
-                        </p>
-
-                        <dl class="mt-5 divide-y divide-divider border-y border-border">
+                <form wire:submit="create" class="flex flex-col gap-8 pb-24 sm:pb-2">
+                    <x-ui.form-section title="Review" description="Confirm these details. The server and its first token are created together.">
+                        <dl class="divide-y divide-divider border-y border-border">
                             @foreach ([
                                 ['label' => 'Server name', 'value' => $name],
                                 ['label' => 'Hostname', 'value' => $hostname],
@@ -313,15 +306,15 @@
                         <p class="mt-4 text-[11px] text-text-muted">
                             The token is shown once on the next screen. It is never stored in plaintext.
                         </p>
-                    </section>
+                    </x-ui.form-section>
 
-                    <div class="flex flex-wrap items-center justify-end gap-3 border-t border-divider pt-5">
+                    <x-ui.sticky-actions>
                         <button type="button" wire:click="back" class="secondary-button">Back</button>
                         <button type="submit" class="primary-button" wire:loading.attr="disabled" wire:target="create">
                             <span wire:loading.remove wire:target="create">Create server</span>
                             <span wire:loading wire:target="create">Creating…</span>
                         </button>
-                    </div>
+                    </x-ui.sticky-actions>
                 </form>
             @endif
         </div>
@@ -366,4 +359,4 @@
             </section>
         </aside>
     </div>
-</div>
+</x-ui.page>

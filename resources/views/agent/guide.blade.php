@@ -8,16 +8,15 @@
 @endsection
 
 @section('content')
-    <div class="mx-auto w-full max-w-[900px]">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div class="min-w-0">
-                <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Agent guide</h1>
-                <p class="mt-1.5 max-w-[72ch] text-[13px] text-text-sub">
-                    Install the Bash collector on a monitored Linux server. It runs from systemd timers, needs no daemon, and sends one signed sample per interval.
-                </p>
-            </div>
-            <a href="{{ route('servers.create') }}" class="primary-button">Add server</a>
-        </div>
+    <x-ui.page width="document">
+        <x-ui.page-header
+            title="Agent guide"
+            summary="Install the Bash collector on a monitored Linux server. It runs from systemd timers, needs no daemon, and sends one signed sample per interval."
+        >
+            <x-slot:actions>
+                <a href="{{ route('servers.create') }}" class="primary-button">Add server</a>
+            </x-slot:actions>
+        </x-ui.page-header>
 
         <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_260px]">
             <div class="min-w-0 space-y-8">
@@ -41,19 +40,25 @@
                     <ol class="mt-5 space-y-5">
                         <li>
                             <p class="text-[13px] font-medium text-text">1. Store the token in a root-only file</p>
-                            <pre class="mt-2 overflow-x-auto border border-border bg-surface px-4 py-3 font-mono text-[12px] leading-5 text-text">sudo install -m 600 /dev/null /root/noc-token
+                            <div class="mt-2 flex items-start gap-3 rounded-control border border-border bg-surface px-4 py-3">
+                                <pre id="install-token-command" class="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[12px] leading-5 text-text">sudo install -m 600 /dev/null /root/noc-token
 sudo bash -c 'read -rsp "Token: " token; printf "%s" "$token" &gt; /root/noc-token; echo'</pre>
+                                <x-ui.copy-button target="install-token-command" class="h-9 shrink-0 px-3 text-[13px]" />
+                            </div>
                             <p class="mt-1.5 text-[12px] text-text-muted">Paste the token at the prompt. The installer never receives it as a command-line argument.</p>
                         </li>
 
                         <li>
                             <p class="text-[13px] font-medium text-text">2. Download and install the agent</p>
-                            <pre class="mt-2 overflow-x-auto border border-border bg-surface px-4 py-3 font-mono text-[12px] leading-5 text-text">sudo curl -fsSL https://noc.example.com/agent/download -o /root/noc-agent.tar.gz
+                            <div class="mt-2 flex items-start gap-3 rounded-control border border-border bg-surface px-4 py-3">
+                                <pre id="install-agent-command" class="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[12px] leading-5 text-text">sudo curl -fsSL https://noc.example.com/agent/download -o /root/noc-agent.tar.gz
 sudo rm -rf /root/noc-agent
 sudo tar -xzpf /root/noc-agent.tar.gz -C /root
 sudo /root/noc-agent/install.sh \
   --api-url https://noc.example.com/api/v1/ingest \
   --token-file /root/noc-token</pre>
+                                <x-ui.copy-button target="install-agent-command" class="h-9 shrink-0 px-3 text-[13px]" />
+                            </div>
                             <p class="mt-1.5 text-[12px] text-text-muted">The installer is idempotent. Add <code class="font-mono">--interval 120</code> for a two-minute collection interval.</p>
                         </li>
 
@@ -68,9 +73,12 @@ sudo /root/noc-agent/install.sh \
 
                 <section aria-labelledby="verify-heading">
                     <h2 id="verify-heading" class="text-[15px] font-semibold text-text">Verify the installation</h2>
-                    <pre class="mt-3 overflow-x-auto border border-border bg-surface px-4 py-3 font-mono text-[12px] leading-5 text-text">systemctl list-timers 'noc-agent*'
+                    <div class="mt-3 flex items-start gap-3 rounded-control border border-border bg-surface px-4 py-3">
+                        <pre id="verify-commands" class="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[12px] leading-5 text-text">systemctl list-timers 'noc-agent*'
 systemctl status noc-agent.timer
 journalctl -u noc-agent.service -n 50 --no-pager</pre>
+                        <x-ui.copy-button target="verify-commands" class="h-9 shrink-0 px-3 text-[13px]" />
+                    </div>
                     <p class="mt-2 text-[12px] text-text-muted">
                         The agent writes module caches under <code class="font-mono">/var/lib/noc-agent/</code>. A failed SMART, quota, or Imunify module does not stop the main collection timer.
                     </p>
@@ -118,5 +126,7 @@ journalctl -u noc-agent.service -n 50 --no-pager</pre>
                 </section>
             </aside>
         </div>
-    </div>
+
+        <span id="copy-status" class="sr-only" role="status" aria-live="polite"></span>
+    </x-ui.page>
 @endsection

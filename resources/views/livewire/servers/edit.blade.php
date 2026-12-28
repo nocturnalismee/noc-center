@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-[1440px]">
+<x-ui.page>
     @section('title')
         Edit {{ $server->name }} · NOC Center
     @endsection
@@ -10,29 +10,22 @@
         <span class="text-text">Edit</span>
     @endsection
 
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Edit server</h1>
-            <p class="mt-1.5 text-[13px] text-text-sub">
-                Identity, placement, and collection settings for {{ $server->name }}. Health and issue state are owned by ingest.
-            </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
+    <x-ui.page-header
+        title="Edit server"
+        :summary="'Identity, placement, and collection settings for '.$server->name.'. Health and issue state are owned by ingest.'"
+    >
+        <x-slot:actions>
             <a href="{{ route('servers.tokens', $server) }}" class="secondary-button">Manage tokens</a>
             <a href="{{ route('servers.show', $server) }}" class="secondary-button">Cancel</a>
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <x-status-toast :message="$statusMessage" />
 
-    <form wire:submit="save" class="mt-8 grid gap-10 xl:grid-cols-[minmax(0,820px)_minmax(0,1fr)]">
+    <form wire:submit="save" class="mt-8 grid gap-10 pb-24 xl:grid-cols-[minmax(0,820px)_minmax(0,1fr)] sm:pb-2">
         <div class="flex min-w-0 flex-col gap-8">
-            <section class="border-t border-border pt-5" aria-labelledby="identity-heading">
-                <h2 id="identity-heading" class="text-[15px] font-semibold text-text">Identity</h2>
-                <p class="mt-1 text-[12px] text-text-sub">How the server appears across the dashboard.</p>
-
-                <div class="mt-5 grid gap-5 sm:grid-cols-2">
+            <x-ui.form-section title="Identity" description="How the server appears across the dashboard.">
+                <div class="grid gap-5 sm:grid-cols-2">
                     <div>
                         <label for="name" class="field-label">
                             Server name
@@ -113,13 +106,10 @@
                         @enderror
                     </div>
                 </div>
-            </section>
+            </x-ui.form-section>
 
-            <section class="border-t border-border pt-5" aria-labelledby="placement-heading">
-                <h2 id="placement-heading" class="text-[15px] font-semibold text-text">Placement</h2>
-                <p class="mt-1 text-[12px] text-text-sub">Free text with suggestions from servers already registered.</p>
-
-                <div class="mt-5 grid gap-5 sm:grid-cols-3">
+            <x-ui.form-section title="Placement" description="Free text with suggestions from servers already registered.">
+                <div class="grid gap-5 sm:grid-cols-3">
                     <div>
                         <label for="server_type" class="field-label">Group</label>
                         <input id="server_type" type="text" wire:model="server_type" class="field" list="edit-group-options" autocomplete="off">
@@ -159,13 +149,10 @@
                         @enderror
                     </div>
                 </div>
-            </section>
+            </x-ui.form-section>
 
-            <section class="border-t border-border pt-5" aria-labelledby="collection-heading">
-                <h2 id="collection-heading" class="text-[15px] font-semibold text-text">Collection</h2>
-                <p class="mt-1 text-[12px] text-text-sub">The agent sends one sample per interval. Thresholds follow the interval.</p>
-
-                <div class="mt-5 grid gap-5 sm:grid-cols-2">
+            <x-ui.form-section title="Collection" description="The agent sends one sample per interval. Thresholds follow the interval.">
+                <div class="grid gap-5 sm:grid-cols-2">
                     <div>
                         <label for="interval_seconds" class="field-label">Collection interval</label>
                         <select
@@ -237,15 +224,15 @@
                         @enderror
                     </div>
                 </div>
-            </section>
+            </x-ui.form-section>
 
-            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-divider pt-5">
+            <x-ui.sticky-actions>
                 <a href="{{ route('servers.show', $server) }}" class="secondary-button">Cancel</a>
                 <button type="submit" class="primary-button" wire:loading.attr="disabled" wire:target="save">
                     <span wire:loading.remove wire:target="save">Save server</span>
                     <span wire:loading wire:target="save">Saving…</span>
                 </button>
-            </div>
+            </x-ui.sticky-actions>
         </div>
 
         <aside class="flex min-w-0 flex-col gap-8 text-[12px] leading-5 text-text-sub">
@@ -292,4 +279,4 @@
             </section>
         </aside>
     </form>
-</div>
+</x-ui.page>

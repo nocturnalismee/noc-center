@@ -80,7 +80,9 @@
 
         <footer class="flex flex-wrap items-center justify-between gap-2 px-5 py-5 text-[11px] text-text-muted sm:px-8">
             <p>Internal operations console</p>
-            <p>Agent guide · Changelog</p>
+            <p>
+                <a href="{{ route('agent.guide') }}" class="text-text-sub hover:text-text">Agent guide</a>
+            </p>
         </footer>
     </div>
 

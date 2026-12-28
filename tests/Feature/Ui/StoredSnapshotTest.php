@@ -68,6 +68,9 @@ class StoredSnapshotTest extends TestCase
         $response = $this->actingAs($admin)->get(route('servers.snapshot', $server));
 
         $response->assertOk()
+            ->assertSee('page-shell', false)
+            ->assertSee('page-shell--wide', false)
+            ->assertSee('page-header', false)
             ->assertSee('110.0.33')
             ->assertSee('SELECT * FROM invoices WHERE total > ?')
             ->assertDontSee('SELECT * FROM invoices WHERE total > 1000')
