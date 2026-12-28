@@ -79,11 +79,11 @@
                 <table class="data-table table-responsive">
                     <caption class="sr-only">Deleted servers</caption>
                     <thead>
-                        <tr class="border-b border-border table-heading">
-                            <th scope="col" class="py-2 pr-4 font-medium">Server</th>
-                            <th scope="col" class="py-2 pr-4 font-medium">Deleted at</th>
-                            <th scope="col" class="py-2 pr-4 font-medium">Auto-purge</th>
-                            <th scope="col" class="py-2 text-right font-medium">Action</th>
+                        <tr class="table-heading">
+                            <th scope="col" class="font-medium">Server</th>
+                            <th scope="col" class="w-[184px] font-medium">Deleted at</th>
+                            <th scope="col" class="w-[216px] font-medium">Auto-purge</th>
+                            <th scope="col" class="w-[156px] text-right font-medium">Action</th>
                         </tr>
                     </thead>
                     <tbody data-mobile-list class="mobile-record-list">
@@ -92,15 +92,15 @@
                                 $autoPurgeAt = $this->autoPurgeAt($server);
                             @endphp
 
-                            <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="deleted-server-{{ $server->id }}">
-                                <td class="py-3 pr-4" data-label="Server">
+                            <tr class="mobile-record align-top text-[13px]" wire:key="deleted-server-{{ $server->id }}">
+                                <td data-label="Server">
                                     <p class="text-[13px] font-medium text-text">{{ $server->name }}</p>
                                     <p class="mt-0.5 font-mono text-[12px] text-text-muted">{{ $server->hostname }}</p>
                                 </td>
-                                <td class="py-3 pr-4 font-mono text-[12px] text-text-muted" data-label="Deleted at">
+                                <td class="font-mono text-[12px] text-text-muted" data-label="Deleted at">
                                     {{ $server->deleted_at ? $server->deleted_at->timezone('Asia/Jakarta')->format('d M Y · H:i').' WIB' : '—' }}
                                 </td>
-                                <td class="py-3 pr-4" data-label="Auto-purge">
+                                <td data-label="Auto-purge">
                                     <p @class([
                                         'text-[13px]',
                                         'text-text-sub' => $this->autoPurgeState($server) === 'Disabled',
@@ -111,7 +111,7 @@
                                         {{ $autoPurgeAt ? $autoPurgeAt->timezone('Asia/Jakarta')->format('d M Y') : '—' }}
                                     </p>
                                 </td>
-                                <td class="py-3 text-right" data-label="Action">
+                                <td class="text-right" data-label="Action">
                                     <button type="button" id="purge-server-{{ $server->id }}" wire:click="startPurge('{{ $server->id }}')" class="text-[12px] text-text-sub hover:text-critical">
                                         Purge now
                                     </button>

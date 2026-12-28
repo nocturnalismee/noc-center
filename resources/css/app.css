@@ -580,6 +580,35 @@
         text-align: left;
     }
 
+    .data-table th,
+    .data-table td {
+        padding: 13px 12px;
+    }
+
+    .data-table thead th {
+        padding-block: 11px;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+    }
+
+    .data-table th:first-child,
+    .data-table td:first-child {
+        padding-left: 16px;
+    }
+
+    .data-table th:last-child,
+    .data-table td:last-child {
+        padding-right: 16px;
+    }
+
+    .data-table tbody td {
+        border-bottom: 1px solid var(--divider);
+    }
+
+    .data-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
     .data-table tbody tr {
         transition: background-color var(--motion-fast) var(--ease-out);
     }

@@ -69,23 +69,23 @@
             <table class="data-table table-responsive">
                 <caption class="sr-only">Users</caption>
                 <thead>
-                    <tr class="border-b border-border table-heading">
-                        <th scope="col" class="py-2 pr-4 font-medium">User</th>
-                        <th scope="col" class="py-2 pr-4 font-medium">Role</th>
-                        <th scope="col" class="py-2 pr-4 font-medium">Status</th>
-                        <th scope="col" class="py-2 pr-4 font-medium">Last sign-in</th>
-                        <th scope="col" class="py-2 text-right font-medium">Actions</th>
+                    <tr class="table-heading">
+                        <th scope="col" class="font-medium">User</th>
+                        <th scope="col" class="w-[104px] font-medium">Role</th>
+                        <th scope="col" class="w-[112px] font-medium">Status</th>
+                        <th scope="col" class="w-[184px] font-medium">Last sign-in</th>
+                        <th scope="col" class="w-[228px] text-right font-medium">Actions</th>
                     </tr>
                 </thead>
                 <tbody data-mobile-list class="mobile-record-list">
                     @foreach ($users as $user)
-                        <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="user-{{ $user->id }}">
-                            <td class="py-3 pr-4" data-label="User">
+                        <tr class="mobile-record align-top text-[13px]" wire:key="user-{{ $user->id }}">
+                            <td data-label="User">
                                 <p class="text-[13px] font-medium text-text">{{ $user->name }}</p>
                                 <p class="mt-0.5 font-mono text-[12px] text-text-muted">{{ $user->email }}</p>
                             </td>
-                            <td class="py-3 pr-4 text-text-sub" data-label="Role">{{ ucfirst($user->role()->value) }}</td>
-                            <td class="py-3 pr-4" data-label="Status">
+                            <td class="text-text-sub" data-label="Role">{{ ucfirst($user->role()->value) }}</td>
+                            <td data-label="Status">
                                 <span @class([
                                     'inline-flex items-center gap-1.5',
                                     'text-text-sub' => $user->is_active,
@@ -102,10 +102,10 @@
                                     <p class="mt-1 text-[11px] text-text-muted">Password change required</p>
                                 @endif
                             </td>
-                            <td class="py-3 pr-4 font-mono text-[12px] text-text-muted" data-label="Last sign-in">
+                            <td class="font-mono text-[12px] text-text-muted" data-label="Last sign-in">
                                 {{ $user->last_login_at ? $user->last_login_at->timezone('Asia/Jakarta')->format('Y-m-d H:i').' WIB' : '—' }}
                             </td>
-                            <td class="py-3 text-right" data-label="Actions">
+                            <td class="text-right" data-label="Actions">
                                 <div class="flex flex-wrap justify-end gap-3 text-[12px]">
                                     <button type="button" wire:click="openEdit({{ $user->id }})" class="text-text-sub hover:text-text">Edit</button>
                                     <button type="button" wire:click="startReset({{ $user->id }})" class="text-text-sub hover:text-text">Reset password</button>

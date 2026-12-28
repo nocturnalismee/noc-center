@@ -30,25 +30,25 @@
         <table class="data-table table-responsive">
             <caption class="sr-only">Agent tokens</caption>
             <thead>
-                <tr class="border-y border-border table-heading">
-                    <th scope="col" class="py-2 pr-4 font-medium">Prefix</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">Status</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">Label</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">Created</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">Last used</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">Expires</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">Created by</th>
+                <tr class="table-heading">
+                    <th scope="col" class="w-[132px] font-medium">Prefix</th>
+                    <th scope="col" class="w-[104px] font-medium">Status</th>
+                    <th scope="col" class="font-medium">Label</th>
+                    <th scope="col" class="w-[168px] font-medium">Created</th>
+                    <th scope="col" class="w-[148px] font-medium">Last used</th>
+                    <th scope="col" class="w-[148px] font-medium">Expires</th>
+                    <th scope="col" class="w-[156px] font-medium">Created by</th>
                     @if ($canManage)
-                        <th scope="col" class="py-2 text-right font-medium">Actions</th>
+                        <th scope="col" class="w-[176px] text-right font-medium">Actions</th>
                     @endif
                 </tr>
             </thead>
             <tbody data-mobile-list class="mobile-record-list">
                 @forelse ($tokens as $token)
                     @php($status = $this->tokenStatus($token))
-                    <tr class="mobile-record border-b border-divider align-top text-[13px]" wire:key="token-{{ $token->id }}">
-                        <td class="py-3 pr-4 font-mono text-[13px] text-text" data-label="Prefix">{{ $token->token_prefix }}…</td>
-                        <td class="py-3 pr-4" data-label="Status">
+                    <tr class="mobile-record align-top text-[13px]" wire:key="token-{{ $token->id }}">
+                        <td class="font-mono text-[13px] text-text" data-label="Prefix">{{ $token->token_prefix }}…</td>
+                        <td data-label="Status">
                             <span @class([
                                 'font-medium',
                                 'text-ok' => $status === 'Active',
@@ -56,19 +56,19 @@
                                 'text-text-muted' => $status === 'Revoked',
                             ])>{{ $status }}</span>
                         </td>
-                        <td class="py-3 pr-4 text-text-sub" data-label="Label">{{ $token->label ?: '—' }}</td>
-                        <td class="py-3 pr-4 text-[12px] text-text-muted" data-label="Created">{{ $token->created_at ? $token->created_at->timezone('Asia/Jakarta')->format('d M Y · H:i').' WIB' : '—' }}</td>
-                        <td class="py-3 pr-4 text-[12px] text-text-muted" data-label="Last used">
+                        <td class="text-text-sub" data-label="Label">{{ $token->label ?: '—' }}</td>
+                        <td class="text-[12px] text-text-muted" data-label="Created">{{ $token->created_at ? $token->created_at->timezone('Asia/Jakarta')->format('d M Y · H:i').' WIB' : '—' }}</td>
+                        <td class="text-[12px] text-text-muted" data-label="Last used">
                             {{ $token->last_used_at ? $token->last_used_at->timezone('Asia/Jakarta')->format('d M Y · H:i').' WIB' : 'Never' }}
                         </td>
-                        <td class="py-3 pr-4 text-[12px] text-text-muted" data-label="Expires">
+                        <td class="text-[12px] text-text-muted" data-label="Expires">
                             {{ $this->tokenExpiry($token, isset($graceIds[$token->id])) }}
                         </td>
-                        <td class="py-3 pr-4 text-[12px] text-text-sub" data-label="Created by">
+                        <td class="text-[12px] text-text-sub" data-label="Created by">
                             {{ $token->created_by !== null ? ($creators[$token->created_by] ?? 'User #'.$token->created_by) : 'System' }}
                         </td>
                         @if ($canManage)
-                            <td class="py-3 text-right" data-label="Actions">
+                            <td class="text-right" data-label="Actions">
                                 @if ($status === 'Active' || $status === 'Expired')
                                     @if ($revokingTokenId === $token->id)
                                         <x-ui.notice
@@ -117,7 +117,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ $canManage ? 8 : 7 }}" class="border-b border-divider py-8 text-center text-[13px] text-text-muted">
+                        <td colspan="{{ $canManage ? 8 : 7 }}" class="py-8 text-center text-[13px] text-text-muted">
                             No tokens have been issued for this server.
                         </td>
                     </tr>
