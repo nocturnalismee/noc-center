@@ -1,0 +1,43 @@
+# Visual recalibration verification
+
+**Date:** 28 December 2026  
+**Scope:** NOC Visualizations recalibration — shared page grammar, tables, dashboard signal, chart alternatives, alert settings, forms, navigation overlays, and feedback motion.  
+**Environment:** Linux workspace with PHP, Composer, Node, and Vite available. No browser or visual testing harness was available, so browser/visual items below are recorded as `not run — needs browser`.
+
+## Automated suite
+
+| Command | Result | Evidence |
+| --- | --- | --- |
+| `./tools/test.sh` | Pass | Pint passed; PHPUnit passed 1,204 tests with 6,514 assertions in 43,139ms; exit 0. |
+| `npm run test:js` | Pass | Node test runner passed 21 tests, 0 failed; exit 0. |
+| `npm run build` | Pass | Vite production build completed in 315ms with no errors; exit 0. |
+
+The first full-suite run flagged one Pint `single_quote` issue in `tests/Feature/Ui/ResponsiveTablesTest.php`; it was fixed and the full suite was rerun successfully.
+
+## Structural and automated checks
+
+These checks are covered by the automated tests above:
+
+- [x] Fleet summary partitions healthy, warning, critical, and unknown counts; zero-server and empty-sample states render without `NaN` or zero-width composition segments.
+- [x] Dashboard shows freshness once and places Activity below the fleet grid/rail.
+- [x] Mobile record tables reuse the desktop table DOM for alerts, activity, users, tokens, deleted servers, servers, and server-detail tab tables; each table has a caption.
+- [x] Alert Settings groups rules in native `<details>` sections, keeps section anchors and a sticky unsaved bar, and marks the invalid group with `data-has-error` and a focus marker when validation fails.
+- [x] Charts expose configured CPU thresholds only when the CPU rule and server alerts are enabled, use saved overrides, omit thresholds on non-matching charts, and render legend/summary/data-table markup.
+- [x] Chart data helpers preserve gaps as `—`, keep short data intact, and downsample long series to 24 rows including first and last.
+- [x] Account menu and mobile drawer expose menu/dialog semantics, and focus helpers wrap focus in both directions.
+- [x] Waiting indicator renders only in the waiting branch; connected/timed-out branches do not render it.
+- [x] Forms, settings, snapshot, guide, and auth views use shared shells/sections and do not link to dead destinations or legacy auth styles.
+
+## Manual and visual checklist
+
+Every item below requires a real browser and is **not** claimed as passed by this record.
+
+| Check | Status | Notes |
+| --- | --- | --- |
+| Visual review at 1440, 1024, 768, and 390px in light and dark themes for every route in spec scope (`dashboard`, `servers.index`, `servers.show` tabs, `alerts.index`, `alerts.show`, `activity.index`, `servers.create`, `servers.edit`, `servers.tokens`, `servers.token-reveal`, `servers.waiting`, `settings.index`, `settings.profile`, `settings.security`, `settings.users`, `settings.alerts`, `settings.deleted-servers`, `agent.guide`, `servers.snapshot`, and auth pages) | not run — needs browser | Requires visual inspection at each breakpoint in both themes. |
+| Keyboard account menu: open, arrow-key navigation, Escape close, and focus return to trigger | not run — needs browser | Structural semantics and helper logic are covered by tests. |
+| Keyboard mobile drawer: open, Tab trap, Escape close, and focus return to opener | not run — needs browser | Dialog attributes and focus helper behavior are covered by tests. |
+| Charts at zero data, sparse/gapped data, 24+ points, and with thresholds disabled or overridden | not run — needs browser | Data transforms, threshold configuration, and markup are covered by automated tests; rendered canvas behavior needs browser inspection. |
+| Alert Settings invalid-group auto-open and focus on the invalid field | not run — needs browser | Server markup marks the invalid group and focus hook; browser focus behavior needs verification. |
+| Reduced-motion mode: transitions/animations off, instant tab scroll, static waiting dot, functional menus/drawer | not run — needs browser | Motion rules and classes are present; browser media emulation needs verification. |
+| No horizontal page overflow at 390px on long records, alert settings fields, and table/card pages | not run — needs browser | Responsive record markup and sticky actions are covered structurally; layout overflow needs visual measurement. |

@@ -171,11 +171,13 @@ Maximum four series. No dual axes. Units live in the tick labels and legend.
 
 - Breadcrumb: `Fleet / Servers / web-01`, separators in `divider`, current
   page in `text`.
-- Search: 212px control with magnifier and `⌘K` hint. Opens the command
-  palette; it is not a plain text input.
+- Fleet search: 212px control with magnifier and `Ctrl K` hint. It is a plain
+  text input labelled “Search servers” that submits to the fleet list query; the
+  command palette is deferred and search does not open one.
 - Theme toggle, notification bell with count badge, and account menu.
-- On mobile the breadcrumb collapses to the page title; search and theme move
-  into the overflow menu.
+- On mobile the breadcrumb collapses to the page title and fleet search hides;
+  the theme toggle, alert sound, notification bell, and account menu stay in
+  the top bar.
 
 ### 6.3 Page header
 
@@ -196,7 +198,14 @@ Maximum four series. No dual axes. Units live in the tick labels and legend.
 - Text tabs with a monospace count where relevant.
 - Active: `text` at 500 with a 2px underline in `accent` (or `text` on
   monochrome screens); inactive: `text-muted`.
-- Tabs scroll horizontally on mobile; the active tab is scrolled into view.
+- The active underline slides to the new tab position in 160ms; under reduced
+  motion it moves instantly.
+- Tabs are navigation only. Search, filter selects, status filters, and other
+  list controls live in a separate toolbar, never inside the tab strip.
+  Route-based range tabs use `aria-current="page"`; local filter buttons use
+  `aria-pressed`.
+- Tabs scroll horizontally on mobile; the active tab is scrolled into view,
+  instantly under reduced motion.
 
 ### 6.6 Tables
 
@@ -318,7 +327,13 @@ Maximum four series. No dual axes. Units live in the tick labels and legend.
 - Modals trap focus and restore it; menus support arrow keys.
 - Charts expose a text summary and a data table fallback.
 - Announce explicit refreshes via `aria-live="polite"`; do not announce polls.
-- Honour `prefers-reduced-motion`; no transition longer than 200ms.
+- Transitions stay at or below 200ms. The single exception is the 1.4s opacity
+  breath on the Waiting page's single status dot while no first sample exists;
+  it stops when data arrives or times out, when offscreen, and under reduced
+  motion.
+- Honour `prefers-reduced-motion`: transitions and animations are disabled,
+  Chart.js animation is false, tab scrolling is instant, and the waiting
+  indicator remains visible as a static dot with text.
 - Contrast: body text ≥ 7:1, metadata ≥ 4.5:1, status text ≥ 4.5:1 on its
   surface.
 
@@ -326,10 +341,35 @@ Maximum four series. No dual axes. Units live in the tick labels and legend.
 
 ## 9. Motion
 
-- 120–160ms `ease-out` for hover, focus, and menu open.
-- 180–200ms for drawer and modal.
-- No parallax, no ambient animation, no animated gradients.
-- Polling never animates layout; only the thin progress bar moves.
+Motion tokens: fast 120ms, medium 160ms, slow 200ms, all with an ease-out curve.
+Motion is limited to the following:
+
+| Event | Behaviour | Duration |
+| --- | --- | --- |
+| Hover, focus, pressed controls | colour/border/opacity | 120ms |
+| Tab underline | slide to new tab position | 160ms |
+| Account menu / popover | fade plus 4px rise/scale from 0.98 | 140ms |
+| Toast / copy confirmation | fade plus 4px rise, or label swap | 160ms |
+| Collapsible group | chevron rotation and content fade | 160ms |
+| Sidebar collapse | width change; labels fade slightly faster | 180ms |
+| Mobile drawer | slide plus backdrop fade | 200ms |
+| Chart first render / update | data draw / line transition | 200ms / 180ms |
+| Changed numeric value | one background wash | 160ms |
+| Fleet composition segment | width update | 180ms |
+| Waiting for first sample | slow opacity breath on the single status dot | 1.4s loop while waiting |
+
+The only motion above 200ms is the waiting breath, and it runs only on the
+Waiting page while no first sample exists. It stops when the server connects or
+times out, when the element is offscreen, and under reduced motion.
+
+No parallax, no animated gradients, no ambient loops, no list stagger, no digit
+count-up, no bounce. Polling never animates layout; only the thin progress bar
+moves. Ordinary full-page navigations have no entrance animation, and the app
+does not adopt `wire:navigate`.
+
+Under `prefers-reduced-motion: reduce`, transitions and animations are disabled,
+Chart.js animation is false, tab scrolling is instant, and the waiting indicator
+is a static dot with text.
 
 ---
 
