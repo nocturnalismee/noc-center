@@ -17,98 +17,230 @@
 
     @include('livewire.settings.nav')
 
+    @php
+        $ruleGroups = [
+            'availability' => [
+                'heading' => 'Availability',
+                'rules' => ['server_offline', 'server_stale'],
+            ],
+            'resource-pressure' => [
+                'heading' => 'Resource pressure',
+                'rules' => ['cpu_high', 'memory_high', 'disk_high', 'inode_high', 'load_high'],
+            ],
+            'hardware-and-services' => [
+                'heading' => 'Hardware and services',
+                'rules' => ['smart_failed', 'smart_warning', 'service_down', 'mysql_unreachable', 'quota_over'],
+            ],
+            'modules-and-security' => [
+                'heading' => 'Modules and security',
+                'rules' => ['module_cache_stale', 'security_disabled'],
+            ],
+        ];
+
+        $initialState = [
+            'rules' => $rules,
+            'reminderHours' => $reminderHours,
+            'emailEnabled' => $emailEnabled,
+            'telegramEnabled' => $telegramEnabled,
+            'chatId' => $chatId,
+            'messageThreadId' => $messageThreadId,
+            'botToken' => $botToken,
+        ];
+    @endphp
+
+    <x-ui.tabs label="Alert settings sections" class="mt-4">
+        <a href="#alert-rules" class="tab">Rules</a>
+        <a href="#alert-email" class="tab">Email</a>
+        <a href="#alert-telegram" class="tab">Telegram</a>
+    </x-ui.tabs>
+
     <x-status-toast :message="$statusMessage" />
 
     @error('channel')
         <p class="mt-4 border-y border-divider py-2.5 text-[13px] text-critical" role="alert">{{ $message }}</p>
     @enderror
 
-    <form wire:submit="save" class="mt-8 flex flex-col gap-10">
-        <section class="border-t border-border pt-5" aria-labelledby="thresholds-heading">
-            <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                <h2 id="thresholds-heading" class="text-[15px] font-semibold text-text">Rules and thresholds</h2>
+    <form
+        wire:submit="save"
+        data-alert-settings-form
+        class="mt-6 flex flex-col gap-8 pb-24 md:pb-4"
+        x-data="{ dirty: false, initial: @js($initialState) }"
+        x-init="
+            const readForm = () => JSON.stringify({
+                rules: $wire.rules,
+                reminderHours: $wire.reminderHours,
+                emailEnabled: $wire.emailEnabled,
+                telegramEnabled: $wire.telegramEnabled,
+                chatId: $wire.chatId,
+                messageThreadId: $wire.messageThreadId,
+                botToken: $wire.botToken,
+            });
+            $watch(() => readForm(), (value) => { $data.dirty = value !== JSON.stringify($data.initial); });
+            $watch(() => $wire.statusMessage, (value) => {
+                if (value === 'Alert settings saved.') {
+                    $data.initial = JSON.parse(readForm());
+                    $data.dirty = false;
+                }
+            });
+        "
+    >
+        <x-ui.form-section
+            id="alert-rules"
+            title="Rules and thresholds"
+            description="Thresholds, reminders, and evaluation windows. Changes apply at the next evaluation."
+            class="scroll-mt-6"
+        >
+            <div class="flex items-center justify-end">
                 <p class="text-[11px] uppercase tracking-[0.08em] text-text-muted">System defaults</p>
             </div>
 
-            <div class="mt-4 border-t border-divider">
-                @foreach ($ruleConfig as $rule => $keys)
-                    <div class="border-b border-divider py-4" wire:key="rule-{{ $rule }}">
-                        <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <p class="text-[13px] font-medium text-text">{{ $this->ruleLabel($rule) }}</p>
-                                <p class="mt-0.5 text-[12px] text-text-muted">
-                                    @switch($rule)
-                                        @case('server_offline') Critical when the server passes its offline deadline. @break
-                                        @case('server_stale') Warning when no sample arrives before the stale deadline. @break
-                                        @case('cpu_high') CPU percentage across consecutive samples. @break
-                                        @case('memory_high') Memory percentage. @break
-                                        @case('disk_high') Root disk percentage. @break
-                                        @case('inode_high') Root inode percentage. @break
-                                        @case('load_high') Load average relative to CPU cores. @break
-                                        @case('smart_failed') SMART reports a failed device. @break
-                                        @case('smart_warning') SMART warning or a pending/reallocated sector. @break
-                                        @case('service_down') Installed and enabled service is not running. @break
-                                        @case('mysql_unreachable') MySQL is reported unavailable. @break
-                                        @case('quota_over') Panel disk quota is exceeded. @break
-                                        @case('module_cache_stale') Collector module data is older than the configured window. @break
-                                        @case('security_disabled') CSF or ModSecurity is explicitly disabled (opt-in). @break
-                                        @default Rule from the alert engine.
-                                    @endswitch
-                                </p>
-                            </div>
+            <div class="mt-3 border-t border-divider">
+                @foreach ($ruleGroups as $groupKey => $group)
+                    @php
+                        $groupRules = [];
 
-                            <label for="rule-enabled-{{ $rule }}" class="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-text-sub">
-                                <input
-                                    id="rule-enabled-{{ $rule }}"
-                                    type="checkbox"
-                                    wire:model="rules.{{ $rule }}.enabled"
-                                    class="h-4 w-4 rounded border-border bg-surface-2"
-                                >
-                                Enabled
-                            </label>
-                        </div>
+                        foreach ($group['rules'] as $rule) {
+                            if (isset($ruleConfig[$rule])) {
+                                $groupRules[$rule] = $ruleConfig[$rule];
+                            }
+                        }
 
-                        @php
-                            $inputs = collect($keys)->except('enabled');
-                        @endphp
+                        $enabledCount = collect($groupRules)
+                            ->keys()
+                            ->filter(fn ($rule) => (bool) ($rules[$rule]['enabled'] ?? false))
+                            ->count();
 
-                        @if ($inputs->isNotEmpty())
-                            <div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                @foreach ($inputs as $key => $default)
-                                    @php
-                                        $step = str_contains($key, 'multiplier') ? '0.1' : '1';
-                                        $label = match ($key) {
-                                            'warning' => 'Warning',
-                                            'critical' => 'Critical',
-                                            'warning_multiplier' => 'Warning × cores',
-                                            'critical_multiplier' => 'Critical × cores',
-                                            'consecutive_samples' => 'Consecutive samples',
-                                            'smart_days' => 'SMART cache (days)',
-                                            'diskquota_hours' => 'Quota cache (hours)',
-                                            'imunify_minutes' => 'Imunify cache (minutes)',
-                                            'mysql_minutes' => 'MySQL cache (minutes)',
-                                            default => Str::headline($key),
-                                        };
-                                    @endphp
+                        $groupHasError = collect($errors->keys())->contains(
+                            fn ($key) => collect($groupRules)
+                                ->keys()
+                                ->contains(fn ($rule) => Str::startsWith($key, 'rules.'.$rule.'.'))
+                        );
+                    @endphp
 
-                                    <div>
-                                        <label for="rule-{{ $rule }}-{{ $key }}" class="field-label">{{ $label }}</label>
-                                        <input
-                                            id="rule-{{ $rule }}-{{ $key }}"
-                                            type="number"
-                                            step="{{ $step }}"
-                                            wire:model="rules.{{ $rule }}.{{ $key }}"
-                                            class="field max-w-[180px] font-mono"
-                                            @error('rules.'.$rule.'.'.$key) aria-invalid="true" @enderror
-                                        >
-                                        @error('rules.'.$rule.'.'.$key)
-                                            <p class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
-                                        @enderror
-                                    </div>
-                                @endforeach
-                            </div>
+                    <details
+                        wire:key="rule-group-{{ $groupKey }}"
+                        data-rule-group="{{ $groupKey }}"
+                        class="group border-b border-divider py-3"
+                        @if ($groupHasError) open data-has-error="true" @endif
+                    >
+                        <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                            <span class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                                <span class="text-[13px] font-semibold text-text">{{ $group['heading'] }}</span>
+                                <span class="text-[12px] text-text-muted" data-rule-group-count>
+                                    {{ $enabledCount }} of {{ count($groupRules) }} rules enabled
+                                </span>
+                            </span>
+                            <svg
+                                class="h-4 w-4 shrink-0 text-text-muted transition-transform duration-[var(--motion-medium)] ease-[var(--ease-out)] group-open:rotate-90"
+                                viewBox="0 0 20 20"
+                                fill="currentColor"
+                                aria-hidden="true"
+                            >
+                                <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd" />
+                            </svg>
+                        </summary>
+
+                        @if ($groupHasError)
+                            <span
+                                data-error-focus
+                                hidden
+                                x-init="$nextTick(() => { const field = $el.closest('details')?.querySelector('[aria-invalid=true]'); field?.focus(); })"
+                            ></span>
                         @endif
-                    </div>
+
+                        <div class="mt-2 space-y-2">
+                            @foreach ($groupRules as $rule => $keys)
+                                @php
+                                    $ruleState = $rules[$rule] ?? [];
+                                    $isEnabled = (bool) ($ruleState['enabled'] ?? false);
+                                    $inputs = collect($keys)->except('enabled');
+                                @endphp
+
+                                <div
+                                    wire:key="rule-{{ $rule }}"
+                                    class="rounded-control border border-divider p-3"
+                                    x-data="{ enabled: @js($isEnabled) }"
+                                >
+                                    <div class="flex flex-wrap items-center justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <p class="text-[13px] font-medium text-text">{{ $this->ruleLabel($rule) }}</p>
+                                            <p class="mt-0.5 text-[12px] text-text-muted">
+                                                @switch($rule)
+                                                    @case('server_offline') Critical when the server passes its offline deadline. @break
+                                                    @case('server_stale') Warning when no sample arrives before the stale deadline. @break
+                                                    @case('cpu_high') CPU percentage across consecutive samples. @break
+                                                    @case('memory_high') Memory percentage. @break
+                                                    @case('disk_high') Root disk percentage. @break
+                                                    @case('inode_high') Root inode percentage. @break
+                                                    @case('load_high') Load average relative to CPU cores. @break
+                                                    @case('smart_failed') SMART reports a failed device. @break
+                                                    @case('smart_warning') SMART warning or a pending/reallocated sector. @break
+                                                    @case('service_down') Installed and enabled service is not running. @break
+                                                    @case('mysql_unreachable') MySQL is reported unavailable. @break
+                                                    @case('quota_over') Panel disk quota is exceeded. @break
+                                                    @case('module_cache_stale') Collector module data is older than the configured window. @break
+                                                    @case('security_disabled') CSF or ModSecurity is explicitly disabled (opt-in). @break
+                                                    @default Rule from the alert engine.
+                                                @endswitch
+                                            </p>
+                                        </div>
+
+                                        <label for="rule-enabled-{{ $rule }}" class="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-text-sub">
+                                            <input
+                                                id="rule-enabled-{{ $rule }}"
+                                                type="checkbox"
+                                                wire:model="rules.{{ $rule }}.enabled"
+                                                x-on:change="enabled = $event.target.checked"
+                                                class="h-4 w-4 rounded border-border bg-surface-2"
+                                            >
+                                            Enabled
+                                        </label>
+                                    </div>
+
+                                    @if ($inputs->isNotEmpty())
+                                        <div
+                                            class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                                            x-show="enabled"
+                                            @if (! $isEnabled) style="display: none" @endif
+                                        >
+                                            @foreach ($inputs as $key => $default)
+                                                @php
+                                                    $step = str_contains($key, 'multiplier') ? '0.1' : '1';
+                                                    $label = match ($key) {
+                                                        'warning' => 'Warning',
+                                                        'critical' => 'Critical',
+                                                        'warning_multiplier' => 'Warning × cores',
+                                                        'critical_multiplier' => 'Critical × cores',
+                                                        'consecutive_samples' => 'Consecutive samples',
+                                                        'smart_days' => 'SMART cache (days)',
+                                                        'diskquota_hours' => 'Quota cache (hours)',
+                                                        'imunify_minutes' => 'Imunify cache (minutes)',
+                                                        'mysql_minutes' => 'MySQL cache (minutes)',
+                                                        default => Str::headline($key),
+                                                    };
+                                                @endphp
+
+                                                <div>
+                                                    <label for="rule-{{ $rule }}-{{ $key }}" class="field-label">{{ $label }}</label>
+                                                    <input
+                                                        id="rule-{{ $rule }}-{{ $key }}"
+                                                        type="number"
+                                                        step="{{ $step }}"
+                                                        wire:model="rules.{{ $rule }}.{{ $key }}"
+                                                        class="field max-w-[180px] font-mono"
+                                                        @error('rules.'.$rule.'.'.$key) aria-invalid="true" @enderror
+                                                    >
+                                                    @error('rules.'.$rule.'.'.$key)
+                                                        <p class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
+                                                    @enderror
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </details>
                 @endforeach
             </div>
 
@@ -128,20 +260,18 @@
                     <p class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
                 @enderror
             </div>
-        </section>
+        </x-ui.form-section>
 
-        <section class="border-t border-border pt-5" aria-labelledby="email-heading">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <h2 id="email-heading" class="text-[15px] font-semibold text-text">Email via SMTP</h2>
-                    <p class="mt-1 text-[12px] text-text-sub">Configured through MAIL_* environment variables. The password is never shown.</p>
-                </div>
-
-                <label for="email-enabled" class="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-text-sub">
-                    <input id="email-enabled" type="checkbox" wire:model="emailEnabled" class="h-4 w-4 rounded border-border bg-surface-2">
-                    Send email alerts
-                </label>
-            </div>
+        <x-ui.form-section
+            id="alert-email"
+            title="Email via SMTP"
+            description="Configured through MAIL_* environment variables. The password is never shown."
+            class="scroll-mt-6"
+        >
+            <label for="email-enabled" class="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-text-sub">
+                <input id="email-enabled" type="checkbox" wire:model="emailEnabled" class="h-4 w-4 rounded border-border bg-surface-2">
+                Send email alerts
+            </label>
 
             <dl class="mt-4 grid gap-x-8 gap-y-3 border-t border-divider pt-4 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
                 <div>
@@ -172,22 +302,18 @@
 
                 <button type="button" wire:click="sendTest('email')" class="secondary-button h-9">Send test email</button>
             </div>
-        </section>
+        </x-ui.form-section>
 
-        <section class="border-t border-border pt-5" aria-labelledby="telegram-heading">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <h2 id="telegram-heading" class="text-[15px] font-semibold text-text">Telegram</h2>
-                    <p class="mt-1 max-w-[70ch] text-[12px] text-text-sub">
-                        One global target: a group/channel ID such as -100… or @channelname, plus an optional forum topic ID.
-                    </p>
-                </div>
-
-                <label for="telegram-enabled" class="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-text-sub">
-                    <input id="telegram-enabled" type="checkbox" wire:model="telegramEnabled" class="h-4 w-4 rounded border-border bg-surface-2">
-                    Send Telegram alerts
-                </label>
-            </div>
+        <x-ui.form-section
+            id="alert-telegram"
+            title="Telegram"
+            description="One global target: a group/channel ID such as -100… or @channelname, plus an optional forum topic ID."
+            class="scroll-mt-6"
+        >
+            <label for="telegram-enabled" class="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-text-sub">
+                <input id="telegram-enabled" type="checkbox" wire:model="telegramEnabled" class="h-4 w-4 rounded border-border bg-surface-2">
+                Send Telegram alerts
+            </label>
 
             <div class="mt-4 grid gap-5 border-t border-divider pt-4 sm:grid-cols-2">
                 <div>
@@ -270,10 +396,26 @@
             <div class="mt-4">
                 <button type="button" wire:click="sendTest('telegram')" class="secondary-button h-9">Send test message</button>
             </div>
-        </section>
+        </x-ui.form-section>
 
-        <div class="border-t border-border pt-5">
-            <button type="submit" class="primary-button">Save alert settings</button>
-        </div>
+        <x-ui.sticky-actions class="mt-8">
+            <p
+                data-unsaved-bar
+                role="status"
+                aria-live="polite"
+                class="mr-auto text-[12px] text-text-muted"
+                x-text="dirty ? 'Unsaved changes' : 'No unsaved changes'"
+            >No unsaved changes</p>
+
+            <button
+                type="submit"
+                class="primary-button"
+                wire:loading.attr="disabled"
+                wire:target="save"
+            >
+                <span wire:loading.remove wire:target="save">Save alert settings</span>
+                <span wire:loading wire:target="save">Saving…</span>
+            </button>
+        </x-ui.sticky-actions>
     </form>
 </div>

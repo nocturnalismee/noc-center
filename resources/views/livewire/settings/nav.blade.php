@@ -1,22 +1,22 @@
 @php
     $settingsUser = auth()->user();
     $sections = [
-        ['label' => 'Profile', 'href' => route('settings.profile'), 'active' => request()->is('settings/profile')],
-        ['label' => 'Security', 'href' => route('settings.security'), 'active' => request()->is('settings/security')],
+        ['label' => 'Profile', 'href' => route('settings.profile'), 'active' => request()->routeIs('settings.profile')],
+        ['label' => 'Security', 'href' => route('settings.security'), 'active' => request()->routeIs('settings.security')],
     ];
 
     if ($settingsUser?->isAdmin()) {
-        $sections[] = ['label' => 'Users', 'href' => route('settings.users'), 'active' => request()->is('settings/users')];
-        $sections[] = ['label' => 'Alerts', 'href' => route('settings.alerts'), 'active' => request()->is('settings/alerts')];
+        $sections[] = ['label' => 'Users', 'href' => route('settings.users'), 'active' => request()->routeIs('settings.users')];
+        $sections[] = ['label' => 'Alerts', 'href' => route('settings.alerts'), 'active' => request()->routeIs('settings.alerts')];
         $sections[] = [
             'label' => 'Deleted servers',
             'href' => route('settings.deleted-servers'),
-            'active' => request()->is('settings/deleted-servers'),
+            'active' => request()->routeIs('settings.deleted-servers'),
         ];
     }
 
     if ($settingsUser?->canOperate()) {
-        $sections[] = ['label' => 'Activity', 'href' => route('activity.index'), 'active' => request()->is('activity')];
+        $sections[] = ['label' => 'Activity', 'href' => route('activity.index'), 'active' => request()->routeIs('activity.index')];
     }
 @endphp
 
