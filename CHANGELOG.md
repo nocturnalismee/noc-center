@@ -7,17 +7,35 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-28
+
 ### Added
 
-- Per-server expected stopped services, so an installed but intentionally stopped service such as cPanel Mailman no longer opens a Critical service down issue.
+- Deleted-server retention with a configurable grace period, automatic daily purge, and a Settings **Deleted servers** tab for listing and manually purging retained servers.
+- `noc:purge-server` for a manual hard purge with dry-run, force, and optional VACUUM.
+- Per-server expected stopped services, so an installed but intentionally stopped service such as cPanel Mailman no longer opens a Critical service down issue. The Services tab marks it `Stopped (ignored)`.
 - The fleet server table shows the cPanel mail queue after Load.
+- Responsive record layouts for data tables on mobile, a fleet status composition bar, chart legends with latest values, CPU threshold lines, accessible chart data summaries and tables, grouped Alert Settings, accessible navigation overlays, and reduced-motion-aware feedback motion.
 
 ### Changed
 
-- Server detail now shows compact storage units, SMART power-on time in hours under a day and whole days after, one sample timestamp per tab, and less repeated interval and timezone copy.
-- Panel and modules tables use aligned numeric columns, visible overflow, and compact unit-aware values.
+- Server detail shows compact decimal storage units for disk, SMART, and quota, SMART power-on time in hours under a day and whole days after, one sample timestamp per tab, and less repeated interval and timezone copy.
+- Panel and Modules tables use aligned numeric columns, visible overflow, and compact unit-aware values.
 - Disk quota usage is converted from the agent's GiB values to decimal GB so it matches the disk totals.
 - The Panel tab's Services table drops the redundant Running column, shows one semantic state per service, and fills the panel width without stretching the flag columns.
+- Table headers share one sentence-case typography scale, and typed-name confirmation labels use sentence case.
+- Authenticated pages use shared page shells, headers, tabs, table surfaces, form sections, and action bars; Alert Settings rules are grouped into collapsible sections with a sticky save bar.
+
+### Fixed
+
+- Chart axes and series refresh their colours immediately when the theme switches.
+- Purging a retained server from Settings now targets the correct server record, and a zero-day grace period shows the correct disabled state.
+- Retention policy changes record the previous and new values in the audit log.
+
+### Documentation
+
+- Added the visual recalibration design, implementation plan, and verification record.
+- Documented deleted-server retention and the scheduled cleanup commands.
 
 ## [1.2.1] - 2026-11-27
 
@@ -147,7 +165,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Fleet overview, server detail and history, alert center, token management, settings, users, and append-only audit log.
 - Deployment and recovery runbooks, backup/restore scripts, health checks, and acceptance tests.
 
-[Unreleased]: https://github.com/nocturnalismee/noc-center/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/nocturnalismee/noc-center/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/nocturnalismee/noc-center/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/nocturnalismee/noc-center/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/nocturnalismee/noc-center/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/nocturnalismee/noc-center/compare/v1.0.5...v1.1.0
