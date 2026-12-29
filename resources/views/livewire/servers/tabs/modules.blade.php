@@ -44,7 +44,7 @@
                 @if (($smart['disks'] ?? []) === [])
                     <p class="mt-3 border-y border-divider py-4 text-[12px] text-text-muted">No disk health data reported.</p>
                 @else
-                    <x-ui.table-surface class="mt-2 max-w-[900px]">
+                    <x-ui.table-surface class="mt-2">
                     <div class="overflow-x-auto">
                         <table class="data-table table-responsive w-full min-w-[720px] table-fixed border-collapse text-left">
                             <caption class="sr-only">SMART health, lifetime hours, and bytes written per disk</caption>
@@ -84,75 +84,77 @@
                 @endif
             </section>
 
-            <section aria-labelledby="modules-quota">
-                <h3 id="modules-quota" class="text-[13px] font-semibold text-text">Disk quota</h3>
-                <dl class="mt-2 grid grid-cols-1 border-t border-divider sm:grid-cols-3">
-                    <div class="flex items-baseline justify-between gap-4 border-b border-divider py-2 sm:block sm:pr-4">
-                        <dt class="text-[12px] font-medium text-text-muted">Accounts</dt>
-                        <dd class="text-[13px] tabular-nums text-text">{{ $quota['accounts'] ?? 'Not reported' }}</dd>
-                    </div>
-                    <div class="flex items-baseline justify-between gap-4 border-b border-divider py-2 sm:block sm:px-4">
-                        <dt class="text-[12px] font-medium text-text-muted">Over quota</dt>
-                        <dd class="text-[13px] tabular-nums {{ $quotaOverWarning ? 'text-warning' : 'text-text' }}">{{ $quotaOver }}</dd>
-                    </div>
-                    <div class="flex items-baseline justify-between gap-4 border-b border-divider py-2 sm:block sm:pl-4">
-                        <dt class="text-[12px] font-medium text-text-muted">Cache age</dt>
-                        <dd class="text-[13px] tabular-nums text-text">{{ $quota['cache_age'] ?? 'Not reported' }}</dd>
-                    </div>
-                </dl>
+            <div class="grid gap-8 md:grid-cols-2">
+                <section aria-labelledby="modules-quota">
+                    <h3 id="modules-quota" class="text-[13px] font-semibold text-text">Disk quota</h3>
+                    <dl class="mt-2 grid grid-cols-1 border-t border-divider sm:grid-cols-3">
+                        <div class="flex items-baseline justify-between gap-4 border-b border-divider py-2 sm:block sm:pr-4">
+                            <dt class="text-[12px] font-medium text-text-muted">Accounts</dt>
+                            <dd class="text-[13px] tabular-nums text-text">{{ $quota['accounts'] ?? 'Not reported' }}</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-4 border-b border-divider py-2 sm:block sm:px-4">
+                            <dt class="text-[12px] font-medium text-text-muted">Over quota</dt>
+                            <dd class="text-[13px] tabular-nums {{ $quotaOverWarning ? 'text-warning' : 'text-text' }}">{{ $quotaOver }}</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-4 border-b border-divider py-2 sm:block sm:pl-4">
+                            <dt class="text-[12px] font-medium text-text-muted">Cache age</dt>
+                            <dd class="text-[13px] tabular-nums text-text">{{ $quota['cache_age'] ?? 'Not reported' }}</dd>
+                        </div>
+                    </dl>
 
-                @if (($quota['top'] ?? []) === [])
-                    <p class="mt-3 border-b border-divider pb-3 text-[12px] text-text-muted">No quota usage reported.</p>
-                @else
-                    <x-ui.table-surface class="mt-2 max-w-[520px]">
-                    <div class="overflow-x-auto">
-                        <table class="data-table table-responsive w-full min-w-[280px] border-collapse text-left">
-                            <caption class="sr-only">Largest disk quota usage by account</caption>
-                            <thead>
-                                <tr class="table-heading">
-                                    <th scope="col" class="font-medium">Account</th>
-                                    <th scope="col" class="w-[160px] text-right font-medium">Used</th>
-                                </tr>
-                            </thead>
-                            <tbody data-mobile-list class="mobile-record-list">
-                                @foreach ($quota['top'] as $entry)
-                                    <tr class="mobile-record">
-                                        <td class="font-mono text-[13px] text-text" data-label="Account">{{ $entry['user'] }}</td>
-                                        <td class="text-right text-[13px] tabular-nums text-text-sub" data-label="Used">{{ $entry['used_gb'] }}</td>
+                    @if (($quota['top'] ?? []) === [])
+                        <p class="mt-3 border-b border-divider pb-3 text-[12px] text-text-muted">No quota usage reported.</p>
+                    @else
+                        <x-ui.table-surface class="mt-2">
+                        <div class="overflow-x-auto">
+                            <table class="data-table table-responsive w-full min-w-[280px] border-collapse text-left">
+                                <caption class="sr-only">Largest disk quota usage by account</caption>
+                                <thead>
+                                    <tr class="table-heading">
+                                        <th scope="col" class="font-medium">Account</th>
+                                        <th scope="col" class="w-[160px] text-right font-medium">Used</th>
                                     </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    </x-ui.table-surface>
-                @endif
-            </section>
+                                </thead>
+                                <tbody data-mobile-list class="mobile-record-list">
+                                    @foreach ($quota['top'] as $entry)
+                                        <tr class="mobile-record">
+                                            <td class="font-mono text-[13px] text-text" data-label="Account">{{ $entry['user'] }}</td>
+                                            <td class="text-right text-[13px] tabular-nums text-text-sub" data-label="Used">{{ $entry['used_gb'] }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        </x-ui.table-surface>
+                    @endif
+                </section>
 
-            <section aria-labelledby="modules-imunify">
-                <h3 id="modules-imunify" class="text-[13px] font-semibold text-text">Imunify</h3>
-                <dl class="mt-2 border-t border-divider">
-                    <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
-                        <dt class="text-[13px] text-text-sub">Scanning</dt>
-                        <dd class="text-[13px] text-text">{{ $imunify['scanning'] ?? 'Not reported' }}</dd>
-                    </div>
-                    <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
-                        <dt class="text-[13px] text-text-sub">Scan age</dt>
-                        <dd class="text-[13px] tabular-nums text-text">{{ $imunify['age'] ?? 'Not reported' }}</dd>
-                    </div>
-                    <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
-                        <dt class="text-[13px] text-text-sub">Files scanned</dt>
-                        <dd class="text-[13px] tabular-nums text-text">{{ $imunify['files'] ?? 'Not reported' }}</dd>
-                    </div>
-                    <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
-                        <dt class="text-[13px] text-text-sub">Target</dt>
-                        <dd class="max-w-[60%] truncate text-right font-mono text-[13px] text-text" title="{{ $imunify['target'] ?? '' }}">{{ $imunify['target'] ?? 'Not reported' }}</dd>
-                    </div>
-                    <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
-                        <dt class="text-[13px] text-text-sub">Cache age</dt>
-                        <dd class="text-[13px] tabular-nums text-text">{{ $imunify['cache_age'] ?? 'Not reported' }}</dd>
-                    </div>
-                </dl>
-            </section>
+                <section aria-labelledby="modules-imunify">
+                    <h3 id="modules-imunify" class="text-[13px] font-semibold text-text">Imunify</h3>
+                    <dl class="mt-2 border-t border-divider">
+                        <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
+                            <dt class="text-[13px] text-text-sub">Scanning</dt>
+                            <dd class="text-[13px] text-text">{{ $imunify['scanning'] ?? 'Not reported' }}</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
+                            <dt class="text-[13px] text-text-sub">Scan age</dt>
+                            <dd class="text-[13px] tabular-nums text-text">{{ $imunify['age'] ?? 'Not reported' }}</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
+                            <dt class="text-[13px] text-text-sub">Files scanned</dt>
+                            <dd class="text-[13px] tabular-nums text-text">{{ $imunify['files'] ?? 'Not reported' }}</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
+                            <dt class="text-[13px] text-text-sub">Target</dt>
+                            <dd class="max-w-[60%] truncate text-right font-mono text-[13px] text-text" title="{{ $imunify['target'] ?? '' }}">{{ $imunify['target'] ?? 'Not reported' }}</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-6 border-b border-divider py-2">
+                            <dt class="text-[13px] text-text-sub">Cache age</dt>
+                            <dd class="text-[13px] tabular-nums text-text">{{ $imunify['cache_age'] ?? 'Not reported' }}</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
 
             @if ($modules['module_truncated'] ?? false)
                 <p class="text-[11px] text-text-muted">Some reported module rows are not shown because the list was truncated.</p>

@@ -42,7 +42,7 @@
             @if ($services !== [])
                 <section aria-labelledby="panel-services">
                     <h3 id="panel-services" class="text-[13px] font-semibold text-text">Services</h3>
-                    <x-ui.table-surface class="mt-2 max-w-[880px]">
+                    <x-ui.table-surface class="mt-2">
                     <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="panel-services">
                         <table class="data-table table-responsive w-full min-w-[560px] table-fixed border-collapse text-left">
                             <caption class="sr-only">Reported services, their configuration, and running state</caption>
@@ -98,7 +98,7 @@
                         <h3 id="panel-queries" class="text-[13px] font-semibold text-text">MySQL queries</h3>
                         <p class="text-[11px] text-text-muted">Query values are masked.</p>
                     </div>
-                    <x-ui.table-surface class="mt-2 max-w-[880px]">
+                    <x-ui.table-surface class="mt-2">
                     <div class="overflow-x-auto">
                         <table class="data-table table-responsive w-full min-w-[720px] border-collapse text-left">
                             <caption class="sr-only">Long-running MySQL queries, masked</caption>
@@ -118,7 +118,7 @@
                                         <td class="font-mono text-[12px] text-text-sub" data-label="User">{{ $query['user'] }}</td>
                                         <td class="font-mono text-[12px] text-text-sub" data-label="Database">{{ $query['db'] }}</td>
                                         <td class="text-[12px] text-text-sub" data-label="State">{{ $query['state'] }}</td>
-                                        <td class="max-w-[420px] break-all font-mono text-[12px] text-text" data-label="Statement">{{ $query['info'] }}</td>
+                                        <td class="break-all font-mono text-[12px] text-text" data-label="Statement">{{ $query['info'] }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
