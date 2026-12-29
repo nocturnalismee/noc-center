@@ -33,13 +33,11 @@ class Dashboard extends Component
     public function render(): View
     {
         $metrics = app(FleetSummary::class)->summary();
-        $latestSample = Server::query()->max('last_sample_at');
         $canViewActivity = (bool) auth()->user()?->canOperate();
         $activityEvents = $canViewActivity ? $this->activityEvents() : collect();
 
         return view('livewire.dashboard', [
             'summary' => $metrics,
-            'latestSample' => $latestSample,
             'openAlerts' => $this->openAlerts(),
             'collection' => $this->collection($metrics),
             'canViewActivity' => $canViewActivity,

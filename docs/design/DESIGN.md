@@ -355,7 +355,6 @@ Motion is limited to the following:
 | Mobile drawer | slide plus backdrop fade | 200ms |
 | Chart first render / update | data draw / line transition | 200ms / 180ms |
 | Changed numeric value | one background wash | 160ms |
-| Fleet composition segment | width update | 180ms |
 | Waiting for first sample | slow opacity breath on the single status dot | 1.4s loop while waiting |
 
 The only motion above 200ms is the waiting breath, and it runs only on the

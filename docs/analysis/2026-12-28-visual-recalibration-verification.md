@@ -8,9 +8,9 @@
 
 | Command | Result | Evidence |
 | --- | --- | --- |
-| `./tools/test.sh` | Pass | Pint passed; PHPUnit passed 1,212 tests with 6,608 assertions in 44,145ms; exit 0. |
+| `./tools/test.sh` | Pass | Pint passed; PHPUnit passed 1,210 tests with 6,595 assertions in 41,913ms; exit 0. |
 | `npm run test:js` | Pass | Node test runner passed 31 tests, 0 failed; exit 0. |
-| `npm run build` | Pass | Vite production build completed in 452ms with no errors; exit 0. |
+| `npm run build` | Pass | Vite production build completed in 398ms with no errors; exit 0. |
 
 The earlier full-suite run flagged one Pint `single_quote` issue in `tests/Feature/Ui/ResponsiveTablesTest.php`; it was fixed and the full suite was rerun successfully. Final review fixes were then covered by new JS and PHP tests and the complete suite was rerun successfully.
 
@@ -18,8 +18,8 @@ The earlier full-suite run flagged one Pint `single_quote` issue in `tests/Featu
 
 These checks are covered by the automated tests above:
 
-- [x] Fleet summary partitions healthy, warning, critical, and unknown counts; zero-server and empty-sample states render without `NaN` or zero-width composition segments.
-- [x] Dashboard shows freshness once and places Activity below the fleet grid/rail.
+- [x] Fleet summary partitions healthy, warning, critical, and unknown counts; zero-server and empty-sample states render consistently.
+- [x] Dashboard keeps live summary values without the Fleet composition block or header freshness/Add server actions, and places Activity below the fleet grid/rail.
 - [x] Mobile record tables reuse the desktop table DOM for alerts, activity, users, tokens, deleted servers, servers, and server-detail tab tables; each table has a caption.
 - [x] Alert Settings groups rules in native `<details>` sections, keeps section anchors and a sticky unsaved bar, and marks the invalid group with `data-has-error` and a focus marker when validation fails.
 - [x] Charts expose configured CPU thresholds only when the CPU rule and server alerts are enabled, use saved overrides, omit thresholds on non-matching charts, and render legend/summary/data-table markup.
