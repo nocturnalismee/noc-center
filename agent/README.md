@@ -415,8 +415,8 @@ POST {API_URL}                                  (default /api/v1/ingest)
 Authorization: Bearer <server-token>
 Content-Type: application/json
 Accept: application/json
-User-Agent: noc-agent/0.1.0
-X-Noc-Agent-Version: 0.1.0
+User-Agent: noc-agent/0.1.1
+X-Noc-Agent-Version: 0.1.1
 
 <body: schema-v1 JSON, at most 64 KiB>
 ```
@@ -440,7 +440,7 @@ Payload (schema v1), abridged:
 {
   "schema_version": 1,
   "agent": {
-    "version": "0.1.0", "id": "<uuid>", "hostname": "web01",
+    "version": "0.1.1", "id": "<uuid>", "hostname": "web01",
     "panel": "cpanel", "collected_at": "2026-11-22T12:00:00Z",
     "interval_seconds": 60
   },

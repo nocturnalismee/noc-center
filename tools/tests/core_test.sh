@@ -24,7 +24,7 @@ import json, sys
 d = json.loads(sys.argv[1])
 assert d["schema_version"] == 1
 assert d["agent"]["panel"] == "none"
-assert d["agent"]["version"] == "0.1.0"
+assert d["agent"]["version"] == "0.1.1"
 assert d["agent"]["interval_seconds"] == 60
 assert d["panel_metrics"] == {}
 assert d["extensions"] == {}

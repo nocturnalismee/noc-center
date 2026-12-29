@@ -198,7 +198,7 @@ for ((i = 0; i < 400; i++)); do
     # only a complete file is checked.
     if grep -q '^write-out = ' "$f" 2>/dev/null; then
       grep -q '^header = "Authorization: Bearer ' "$f" 2>/dev/null || fail "curl config lacks the Authorization header"
-      grep -q '^header = "X-Noc-Agent-Version: 0.1.0"' "$f" 2>/dev/null || fail "curl config lacks the version header"
+      grep -q '^header = "X-Noc-Agent-Version: 0.1.1"' "$f" 2>/dev/null || fail "curl config lacks the version header"
     fi
   fi
   kill -0 "$collector_pid" 2>/dev/null || break
