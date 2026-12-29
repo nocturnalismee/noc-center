@@ -621,34 +621,6 @@
         display: table-row-group;
     }
 
-    .fleet-composition__bar {
-        display: flex;
-        height: 6px;
-        overflow: hidden;
-        background: var(--surface-2);
-    }
-
-    .fleet-composition__segment {
-        min-width: 0;
-        transition: width calc((var(--motion-medium) + var(--motion-slow)) / 2) var(--ease-out);
-    }
-
-    .fleet-composition__segment--healthy {
-        background: var(--ok);
-    }
-
-    .fleet-composition__segment--warning {
-        background: var(--warning);
-    }
-
-    .fleet-composition__segment--critical {
-        background: var(--critical);
-    }
-
-    .fleet-composition__segment--unknown {
-        background: var(--unknown);
-    }
-
     .summary-strip {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));

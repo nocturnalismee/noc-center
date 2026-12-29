@@ -1,12 +1,4 @@
 @php
-    $latestSampleAt = $latestSample
-        ? \Illuminate\Support\Carbon::parse($latestSample)->timezone('Asia/Jakarta')
-        : null;
-    $freshness = $latestSampleAt
-        ? 'Last sample '.($latestSampleAt->isSameDay(now('Asia/Jakarta'))
-            ? $latestSampleAt->format('H:i:s')
-            : $latestSampleAt->format('d M Y · H:i:s')).' WIB'
-        : 'No samples yet';
     $metrics = [
         ['label' => 'Online', 'value' => $summary['online'].'/'.$summary['total'], 'meta' => $summary['total'] > 0 ? round($summary['online'] / $summary['total'] * 100).'% reporting' : 'No servers', 'dot' => null],
         ['label' => 'Attention', 'value' => (string) $summary['attention'], 'meta' => 'Health warning or critical', 'dot' => $summary['attention'] > 0 ? 'warning' : null],
@@ -27,16 +19,9 @@
     <x-ui.page-header
         title="Fleet"
         :summary="$summary['total'].' '.($summary['total'] === 1 ? 'server' : 'servers').' · '.$summary['online'].' reporting'"
-    >
-        <x-slot:actions>
-            <p class="font-mono text-[11px] text-text-muted sm:mr-2" data-live-value>{{ $freshness }}</p>
-            <a href="{{ route('servers.create') }}" class="primary-button">Add server</a>
-        </x-slot:actions>
-    </x-ui.page-header>
+    />
 
-    <x-fleet-composition :counts="$summary" class="mt-6" />
-
-    <x-ui.summary-strip class="mt-4">
+    <x-ui.summary-strip class="mt-6">
         @foreach ($metrics as $metric)
             <x-ui.metric-item
                 :label="$metric['label']"

@@ -146,61 +146,39 @@ class DashboardTest extends TestCase
         $response->assertOk();
         $response->assertSee('Fleet');
         $response->assertSee('1/2');
-        $response->assertSee('Add server');
         $response->assertSee('web-01');
         $response->assertSee('node-07');
         $response->assertDontSee('<x-sparkline', false);
         $response->assertDontSee('stat-card', false);
     }
 
-    public function test_the_dashboard_renders_fleet_composition_with_accessible_counts(): void
+    public function test_the_dashboard_omits_fleet_composition_and_header_actions(): void
     {
-        $this->online('ok-01');
-        $this->online('warn-01', ['health' => 'warning']);
-        $this->online('crit-01', ['health' => 'critical']);
-        $this->neverSeen('never-01');
+        $this->online('web-01');
 
         $html = $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-fleet-composition', $html);
-        $this->assertStringContainsString('Fleet composition', $html);
-        $this->assertStringContainsString('1 healthy, 1 warning, 1 critical, 1 unknown / no report, 4 total', $html);
-        $this->assertStringContainsString('Unknown / no report includes servers not currently reporting.', $html);
-        $this->assertMatchesRegularExpression('/class="[^"]*fleet-composition__bar[^"]*"[^>]*aria-hidden="true"/', $html);
-        $this->assertSame(4, substr_count($html, 'style="width: 25%"'));
-    }
-
-    public function test_an_empty_dashboard_renders_zero_composition_and_clear_copy(): void
-    {
-        $html = $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->getContent();
-
-        $this->assertSame(1, preg_match('/<section[^>]*data-fleet-composition.*?<\/section>/s', $html, $match));
-        $this->assertStringContainsString('No servers yet', $match[0]);
-        $this->assertStringContainsString('0 healthy, 0 warning, 0 critical, 0 unknown / no report, 0 total', $match[0]);
-        $this->assertStringContainsString('No samples yet', $html);
-        $this->assertStringNotContainsString('style="width: 0', $html);
-    }
-
-    public function test_dashboard_states_freshness_once_in_the_header_and_marks_live_values(): void
-    {
-        $this->online('web-01', ['last_sample_at' => now()->subSeconds(8)]);
-
-        $html = $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->getContent();
+        $this->assertStringNotContainsString('data-fleet-composition', $html);
+        $this->assertStringNotContainsString('Fleet composition', $html);
+        $this->assertStringNotContainsString('href="'.route('servers.create').'"', $html);
 
         $this->assertSame(1, preg_match('/<header[^>]*class="[^"]*page-header[^"]*".*?<\/header>/s', $html, $header));
-        $this->assertStringContainsString('Last sample 18:59:52 WIB', $header[0]);
-        $this->assertStringContainsString('data-live-value', $header[0]);
-        $this->assertGreaterThanOrEqual(6, substr_count($html, 'data-live-value'));
+        $this->assertStringNotContainsString('page-header__actions', $header[0]);
+        $this->assertStringNotContainsString('Last sample', $header[0]);
+        $this->assertStringNotContainsString('Add server', $header[0]);
+        $this->assertStringNotContainsString('data-live-value', $header[0]);
     }
 
-    public function test_dashboard_freshness_includes_the_date_when_the_sample_is_not_from_today(): void
+    public function test_an_empty_dashboard_keeps_live_summary_without_composition_or_freshness(): void
     {
-        $this->online('web-01', ['last_sample_at' => now()->subDay()]);
+        $html = $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->getContent();
 
-        $this->actingAs(User::factory()->create())
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertSee('Last sample 22 Nov 2026 · 19:00:00 WIB');
+        $this->assertStringNotContainsString('data-fleet-composition', $html);
+        $this->assertStringNotContainsString('Fleet composition', $html);
+        $this->assertSame(1, preg_match('/<header[^>]*class="[^"]*page-header[^"]*".*?<\/header>/s', $html, $header));
+        $this->assertStringNotContainsString('page-header__actions', $header[0]);
+        $this->assertStringNotContainsString('No samples yet', $header[0]);
+        $this->assertGreaterThanOrEqual(6, substr_count($html, 'data-live-value'));
     }
 
     public function test_activity_is_a_full_width_ledger_below_the_fleet_grid(): void

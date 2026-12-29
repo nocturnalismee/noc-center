@@ -134,31 +134,10 @@ from existing data. Attention, Not reporting, and Open alerts use the approved
 status dot plus label for their breakdown; values are not recoloured wholesale.
 When a count is zero, the state reads neutrally.
 
-Above or within the summary strip, add one **fleet status composition**:
-
-- A single thin horizontal bar with four mutually exclusive segments that always
-  sum to the fleet total. Liveness takes precedence over the last known health:
-  - **Healthy:** reporting now, health `ok`.
-  - **Warning:** reporting now, health `warning`.
-  - **Critical:** reporting now, health `critical`.
-  - **Unknown / no report:** everything else — stale, offline, never seen, or
-    reporting with no recognised health state. A non-reporting server keeps its
-    last health in the detail view but belongs here on the fleet bar.
-- A legend of dot, label, and count for each non-zero segment; zero segments are
-  omitted from the bar but remain available in the accessible text summary.
-- A plain-text fallback names every count, the fleet total, and that “unknown /
-  no report” includes servers not currently reporting, so the bar is never the
-  only representation.
-- No percentage gauge, ring, or animated fill loop. Segment widths change once in
-  180ms when counts change.
-
-The existing summary items keep their current definitions (Online, Attention,
-Not reporting). The composition is an exclusive partition for at-a-glance
-reading, not a replacement for those overlapping operational counts.
-
-Freshness is stated once in the header: last sample time with WIB, or a clear
-“no sample yet” phrase. Live/realtime data does not show an endlessly pulsing
-“live” dot. A 2px progress bar appears only while a refresh is in flight. When a
+The Fleet composition block and the header freshness/Add server actions were
+removed per operator request on 29 December 2026; the six-item summary strip
+remains the at-a-glance overview. Live/realtime data does not show an endlessly
+pulsing “live” dot. A 2px progress bar appears only while a refresh is in flight. When a
 realtime or poll refresh changes a numeric value, that cell receives a one-time
 160ms background wash; unchanged values do not animate. No digits count up.
 
@@ -268,7 +247,6 @@ Motion is limited to the following:
 | Mobile drawer | slide plus backdrop fade | 200ms |
 | Chart first render / update | data draw / line transition | 200ms / 180ms |
 | Changed numeric value | one background wash | 160ms |
-| Fleet composition segment | width update | 180ms |
 | Waiting for first sample | slow opacity breath on the single status dot | 1.4s loop while waiting |
 
 This work does not adopt `wire:navigate` or convert the application to
