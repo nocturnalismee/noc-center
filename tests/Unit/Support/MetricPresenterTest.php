@@ -85,6 +85,29 @@ class MetricPresenterTest extends TestCase
         $this->assertSame('117.3 TB', $group['smart']['disks'][0]['written_gb']);
     }
 
+    public function test_smart_ok_status_with_only_unknown_disks_is_unavailable(): void
+    {
+        $group = MetricPresenter::groups([
+            'smart.status' => 'ok',
+            'smart.disks' => 1,
+            'smart.disk.sda.health' => 'UNKNOWN',
+        ]);
+
+        $this->assertSame('unavailable', $group['smart']['status']);
+        $this->assertSame('Unavailable', $group['smart']['status_label']);
+    }
+
+    public function test_smart_raid_member_keys_display_with_a_colon(): void
+    {
+        $group = MetricPresenter::groups([
+            'smart.status' => 'ok',
+            'smart.disk.sda_0.health' => 'PASSED',
+        ]);
+
+        $this->assertSame('sda:0', $group['smart']['disks'][0]['device']);
+        $this->assertSame('Healthy', $group['smart']['status_label']);
+    }
+
     public function test_quota_top_is_sorted_by_numeric_value_descending(): void
     {
         $group = MetricPresenter::groups([

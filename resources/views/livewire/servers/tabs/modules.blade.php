@@ -7,7 +7,7 @@
         $smart = $modules['smart'] ?? [];
         $quota = $modules['quota'] ?? [];
         $imunify = $modules['imunify'] ?? [];
-        $hasSmart = ($smart['disks'] ?? []) !== [] || in_array($smart['status'] ?? 'unknown', ['ok', 'warning', 'failed', 'unknown'], true);
+        $hasSmart = ($smart['disks'] ?? []) !== [] || in_array($smart['status'] ?? 'unknown', ['ok', 'warning', 'failed', 'unavailable', 'unknown'], true);
         $hasQuota = ($quota['accounts'] ?? 'Not reported') !== 'Not reported' || ($quota['top'] ?? []) !== [];
         $hasImunify = ($imunify['scanning'] ?? 'Not reported') !== 'Not reported' || ($imunify['files'] ?? 'Not reported') !== 'Not reported';
         $quotaOver = $quota['over'] ?? 'Not reported';
@@ -28,6 +28,7 @@
                             'ok' => 'online',
                             'failed' => 'critical',
                             'warning' => 'warning',
+                            'unavailable' => 'unknown',
                             default => 'unknown',
                         };
                     @endphp

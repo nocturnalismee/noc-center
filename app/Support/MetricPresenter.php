@@ -162,19 +162,24 @@ class MetricPresenter
             $moduleTruncated = true;
         }
 
+        $smartStatus = MetricFormatter::text($flat['smart.status'] ?? '');
         $smart = [
-            'status' => MetricFormatter::text($flat['smart.status'] ?? ''),
-            'status_label' => self::smartStatusLabel($flat['smart.status'] ?? null),
+            'status' => $smartStatus,
+            'status_label' => self::smartStatusLabel($smartStatus),
             'detail' => MetricFormatter::text($flat['smart.detail'] ?? ''),
             'cache_age' => MetricFormatter::format($flat['smart.cache_age_seconds'] ?? null, 'seconds'),
             'disks' => [],
         ];
 
         ksort($smartDisks);
+        $hasKnownSmartHealth = false;
         foreach (array_slice($smartDisks, 0, self::MAX_SMART_DISKS, true) as $device => $fields) {
             $health = self::diskHealth($fields['health'] ?? null);
+            if ($health !== 'unknown') {
+                $hasKnownSmartHealth = true;
+            }
             $smart['disks'][] = [
-                'device' => $device,
+                'device' => self::smartDeviceLabel($device),
                 'health' => $health,
                 'health_label' => ucfirst($health),
                 'realloc' => MetricFormatter::format($fields['realloc'] ?? null, 'count'),
@@ -185,6 +190,11 @@ class MetricPresenter
                     : null,
                 'written_gb' => MetricFormatter::storageGb($fields['written_gb'] ?? null),
             ];
+        }
+
+        if (Str::lower($smartStatus) === 'ok' && $smart['disks'] !== [] && ! $hasKnownSmartHealth) {
+            $smart['status'] = 'unavailable';
+            $smart['status_label'] = self::smartStatusLabel('unavailable');
         }
 
         if (count($smartDisks) > self::MAX_SMART_DISKS) {
@@ -279,6 +289,15 @@ class MetricPresenter
         };
     }
 
+    private static function smartDeviceLabel(string $device): string
+    {
+        if (preg_match('/^(.+)_([0-9]+)$/', $device, $matches) === 1) {
+            return $matches[1].':'.$matches[2];
+        }
+
+        return $device;
+    }
+
     private static function smartStatusLabel(mixed $status): string
     {
         $value = strtolower((string) $status);
@@ -287,6 +306,7 @@ class MetricPresenter
             'ok', 'healthy', 'passed' => 'Healthy',
             'warning', 'warn' => 'Warning',
             'failed', 'fail', 'critical' => 'Failed',
+            'unavailable' => 'Unavailable',
             'unknown', '' => 'Unknown',
             default => Str::limit((string) $status, 40, ''),
         };

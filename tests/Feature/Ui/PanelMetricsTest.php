@@ -216,6 +216,28 @@ class PanelMetricsTest extends TestCase
             ->assertSee('3');
     }
 
+    public function test_modules_tab_renders_unavailable_smart_state(): void
+    {
+        $viewer = User::factory()->create();
+        $server = $this->server();
+        $sample = $this->sample($server);
+
+        $this->detail($sample, [
+            'smart.status' => 'unavailable',
+            'smart.detail' => 'no SMART data available',
+            'smart.disks' => 0,
+            'smart.cache_age_seconds' => 600,
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'modules']))
+            ->assertOk()
+            ->assertSee('id="modules-smart"', false)
+            ->assertSee('Unavailable')
+            ->assertSee('no SMART data available')
+            ->assertDontSee('No module data was reported for this sample.');
+    }
+
     public function test_panel_and_modules_show_empty_states_without_details(): void
     {
         $viewer = User::factory()->create();
