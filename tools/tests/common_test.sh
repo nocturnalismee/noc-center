@@ -63,5 +63,5 @@ for bad_url in \
   if validate_api_url "$bad_url" 1; then fail "accepted invalid API URL: $bad_url"; fi
 done
 
-[ "$(agent/collector.sh --version)" = "noc-agent 0.1.1" ] || fail "version"
+[ "$(agent/collector.sh --version)" = "noc-agent 0.1.2" ] || fail "version"
 echo "common_test: PASS"

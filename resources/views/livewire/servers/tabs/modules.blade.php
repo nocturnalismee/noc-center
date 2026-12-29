@@ -48,7 +48,7 @@
                     <x-ui.table-surface class="mt-2">
                     <div class="overflow-x-auto">
                         <table class="data-table table-responsive w-full min-w-[720px] table-fixed border-collapse text-left">
-                            <caption class="sr-only">SMART health, lifetime hours, and bytes written per disk</caption>
+                            <caption class="sr-only">SMART health, model, serial, lifetime hours, and bytes written per disk</caption>
                             <thead>
                                 <tr class="table-heading">
                                     <th scope="col" class="w-[24%] font-medium">Disk</th>
@@ -70,8 +70,21 @@
                                         };
                                     @endphp
                                     <tr class="mobile-record">
-                                        <td class="font-mono text-[13px] text-text" data-label="Disk">{{ $disk['device'] }}</td>
-                                        <td class="text-[13px] {{ $healthTone }}" data-label="Health">{{ $disk['health_label'] }}</td>
+                                        <td class="text-text" data-label="Disk">
+                                            <div class="font-mono text-[13px]">{{ $disk['device'] }}</div>
+                                            @if (($disk['model'] ?? '—') !== '—')
+                                                <div class="mt-0.5 text-[11px] leading-snug text-text-muted">{{ $disk['model'] }}</div>
+                                            @endif
+                                            @if (($disk['serial'] ?? '—') !== '—')
+                                                <div class="mt-0.5 break-all font-mono text-[11px] text-text-muted">SN {{ $disk['serial'] }}</div>
+                                            @endif
+                                        </td>
+                                        <td class="text-[13px] {{ $healthTone }}" data-label="Health">
+                                            <div>{{ $disk['health_label'] }}</div>
+                                            @if (($disk['health_pct'] ?? '—') !== '—')
+                                                <div class="mt-0.5 text-[11px] tabular-nums text-text-muted">{{ $disk['health_pct'] }}</div>
+                                            @endif
+                                        </td>
                                         <td class="text-right text-[13px] tabular-nums text-text-sub" data-label="Reallocated">{{ $disk['realloc'] }}</td>
                                         <td class="text-right text-[13px] tabular-nums text-text-sub" data-label="Pending">{{ $disk['pending'] }}</td>
                                         <td class="text-right text-[13px] tabular-nums text-text-sub" data-label="Power-on" @if ($disk['power_on_hours_title']) title="{{ $disk['power_on_hours_title'] }}" @endif>{{ $disk['power_on_hours'] }}</td>

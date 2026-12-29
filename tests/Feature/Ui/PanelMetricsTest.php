@@ -176,6 +176,9 @@ class PanelMetricsTest extends TestCase
             'smart.disks' => 2,
             'smart.cache_age_seconds' => 7200,
             'smart.disk.sda.health' => 'PASSED',
+            'smart.disk.sda.model' => 'Samsung SSD 870 EVO 1TB',
+            'smart.disk.sda.serial' => 'S6P5NL0W105079L',
+            'smart.disk.sda.health_pct' => 76,
             'smart.disk.sda.realloc' => 8,
             'smart.disk.sda.pending' => 0,
             'smart.disk.sda.power_on_hours' => 22279,
@@ -200,6 +203,9 @@ class PanelMetricsTest extends TestCase
             ->assertOk()
             ->assertSee('One disk needs attention')
             ->assertSee('sda')
+            ->assertSee('Samsung SSD 870 EVO 1TB')
+            ->assertSee('SN S6P5NL0W105079L')
+            ->assertSee('76%')
             ->assertSee('Healthy')
             ->assertSee('Failed')
             ->assertSee('text-critical', false)
@@ -209,7 +215,7 @@ class PanelMetricsTest extends TestCase
             ->assertSee('13.4 GB')
             ->assertSee('title="22279 hours"', false)
             ->assertSee('public_html')
-            ->assertSee('caption class="sr-only">SMART health, lifetime hours, and bytes written per disk', false)
+            ->assertSee('caption class="sr-only">SMART health, model, serial, lifetime hours, and bytes written per disk', false)
             ->assertSee('caption class="sr-only">Largest disk quota usage by account', false)
             ->assertSee('scope="col"', false)
             ->assertSee('1024')

@@ -27,7 +27,7 @@ class MetricPresenter
      * @return array{
      *     groups: list<array{key:string,label:string,rows:list<array{key:string,label:string,value:string,type:string}>}>,
      *     services: list<array{name:string,installed:string,enabled:string,running:string,severity:string}>,
-     *     smart: array{status:string,status_label:string,detail:string,cache_age:string,disks:list<array{device:string,health:string,health_label:string,realloc:string,pending:string,power_on_hours:string,power_on_hours_title:?string,written_gb:string}>},
+     *     smart: array{status:string,status_label:string,detail:string,cache_age:string,disks:list<array{device:string,health:string,health_label:string,health_pct:string,model:string,serial:string,realloc:string,pending:string,power_on_hours:string,power_on_hours_title:?string,written_gb:string}>},
      *     quota: array{accounts:string,over:string,cache_age:string,top:list<array{user:string,used_gb:string}>},
      *     imunify: array{scanning:string,age:string,files:string,target:string,cache_age:string},
      *     queries: list<array{user:string,db:string,state:string,time:string,info:string}>,
@@ -94,7 +94,7 @@ class MetricPresenter
                 $device = self::safeName($matches[1]);
                 $field = $matches[2];
                 $smartDisks[$device] ??= [];
-                if (in_array($field, ['health', 'realloc', 'pending', 'power_on_hours', 'written_gb'], true)) {
+                if (in_array($field, ['health', 'health_pct', 'model', 'serial', 'realloc', 'pending', 'power_on_hours', 'written_gb'], true)) {
                     $smartDisks[$device][$field] = $value;
                 }
 
@@ -178,10 +178,16 @@ class MetricPresenter
             if ($health !== 'unknown') {
                 $hasKnownSmartHealth = true;
             }
+            $healthPct = $fields['health_pct'] ?? null;
             $smart['disks'][] = [
                 'device' => self::smartDeviceLabel($device),
                 'health' => $health,
                 'health_label' => ucfirst($health),
+                'health_pct' => is_numeric($healthPct)
+                    ? max(0, min(100, (int) round((float) $healthPct))).'%'
+                    : '—',
+                'model' => MetricFormatter::text($fields['model'] ?? null),
+                'serial' => MetricFormatter::text($fields['serial'] ?? null),
                 'realloc' => MetricFormatter::format($fields['realloc'] ?? null, 'count'),
                 'pending' => MetricFormatter::format($fields['pending'] ?? null, 'count'),
                 'power_on_hours' => MetricFormatter::powerOn($fields['power_on_hours'] ?? null),

@@ -10,10 +10,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 
 - SMART collection auto-detects physical disks behind MegaRAID/PERC controllers with a `smartctl -d megaraid,N` fallback and reports members as `sda:0`, `sda:1`, and so on.
+- SMART disks report model, serial number, and a derived health percentage (`health_pct`) from ATA wear indicators or NVMe spare/percentage-used counters; the Modules tab shows the model, serial, and health score on each disk row.
 
 ### Changed
 
-- Agent version bumped to `0.1.1`.
+- Agent version bumped to `0.1.2`.
 
 ### Fixed
 

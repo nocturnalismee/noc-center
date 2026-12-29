@@ -15,9 +15,10 @@
 # Read-only by construction: it only runs `lsblk -dno NAME,TYPE` and
 # read-only `smartctl` probes, all wrapped in `timeout`. For a disk whose
 # direct probe has no usable SMART data (for example a RAID virtual disk),
-# it scans `smartctl -d megaraid,N -H -A /dev/<dev>` and reports each physical
-# member. A nonzero smartctl exit is accepted when stdout contains supported
-# SMART health/attributes because PERC firmware returns 4 with valid output.
+# it scans `smartctl -d megaraid,N -i -H -A /dev/<dev>` and reports each
+# physical member. A nonzero smartctl exit is accepted when stdout contains
+# supported SMART health/attributes because PERC firmware returns 4 with
+# valid output.
 
 set -u
 export LC_ALL=C
@@ -26,13 +27,15 @@ export LC_ALL=C
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/metrics.sh" || exit 2
 
 # _parse_smart OUTPUT -> print
-# "HEALTH REALLOC PENDING POWER_ON_HOURS WRITTEN_GB USABLE".
+# "HEALTH REALLOC PENDING POWER_ON_HOURS WRITTEN_GB HEALTH_PCT USABLE".
 # Overall health comes from the self-assessment line; Reallocated_Sector_Ct,
 # Current_Pending_Sector, Power_On_Hours and Total_LBAs_Written are read from
 # the raw-value field of their ATA attribute rows. NVMe reports Power On Hours
-# and Data Units Written as labelled lines instead. USABLE is 1 only when at
-# least one supported SMART line was present, so a bare SCSI status line does
-# not masquerade as usable disk health.
+# and Data Units Written as labelled lines instead. HEALTH_PCT is derived from
+# the normalized ATA wear indicator or NVMe spare/percentage-used lines, with
+# a PASSED/FAILED fallback of 100/0 when no endurance indicator is reported.
+# USABLE is 1 only when at least one supported SMART line was present, so a
+# bare SCSI status line does not masquerade as usable disk health.
 _parse_smart() {
   local out=${1-}
   printf '%s\n' "$out" | awk '
@@ -50,12 +53,31 @@ _parse_smart() {
       gsub(/,/, "", duw)
       found = 1
     }
+    /Available Spare:/ {
+      spare = $3
+      gsub(/%/, "", spare)
+      if (spare ~ /^[0-9]+$/) found = 1
+    }
+    /Percentage Used:/ {
+      used = $3
+      gsub(/%/, "", used)
+      if (used ~ /^[0-9]+$/) found = 1
+    }
     {
       for (i = 1; i <= 2; i++) {
         if ($i == "Reallocated_Sector_Ct")  { realloc = $(i + 8); found = 1 }
         if ($i == "Current_Pending_Sector") { pending = $(i + 8); found = 1 }
         if ($i == "Power_On_Hours")         { poh = $(i + 8); found = 1 }
         if ($i == "Total_LBAs_Written")     { lba = $(i + 8); found = 1 }
+        if ($i == "Wear_Leveling_Count" || $i == "Media_Wearout_Indicator" ||
+            $i == "SSD_Life_Left" || $i == "Remaining_Life" ||
+            $i == "Life_Left") {
+          v = $(i + 2)
+          if (v ~ /^[0-9]+$/) {
+            if (wear == "" || v + 0 < wear + 0) wear = v + 0
+            found = 1
+          }
+        }
       }
     }
     END {
@@ -76,7 +98,61 @@ _parse_smart() {
       written_gb = written_bytes / 1000000000
       if (found == "") found = 0
 
-      printf "%s %s %s %d %.1f %d\n", h, realloc, pending, poh, written_gb, found
+      pct = ""
+      if (used ~ /^[0-9]+$/) {
+        pct = 100 - used
+        if (pct < 0) pct = 0
+      }
+      if (spare ~ /^[0-9]+$/) {
+        if (pct == "" || spare + 0 < pct) pct = spare + 0
+      }
+      if (wear != "") {
+        if (pct == "" || wear + 0 < pct) pct = wear + 0
+      }
+      if (pct == "") pct = (h == "FAILED") ? 0 : 100
+      if (pct > 100) pct = 100
+      if (pct < 0) pct = 0
+
+      printf "%s %s %s %d %.1f %d %d\n", h, realloc, pending, poh, written_gb, pct, found
+    }
+  '
+}
+
+# _parse_info OUTPUT -> print "MODEL<TAB>SERIAL" from smartctl's information
+# section. Accepts ATA, NVMe, and SCSI field labels.
+_parse_info() {
+  local out=${1-}
+  printf '%s\n' "$out" | awk '
+    /^Device Model:/ {
+      model = $0
+      sub(/^Device Model:[ \t]*/, "", model)
+    }
+    /^Model Number:/ {
+      if (model == "") {
+        model = $0
+        sub(/^Model Number:[ \t]*/, "", model)
+      }
+    }
+    /^Product:/ {
+      if (model == "") {
+        model = $0
+        sub(/^Product:[ \t]*/, "", model)
+      }
+    }
+    /^Serial [Nn]umber:/ {
+      serial = $0
+      sub(/^Serial [Nn]umber:[ \t]*/, "", serial)
+    }
+    END {
+      gsub(/\r/, "", model)
+      gsub(/\t/, " ", model)
+      sub(/^[ \t]+/, "", model)
+      sub(/[ \t]+$/, "", model)
+      gsub(/\r/, "", serial)
+      gsub(/\t/, " ", serial)
+      sub(/^[ \t]+/, "", serial)
+      sub(/[ \t]+$/, "", serial)
+      printf "%s\t%s\n", model, serial
     }
   '
 }
@@ -103,15 +179,20 @@ _probe_smart() {
 # without emitting anything when OUTPUT has no supported SMART data.
 _emit_smart_disk() {
   local key=$1 label=$2 out=$3
-  local parsed health realloc pending power_on_hours written_gb usable
+  local parsed info health realloc pending power_on_hours written_gb health_pct usable model serial
 
   parsed=$(_parse_smart "$out")
-  read -r health realloc pending power_on_hours written_gb usable <<< "$parsed"
+  read -r health realloc pending power_on_hours written_gb health_pct usable <<< "$parsed"
   [[ $usable == 1 ]] || return 1
+  info=$(_parse_info "$out")
+  model=${info%%$'\t'*}
+  serial=${info#*$'\t'}
   [[ $realloc =~ ^[0-9]+$ ]] || realloc=0
   [[ $pending =~ ^[0-9]+$ ]] || pending=0
   [[ $power_on_hours =~ ^[0-9]+$ ]] || power_on_hours=0
   [[ $written_gb =~ ^[0-9]+(\.[0-9]+)?$ ]] || written_gb=0.0
+  [[ $health_pct =~ ^[0-9]+$ ]] || health_pct=0
+  (( health_pct <= 100 )) || health_pct=100
 
   case $health in
     PASSED) ;;
@@ -120,6 +201,9 @@ _emit_smart_disk() {
   esac
 
   _emit "smart.disk.$key.health" s "$health"
+  _emit "smart.disk.$key.health_pct" n "$health_pct"
+  [[ -n $model ]] && _emit "smart.disk.$key.model" s "$model"
+  [[ -n $serial ]] && _emit "smart.disk.$key.serial" s "$serial"
   _emit "smart.disk.$key.realloc" n "$realloc"
   _emit "smart.disk.$key.pending" n "$pending"
   _emit "smart.disk.$key.power_on_hours" n "$power_on_hours"
@@ -193,7 +277,7 @@ case ${1:-} in
     for dev in "${disks[@]}"; do
       (( total >= max )) && break
       key=$(_safe_name "$dev")
-      _probe_smart -H -A "/dev/$dev"
+      _probe_smart -i -H -A "/dev/$dev"
       if (( SMART_RC == 0 )); then
         saw_direct_ok=1
       fi
@@ -207,7 +291,7 @@ case ${1:-} in
       misses=0
       idx=0
       while (( idx < max && total < max && misses < 3 )); do
-        _probe_smart -d "megaraid,$idx" -H -A "/dev/$dev"
+        _probe_smart -d "megaraid,$idx" -i -H -A "/dev/$dev"
         member_key=$(_safe_name "${dev}_${idx}")
         if _emit_smart_disk "$member_key" "${dev}:${idx}" "$SMART_OUT"; then
           misses=0

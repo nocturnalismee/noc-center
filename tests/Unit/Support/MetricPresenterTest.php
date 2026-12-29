@@ -85,6 +85,19 @@ class MetricPresenterTest extends TestCase
         $this->assertSame('117.3 TB', $group['smart']['disks'][0]['written_gb']);
     }
 
+    public function test_smart_disk_model_and_serial_are_presented(): void
+    {
+        $group = MetricPresenter::groups([
+            'smart.disk.sda_0.model' => 'Samsung SSD 870 EVO 1TB',
+            'smart.disk.sda_0.serial' => 'S6P5NL0W105079L',
+            'smart.disk.sda_0.health_pct' => 76,
+        ]);
+
+        $this->assertSame('Samsung SSD 870 EVO 1TB', $group['smart']['disks'][0]['model']);
+        $this->assertSame('S6P5NL0W105079L', $group['smart']['disks'][0]['serial']);
+        $this->assertSame('76%', $group['smart']['disks'][0]['health_pct']);
+    }
+
     public function test_smart_ok_status_with_only_unknown_disks_is_unavailable(): void
     {
         $group = MetricPresenter::groups([

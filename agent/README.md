@@ -415,8 +415,8 @@ POST {API_URL}                                  (default /api/v1/ingest)
 Authorization: Bearer <server-token>
 Content-Type: application/json
 Accept: application/json
-User-Agent: noc-agent/0.1.1
-X-Noc-Agent-Version: 0.1.1
+User-Agent: noc-agent/0.1.2
+X-Noc-Agent-Version: 0.1.2
 
 <body: schema-v1 JSON, at most 64 KiB>
 ```
@@ -440,7 +440,7 @@ Payload (schema v1), abridged:
 {
   "schema_version": 1,
   "agent": {
-    "version": "0.1.1", "id": "<uuid>", "hostname": "web01",
+    "version": "0.1.2", "id": "<uuid>", "hostname": "web01",
     "panel": "cpanel", "collected_at": "2026-11-22T12:00:00Z",
     "interval_seconds": 60
   },
@@ -480,13 +480,18 @@ Module fields:
 | Module | Fields |
 | --- | --- |
 | MySQL | `mysql.available`, `mysql.threads_running`, `mysql.long_queries`, `mysql.updated_at`, `mysql.query.<i>.{user,db,state,info,time}` |
-| SMART | `smart.updated_at`, `smart.disks`, `smart.bad_count`, `smart.status` (`ok`/`warning`/`failed`/`unavailable`/`unknown`), `smart.detail`, `smart.disk.<dev>.{health,realloc,pending,power_on_hours,written_gb}`, `smart.cache_age_seconds`. RAID members use `<disk>_<index>` keys, displayed as `<disk>:<index>` |
+| SMART | `smart.updated_at`, `smart.disks`, `smart.bad_count`, `smart.status` (`ok`/`warning`/`failed`/`unavailable`/`unknown`), `smart.detail`, `smart.disk.<dev>.{health,health_pct,model,serial,realloc,pending,power_on_hours,written_gb}`, `smart.cache_age_seconds`. RAID members use `<disk>_<index>` keys, displayed as `<disk>:<index>` |
 | Disk quota | `diskquota.updated_at`, `diskquota.accounts`, `diskquota.over`, `diskquota.top.<user>.used_gb`, `diskquota.cache_age_seconds` |
 | Imunify | `imunify.updated_at`, `imunify.scanning`, `imunify.age_s`, `imunify.files`, `imunify.target`, `imunify.cache_age_seconds` |
 
 For SMART, when the direct disk probe has no supported SMART data, the module
-scans `smartctl -d megaraid,N -H -A /dev/<disk>` indices and reports each
-physical member (for example `sda_0`, shown as `sda:0`). A nonzero `smartctl`
+scans `smartctl -d megaraid,N -i -H -A /dev/<disk>` indices and reports each
+physical member (for example `sda_0`, shown as `sda:0`). `model` and `serial`
+come from the information section (`Device Model`/`Model Number` and
+`Serial Number`). `health_pct` is derived from normalized ATA wear indicators
+(for example `Wear_Leveling_Count`) or NVMe `Available Spare` and
+`Percentage Used`, with a `PASSED`/`FAILED` fallback of 100/0 when no endurance
+indicator is reported. A nonzero `smartctl`
 exit status is accepted when stdout contains a supported health line,
 attribute, or NVMe counter, because PERC firmware can return 4 while emitting
 complete data. All `smartctl` probes share a 180s budget
@@ -530,7 +535,7 @@ warning and omit those metrics.
   `curl --proto` restricts the scheme.
 - **Read-only.** The agent never edits configs, never restarts or disables
   services, and never touches the firewall or packages. Panel and module
-  commands are read-only (`smartctl -H -A`, `repquota`, MySQL
+  commands are read-only (`smartctl -i -H -A` and `-d megaraid,N`, `repquota`, MySQL
   `PROCESSLIST`/status, Imunify `list --json`, cPanel read-only queries).
 - **Bounded execution.** Every external command runs under `timeout`; panel,
   module, HTTP, and whole-run budgets are configurable and validated.
@@ -695,9 +700,9 @@ install prefix. `--no-systemctl` skips all systemd calls.
 
 ## 16. Known limitations
 
-- **No RAID monitoring.** Software RAID (`mdadm`) and hardware RAID
-  controllers (PERC/LSI/HP) are not collected; schema v1 has no RAID field.
-  Use the controller's own tooling for array health.
+- **No RAID array health monitoring.** Software RAID (`mdadm`) and controller
+  array/degraded state are not collected; schema v1 has no RAID field. Use the
+  controller's own tooling for array health.
 - **SMART behind MegaRAID/PERC controllers** is read through
   `smartctl -d megaraid,N` automatically, but other controller passthrough
   types are not implemented. SMART state is monthly.
