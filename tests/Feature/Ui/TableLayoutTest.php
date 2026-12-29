@@ -66,18 +66,21 @@ class TableLayoutTest extends TestCase
         $this->assertStringContainsString('w-[176px]', $tokens);
     }
 
-    public function test_compact_detail_tables_are_width_constrained(): void
+    public function test_detail_tables_fill_their_section_and_pair_compact_modules(): void
     {
         $panel = File::get(resource_path('views/livewire/servers/tabs/panel.blade.php'));
-        $this->assertStringContainsString('class="mt-2 max-w-[880px]"', $panel);
+        $this->assertStringNotContainsString('max-w-[880px]', $panel);
+        $this->assertSame(2, substr_count($panel, '<x-ui.table-surface class="mt-2">'));
         $this->assertStringContainsString('w-[40%]', $panel);
         $this->assertStringContainsString('w-[14%]', $panel);
         $this->assertStringContainsString('w-[32%]', $panel);
         $this->assertStringContainsString('w-[92px]', $panel);
 
         $modules = File::get(resource_path('views/livewire/servers/tabs/modules.blade.php'));
-        $this->assertStringContainsString('class="mt-2 max-w-[900px]"', $modules);
-        $this->assertStringContainsString('class="mt-2 max-w-[520px]"', $modules);
+        $this->assertStringNotContainsString('max-w-[900px]', $modules);
+        $this->assertStringNotContainsString('max-w-[520px]', $modules);
+        $this->assertStringContainsString('<x-ui.table-surface class="mt-2">', $modules);
+        $this->assertStringContainsString('grid gap-8 md:grid-cols-2', $modules);
         $this->assertStringContainsString('table-fixed', $modules);
         $this->assertStringContainsString('w-[24%]', $modules);
         $this->assertStringContainsString('w-[17%]', $modules);

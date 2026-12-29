@@ -8,7 +8,7 @@
 
 | Command | Result | Evidence |
 | --- | --- | --- |
-| `./tools/test.sh` | Pass | Pint passed; PHPUnit passed 1,212 tests with 6,601 assertions in 40,832ms; exit 0. |
+| `./tools/test.sh` | Pass | Pint passed; PHPUnit passed 1,212 tests with 6,604 assertions in 44,828ms; exit 0. |
 | `npm run test:js` | Pass | Node test runner passed 31 tests, 0 failed; exit 0. |
 | `npm run build` | Pass | Vite production build completed in 452ms with no errors; exit 0. |
 
@@ -28,7 +28,7 @@ These checks are covered by the automated tests above:
 - [x] Account menu and mobile drawer expose menu/dialog semantics; the sidebar adds dialog attributes only while open; focus helpers wrap focus and exclude hidden controls.
 - [x] Waiting indicator renders only in the waiting branch; connected/timed-out branches do not render it, and waiting copy controls use the shared copy-button markup.
 - [x] Pages use the wide (1440px) or document (1120px) shared page shell and shared page header as specified; alert-settings anchor tabs expose an active `aria-current="location"` marker; the global 2px refresh progress bar is wired to Livewire commits.
-- [x] Data tables share cell padding, edge insets, a header hairline, row dividers, and constrained compact column widths; mobile record overrides remain in place.
+- [x] Data tables share cell padding, edge insets, a header hairline, row dividers, and compact column widths; server-detail tables fill their sections, with Disk quota and Imunify paired two-up on tablet and desktop; mobile record overrides remain in place.
 - [x] Destructive confirmations use inline critical notices with focus moved to the confirmation input or button and focus restored to the trigger on cancel.
 - [x] Forms, settings, snapshot, guide, and auth views use shared shells/sections and do not link to dead destinations or legacy auth styles.
 
