@@ -13,9 +13,10 @@ by the Imunify module when present.
 - Works on **non-panel servers** and on **cPanel** servers.
 - Other panels (Plesk, DirectAdmin, CyberPanel, aaPanel) are supported by the
   plugin *contract* only; their plugins are not implemented yet.
-- **RAID is not monitored** (neither software `mdadm` nor hardware
-  controllers), and SMART data behind hardware RAID controllers (Dell PERC,
-  LSI, HP Smart Array) is out of scope for v1.
+- **RAID array health is not monitored** (neither software `mdadm` nor the
+  controller's array state). SMART data behind MegaRAID/PERC controllers is
+  auto-detected per physical disk; other hardware RAID controllers (for example
+  HP Smart Array) are out of scope for v1.
 
 ---
 
@@ -479,14 +480,21 @@ Module fields:
 | Module | Fields |
 | --- | --- |
 | MySQL | `mysql.available`, `mysql.threads_running`, `mysql.long_queries`, `mysql.updated_at`, `mysql.query.<i>.{user,db,state,info,time}` |
-| SMART | `smart.updated_at`, `smart.disks`, `smart.bad_count`, `smart.status` (`ok`/`warning`/`failed`/`unknown`), `smart.detail`, `smart.disk.<dev>.{health,realloc,pending,power_on_hours,written_gb}`, `smart.cache_age_seconds` |
+| SMART | `smart.updated_at`, `smart.disks`, `smart.bad_count`, `smart.status` (`ok`/`warning`/`failed`/`unavailable`/`unknown`), `smart.detail`, `smart.disk.<dev>.{health,realloc,pending,power_on_hours,written_gb}`, `smart.cache_age_seconds`. RAID members use `<disk>_<index>` keys, displayed as `<disk>:<index>` |
 | Disk quota | `diskquota.updated_at`, `diskquota.accounts`, `diskquota.over`, `diskquota.top.<user>.used_gb`, `diskquota.cache_age_seconds` |
 | Imunify | `imunify.updated_at`, `imunify.scanning`, `imunify.age_s`, `imunify.files`, `imunify.target`, `imunify.cache_age_seconds` |
 
-For SMART, `power_on_hours` and `written_gb` are `0` when the drive does not
-report them. `written_gb` is lifetime bytes written (NVMe `Data Units Written`
-× 512000 bytes; ATA `Total_LBAs_Written` × 512 bytes as a best-effort
-estimate), not the manufacturer's TBW endurance rating.
+For SMART, when the direct disk probe has no supported SMART data, the module
+scans `smartctl -d megaraid,N -H -A /dev/<disk>` indices and reports each
+physical member (for example `sda_0`, shown as `sda:0`). A nonzero `smartctl`
+exit status is accepted when stdout contains a supported health line,
+attribute, or NVMe counter, because PERC firmware can return 4 while emitting
+complete data. If no usable disk is found but the direct probe succeeded, the
+module reports `smart.status=unavailable` with no disk rows; it does not emit
+zero-valued unknown disks. `power_on_hours` and `written_gb` are `0` when the
+drive does not report them. `written_gb` is lifetime bytes written (NVMe
+`Data Units Written` × 512000 bytes; ATA `Total_LBAs_Written` × 512 bytes as a
+best-effort estimate), not the manufacturer's TBW endurance rating.
 
 ### Exit codes
 
@@ -687,9 +695,9 @@ install prefix. `--no-systemctl` skips all systemd calls.
 - **No RAID monitoring.** Software RAID (`mdadm`) and hardware RAID
   controllers (PERC/LSI/HP) are not collected; schema v1 has no RAID field.
   Use the controller's own tooling for array health.
-- **SMART behind hardware RAID controllers is not visible** to `smartctl` in v1
-  (no `-d megaraid,…`-style passthrough). Only disks directly visible to the OS
-  are reported, and SMART state is monthly.
+- **SMART behind MegaRAID/PERC controllers** is read through
+  `smartctl -d megaraid,N` automatically, but other controller passthrough
+  types are not implemented. SMART state is monthly.
 - **cPanel is the only implemented panel.** Plesk, DirectAdmin, CyberPanel,
   aaPanel and others are supported by the plugin contract only; their plugins
   do not exist yet.

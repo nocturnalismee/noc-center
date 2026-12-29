@@ -1,6 +1,6 @@
 # SMART RAID Auto-Detection Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Make the NOC agent automatically detect physical SMART disks behind MegaRAID/PERC controllers and stop presenting unknown disk health as healthy.
 
@@ -38,7 +38,7 @@
 - Consumes: existing `_emit`, `_safe_name`, `_safe_str`, module `detect/mode/collect` contract.
 - Produces: metric keys `smart.disks`, `smart.status`, `smart.detail`, `smart.bad_count`, and `smart.disk.<dev>[_<index>].{health,realloc,pending,power_on_hours,written_gb}`; physical member keys use `<dev>_<index>`.
 
-- [ ] **Step 1: Write failing agent tests**
+- [x] **Step 1: Write failing agent tests**
 
 Add cases to `tools/tests/smart_test.sh`:
 1. A fake `smartctl` that returns rc 4 and valid PASSED/attribute output for `-d megaraid,0`, `megaraid,1`, `megaraid,2`; returns rc 1 for other indices; and for plain `/dev/sda` returns rc 0 with SCSI `SMART Health Status: OK` (no ATA/NVMe data). Assert:
@@ -51,12 +51,12 @@ Add cases to `tools/tests/smart_test.sh`:
 3. All-unknown/unavailable: plain `/dev/sda` returns rc 0 SCSI output, every megaraid probe fails. Assert `smart.disks 0`, `smart.status unavailable`, no disk rows, and module cache updates.
 4. Keep the existing all-probes-exit-1 test asserting exit 4 and preserved cache.
 
-- [ ] **Step 2: Run agent test and verify the new cases fail**
+- [x] **Step 2: Run agent test and verify the new cases fail**
 
 Run: `bash tools/tests/smart_test.sh`
 Expected: FAIL on the new MegaRAID cases because the current module only probes plain disks.
 
-- [ ] **Step 3: Implement probe parsing and fallback**
+- [x] **Step 3: Implement probe parsing and fallback**
 
 In `agent/modules/smart.sh`:
 - Extend `_parse_smart` to output a usability flag when it sees a supported health line, ATA attribute, or NVMe counter.
@@ -68,12 +68,12 @@ In `agent/modules/smart.sh`:
 - If no usable disk is found and any direct probe returned rc 0, emit `smart.disks 0`, `smart.status unavailable`, detail `no SMART data available`, and exit 0. If every probe exited nonzero, exit 1 to preserve the old cache.
 - Emit summary metrics after the disk loop so `smart.disks` is the detected count.
 
-- [ ] **Step 4: Run the agent test and verify all cases pass**
+- [x] **Step 4: Run the agent test and verify all cases pass**
 
 Run: `bash tools/tests/smart_test.sh`
 Expected: `smart_test: PASS`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add agent/modules/smart.sh tools/tests/smart_test.sh docs/superpowers/plans/2026-12-29-smart-raid-autodetect.md
@@ -94,7 +94,7 @@ git commit -m "feat(agent): auto-detect SMART disks behind MegaRAID"
 - Consumes: flat SMART metrics from agent: `smart.status`, `smart.disk.<key>.health`, etc.
 - Produces: presenter `smart.status` normalized to `unavailable` when raw status is `ok` but all reported disk health is unknown; `smart.status_label` `Unavailable`; member display labels `sda_0` → `sda:0`; Modules tab still renders when status is `unavailable`.
 
-- [ ] **Step 1: Write failing presenter/UI tests**
+- [x] **Step 1: Write failing presenter/UI tests**
 
 In `tests/Unit/Support/MetricPresenterTest.php` add:
 - `smart.status => ok` plus `smart.disk.sda.health => UNKNOWN` yields status `unavailable` and label `Unavailable`.
@@ -102,22 +102,22 @@ In `tests/Unit/Support/MetricPresenterTest.php` add:
 
 In `tests/Feature/Ui/PanelMetricsTest.php` add a Modules tab test with `smart.status => unavailable`, `smart.detail => no SMART data available`, and no disk rows; assert `Unavailable`, `no SMART data available`, and that the Modules tab still renders its SMART section rather than the empty-module fallback.
 
-- [ ] **Step 2: Run targeted tests and verify they fail**
+- [x] **Step 2: Run targeted tests and verify they fail**
 
 Run: `php artisan test --filter='MetricPresenterTest|PanelMetricsTest'`
 Expected: FAIL on missing `Unavailable` normalization and `sda:0` display.
 
-- [ ] **Step 3: Implement presentation changes**
+- [x] **Step 3: Implement presentation changes**
 
 - In `MetricPresenter.php`, normalize an `ok` SMART status to `unavailable` when there is at least one disk row and every disk health is `unknown`; map `unavailable` to `Unavailable`; display `<name>_<digits>` device keys as `<name>:<digits>`.
 - In `modules.blade.php`, include `unavailable` in the status list that counts as SMART data so the section renders.
 
-- [ ] **Step 4: Run targeted tests and verify they pass**
+- [x] **Step 4: Run targeted tests and verify they pass**
 
 Run: `php artisan test --filter='MetricPresenterTest|PanelMetricsTest'`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/Support/MetricPresenter.php resources/views/livewire/servers/tabs/modules.blade.php tests/Unit/Support/MetricPresenterTest.php tests/Feature/Ui/PanelMetricsTest.php
@@ -132,11 +132,11 @@ git commit -m "fix(ui): show unavailable SMART state and RAID member labels"
 - Modify: `README.md` or `agent/README.md` (SMART behavior note)
 - Modify: `CHANGELOG.md`
 
-- [ ] **Step 1: Document the behavior**
+- [x] **Step 1: Document the behavior**
 
 Document that SMART collection automatically falls back to MegaRAID device indices, reports physical members as `sda:N`, treats valid output with nonzero smartctl status as readable, and reports unavailable instead of healthy when no usable SMART data exists.
 
-- [ ] **Step 2: Run full verification**
+- [x] **Step 2: Run full verification**
 
 Run:
 - `bash tools/test-agent.sh`
@@ -145,7 +145,7 @@ Run:
 
 Expected: all suites pass.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add README.md agent/README.md CHANGELOG.md

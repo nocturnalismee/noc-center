@@ -7,6 +7,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- SMART collection auto-detects physical disks behind MegaRAID/PERC controllers with a `smartctl -d megaraid,N` fallback and reports members as `sda:0`, `sda:1`, and so on.
+
+### Fixed
+
+- SMART reports with no usable disk data now show `Unavailable` instead of `Healthy` with zeroed counters, and the Modules tab keeps rendering that state.
+- SMART accepts a nonzero `smartctl` exit status when stdout still contains supported health attributes, as seen on PERC controllers.
+
 ## [1.2.2] - 2026-12-28
 
 ### Added
