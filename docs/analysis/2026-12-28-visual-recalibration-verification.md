@@ -8,9 +8,9 @@
 
 | Command | Result | Evidence |
 | --- | --- | --- |
-| `./tools/test.sh` | Pass | Pint passed; PHPUnit passed 1,210 tests with 6,595 assertions in 41,913ms; exit 0. |
+| `./tools/test.sh` | Pass | Pint passed; PHPUnit passed 1,214 tests with 6,610 assertions in 47,817ms; exit 0. |
 | `npm run test:js` | Pass | Node test runner passed 31 tests, 0 failed; exit 0. |
-| `npm run build` | Pass | Vite production build completed in 398ms with no errors; exit 0. |
+| `npm run build` | Pass | Vite production build completed in 425ms with no errors; exit 0. |
 
 The earlier full-suite run flagged one Pint `single_quote` issue in `tests/Feature/Ui/ResponsiveTablesTest.php`; it was fixed and the full suite was rerun successfully. Final review fixes were then covered by new JS and PHP tests and the complete suite was rerun successfully.
 
