@@ -82,4 +82,117 @@ PATH="$tmp/bin:$PATH" agent/collector.sh --module smart --config "$tmp/agent.con
 [ "$rc" -eq 4 ] || exit 1
 cmp -s "$tmp/state/cache/smart.metrics" "$tmp/cache.before" || exit 1
 
+# MegaRAID: the direct virtual disk returns rc 0 with SCSI health text but no
+# usable attributes. Fall back to megaraid,N; rc 4 is valid when stdout has
+# supported SMART data.
+cat > "$tmp/bin/lsblk" <<'EOF'
+#!/bin/bash
+printf 'sda disk\n'
+EOF
+cat > "$tmp/bin/smartctl" <<'EOF'
+#!/bin/bash
+case "$*" in
+  "-H -A /dev/sda")
+    cat <<'OUT'
+SMART Health Status: OK
+Current Drive Temperature:     0 C
+OUT
+    exit 0
+    ;;
+  "-d megaraid,0 -H -A /dev/sda")
+    cat <<'OUT'
+SMART Health Status: not supported: ATA return descriptor not supported by controller firmware
+SMART overall-health self-assessment test result: PASSED
+  5 Reallocated_Sector_Ct   0x0033   100   100   010    Pre-fail  Always       -       0
+  9 Power_On_Hours          0x0032   094   094   000    Old_age   Always       -       30021
+241 Total_LBAs_Written      0x0032   099   099   000    Old_age   Always       -       100000000
+OUT
+    exit 4
+    ;;
+  "-d megaraid,1 -H -A /dev/sda")
+    cat <<'OUT'
+SMART overall-health self-assessment test result: PASSED
+  5 Reallocated_Sector_Ct   0x0033   100   100   010    Pre-fail  Always       -       0
+  9 Power_On_Hours          0x0032   094   094   000    Old_age   Always       -       30022
+241 Total_LBAs_Written      0x0032   099   099   000    Old_age   Always       -       200000000
+OUT
+    exit 4
+    ;;
+  "-d megaraid,2 -H -A /dev/sda")
+    cat <<'OUT'
+SMART overall-health self-assessment test result: PASSED
+  5 Reallocated_Sector_Ct   0x0033   100   100   010    Pre-fail  Always       -       0
+  9 Power_On_Hours          0x0032   094   094   000    Old_age   Always       -       30023
+241 Total_LBAs_Written      0x0032   099   099   000    Old_age   Always       -       300000000
+OUT
+    exit 4
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+EOF
+chmod +x "$tmp/bin/smartctl"
+out=$(PATH="$tmp/bin:$PATH" agent/collector.sh --module smart --dry-run --config "$tmp/agent.conf" --run-dir "$tmp/run")
+printf '%s\n' "$out" | grep -q '^smart.disks	n	3$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.status	s	ok$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.disk.sda_0.health	s	PASSED$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.disk.sda_0.written_gb	n	51.2$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.disk.sda_2.power_on_hours	n	30023$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.detail	s	.*sda:0:passed' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.disk.sda.health' && exit 1
+printf '%s\n' "$out" | grep -q '^smart.disks	n	6$' && exit 1
+PATH="$tmp/bin:$PATH" agent/collector.sh --module smart --config "$tmp/agent.conf" --run-dir "$tmp/run"
+grep -q '^smart.disks	n	3$' "$tmp/state/cache/smart.metrics" || exit 1
+
+# A missing MegaRAID index is skipped; detection continues to later indices.
+cat > "$tmp/bin/smartctl" <<'EOF'
+#!/bin/bash
+case "$*" in
+  "-H -A /dev/sda")
+    printf 'SMART Health Status: OK\n'
+    exit 0
+    ;;
+  "-d megaraid,0 -H -A /dev/sda"|"-d megaraid,2 -H -A /dev/sda")
+    cat <<'OUT'
+SMART overall-health self-assessment test result: PASSED
+  9 Power_On_Hours          0x0032   094   094   000    Old_age   Always       -       100
+OUT
+    exit 4
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+EOF
+chmod +x "$tmp/bin/smartctl"
+out=$(PATH="$tmp/bin:$PATH" agent/collector.sh --module smart --dry-run --config "$tmp/agent.conf" --run-dir "$tmp/run")
+printf '%s\n' "$out" | grep -q '^smart.disks	n	2$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.disk.sda_0.health	s	PASSED$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.disk.sda_2.health	s	PASSED$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.disk.sda_1' && exit 1
+
+# Direct SCSI output with no usable data and no readable MegaRAID members is
+# explicitly unavailable, not a healthy disk with zeroed counters.
+cat > "$tmp/bin/smartctl" <<'EOF'
+#!/bin/bash
+case "$*" in
+  "-H -A /dev/sda")
+    printf 'SMART Health Status: OK\n'
+    exit 0
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+EOF
+chmod +x "$tmp/bin/smartctl"
+out=$(PATH="$tmp/bin:$PATH" agent/collector.sh --module smart --dry-run --config "$tmp/agent.conf" --run-dir "$tmp/run")
+printf '%s\n' "$out" | grep -q '^smart.disks	n	0$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.status	s	unavailable$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.detail	s	no SMART data available$' || exit 1
+printf '%s\n' "$out" | grep -q '^smart.disk\.' && exit 1
+PATH="$tmp/bin:$PATH" agent/collector.sh --module smart --config "$tmp/agent.conf" --run-dir "$tmp/run"
+grep -q '^smart.status	s	unavailable$' "$tmp/state/cache/smart.metrics" || exit 1
+
 echo "smart_test: PASS"

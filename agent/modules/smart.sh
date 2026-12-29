@@ -13,8 +13,11 @@
 # and never writes to system files.
 #
 # Read-only by construction: it only runs `lsblk -dno NAME,TYPE` and
-# `smartctl -H -A /dev/<dev>` (one read-only call per disk), all wrapped in
-# `timeout`. It does not touch RAID arrays (RAID is a non-goal).
+# read-only `smartctl` probes, all wrapped in `timeout`. For a disk whose
+# direct probe has no usable SMART data (for example a RAID virtual disk),
+# it scans `smartctl -d megaraid,N -H -A /dev/<dev>` and reports each physical
+# member. A nonzero smartctl exit is accepted when stdout contains supported
+# SMART health/attributes because PERC firmware returns 4 with valid output.
 
 set -u
 export LC_ALL=C
@@ -22,29 +25,37 @@ export LC_ALL=C
 # shellcheck source=../lib/metrics.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/metrics.sh" || exit 2
 
-# _parse_smart OUTPUT -> print "HEALTH REALLOC PENDING POWER_ON_HOURS WRITTEN_GB".
+# _parse_smart OUTPUT -> print
+# "HEALTH REALLOC PENDING POWER_ON_HOURS WRITTEN_GB USABLE".
 # Overall health comes from the self-assessment line; Reallocated_Sector_Ct,
 # Current_Pending_Sector, Power_On_Hours and Total_LBAs_Written are read from
-# the 10th whitespace field (the raw value) of their ATA attribute rows.
-# NVMe reports Power On Hours and Data Units Written as labelled lines instead.
+# the raw-value field of their ATA attribute rows. NVMe reports Power On Hours
+# and Data Units Written as labelled lines instead. USABLE is 1 only when at
+# least one supported SMART line was present, so a bare SCSI status line does
+# not masquerade as usable disk health.
 _parse_smart() {
   local out=${1-}
   printf '%s\n' "$out" | awk '
-    /SMART overall-health self-assessment test result:/ { h = $NF }
+    /SMART overall-health self-assessment test result:/ {
+      h = $NF
+      found = 1
+    }
     /Power On Hours:/ {
       poh = $4
       gsub(/,/, "", poh)
+      found = 1
     }
     /Data Units Written:/ {
       duw = $4
       gsub(/,/, "", duw)
+      found = 1
     }
     {
       for (i = 1; i <= 2; i++) {
-        if ($i == "Reallocated_Sector_Ct")  realloc = $(i + 8)
-        if ($i == "Current_Pending_Sector") pending = $(i + 8)
-        if ($i == "Power_On_Hours")         poh = $(i + 8)
-        if ($i == "Total_LBAs_Written")     lba = $(i + 8)
+        if ($i == "Reallocated_Sector_Ct")  { realloc = $(i + 8); found = 1 }
+        if ($i == "Current_Pending_Sector") { pending = $(i + 8); found = 1 }
+        if ($i == "Power_On_Hours")         { poh = $(i + 8); found = 1 }
+        if ($i == "Total_LBAs_Written")     { lba = $(i + 8); found = 1 }
       }
     }
     END {
@@ -63,10 +74,55 @@ _parse_smart() {
         written_bytes = 0
       }
       written_gb = written_bytes / 1000000000
+      if (found == "") found = 0
 
-      printf "%s %s %s %d %.1f\n", h, realloc, pending, poh, written_gb
+      printf "%s %s %s %d %.1f %d\n", h, realloc, pending, poh, written_gb, found
     }
   '
+}
+
+# _probe_smart ARGS... -> run smartctl with a timeout; preserve stdout in
+# SMART_OUT and the exit status in SMART_RC (do not use in a subshell).
+_probe_smart() {
+  SMART_OUT=$(timeout 10 smartctl "$@" 2>/dev/null)
+  SMART_RC=$?
+}
+
+# _emit_smart_disk KEY LABEL OUTPUT -> parse and emit one disk row. Returns 1
+# without emitting anything when OUTPUT has no supported SMART data.
+_emit_smart_disk() {
+  local key=$1 label=$2 out=$3
+  local parsed health realloc pending power_on_hours written_gb usable
+
+  parsed=$(_parse_smart "$out")
+  read -r health realloc pending power_on_hours written_gb usable <<< "$parsed"
+  [[ $usable == 1 ]] || return 1
+  [[ $realloc =~ ^[0-9]+$ ]] || realloc=0
+  [[ $pending =~ ^[0-9]+$ ]] || pending=0
+  [[ $power_on_hours =~ ^[0-9]+$ ]] || power_on_hours=0
+  [[ $written_gb =~ ^[0-9]+(\.[0-9]+)?$ ]] || written_gb=0.0
+
+  case $health in
+    PASSED) ;;
+    FAILED) any_failed=1 ;;
+    *) health=UNKNOWN ;;
+  esac
+
+  _emit "smart.disk.$key.health" s "$health"
+  _emit "smart.disk.$key.realloc" n "$realloc"
+  _emit "smart.disk.$key.pending" n "$pending"
+  _emit "smart.disk.$key.power_on_hours" n "$power_on_hours"
+  _emit "smart.disk.$key.written_gb" n "$written_gb"
+
+  if [[ $health == FAILED || $realloc -gt 0 || $pending -gt 0 ]]; then
+    bad=$((bad + 1))
+  fi
+  if [[ $realloc -gt 0 || $pending -gt 0 ]]; then
+    any_warn=1
+  fi
+  detail="${detail}${label}:${health,,} "
+  total=$((total + 1))
+  return 0
 }
 
 case ${1:-} in
@@ -100,9 +156,8 @@ case ${1:-} in
       (( ${#disks[@]} >= max )) && break
     done <<< "$lsblk_out"
 
-    _emit smart.disks n "${#disks[@]}"
-
     if (( ${#disks[@]} == 0 )); then
+      _emit smart.disks n 0
       _emit smart.bad_count n 0
       _emit smart.status s unknown
       _emit smart.detail s "no SMART-capable disks"
@@ -112,58 +167,51 @@ case ${1:-} in
     bad=0
     any_failed=0
     any_warn=0
-    checked=0
+    total=0
     detail=''
+    saw_direct_ok=0
 
     for dev in "${disks[@]}"; do
+      (( total >= max )) && break
       key=$(_safe_name "$dev")
-      out=$(timeout 10 smartctl -H -A "/dev/$dev" 2>/dev/null)
-      rc=$?
-      if (( rc != 0 )); then
-        _emit "smart.disk.$key.health" s UNKNOWN
-        _emit "smart.disk.$key.realloc" n 0
-        _emit "smart.disk.$key.pending" n 0
-        _emit "smart.disk.$key.power_on_hours" n 0
-        _emit "smart.disk.$key.written_gb" n 0.0
-        detail="${detail}${dev}:unknown "
+      _probe_smart -H -A "/dev/$dev"
+      if (( SMART_RC == 0 )); then
+        saw_direct_ok=1
+      fi
+      if _emit_smart_disk "$key" "$dev" "$SMART_OUT"; then
         continue
       fi
-      checked=$((checked + 1))
 
-      parsed=$(_parse_smart "$out")
-      read -r health realloc pending power_on_hours written_gb <<< "$parsed"
-      [[ $realloc =~ ^[0-9]+$ ]] || realloc=0
-      [[ $pending =~ ^[0-9]+$ ]] || pending=0
-      [[ $power_on_hours =~ ^[0-9]+$ ]] || power_on_hours=0
-      [[ $written_gb =~ ^[0-9]+(\.[0-9]+)?$ ]] || written_gb=0.0
-
-      case $health in
-        PASSED) ;;
-        FAILED) any_failed=1 ;;
-        *) health=UNKNOWN ;;
-      esac
-
-      _emit "smart.disk.$key.health" s "$health"
-      _emit "smart.disk.$key.realloc" n "$realloc"
-      _emit "smart.disk.$key.pending" n "$pending"
-      _emit "smart.disk.$key.power_on_hours" n "$power_on_hours"
-      _emit "smart.disk.$key.written_gb" n "$written_gb"
-
-      if [[ $health == FAILED || $realloc -gt 0 || $pending -gt 0 ]]; then
-        bad=$((bad + 1))
-      fi
-      if [[ $realloc -gt 0 || $pending -gt 0 ]]; then
-        any_warn=1
-      fi
-      detail="${detail}${dev}:${health,,} "
+      # The direct device may be a RAID virtual disk with no SMART of its
+      # own. Probe physical members behind a MegaRAID/PERC controller, stop
+      # after 3 consecutive misses, and reset on every usable member.
+      misses=0
+      idx=0
+      while (( idx < max && total < max && misses < 3 )); do
+        _probe_smart -d "megaraid,$idx" -H -A "/dev/$dev"
+        member_key=$(_safe_name "${dev}_${idx}")
+        if _emit_smart_disk "$member_key" "${dev}:${idx}" "$SMART_OUT"; then
+          misses=0
+        else
+          misses=$((misses + 1))
+        fi
+        idx=$((idx + 1))
+      done
     done
 
-    # If smartctl failed for every disk, the module cannot produce useful data:
-    # fail so the core preserves the previous cache (exit 4).
-    if (( checked == 0 )); then
-      exit 1
+    if (( total == 0 )); then
+      if (( saw_direct_ok == 0 )); then
+        # Every probe failed: preserve the previous cache (collector exit 4).
+        exit 1
+      fi
+      _emit smart.disks n 0
+      _emit smart.bad_count n 0
+      _emit smart.status s unavailable
+      _emit smart.detail s "no SMART data available"
+      exit 0
     fi
 
+    _emit smart.disks n "$total"
     _emit smart.bad_count n "$bad"
 
     if (( any_failed )); then
