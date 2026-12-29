@@ -49,9 +49,9 @@
                             <thead>
                                 <tr class="table-heading">
                                     <th scope="col" class="w-[40%] font-medium">Service</th>
-                                    <th scope="col" class="w-[14%] text-center font-medium">Installed</th>
-                                    <th scope="col" class="w-[14%] text-center font-medium">Enabled</th>
-                                    <th scope="col" class="w-[32%] font-medium">State</th>
+                                    <th scope="col" class="w-[20%] text-center font-medium">Installed</th>
+                                    <th scope="col" class="w-[20%] text-center font-medium">Enabled</th>
+                                    <th scope="col" class="w-[20%] text-center font-medium">State</th>
                                 </tr>
                             </thead>
                             <tbody data-mobile-list class="mobile-record-list">
@@ -77,7 +77,7 @@
                                         <td class="truncate font-mono text-[13px] text-text" title="{{ $service['name'] }}" data-label="Service">{{ $service['name'] }}</td>
                                         <td class="text-center text-[13px] {{ $installedTone }}" data-label="Installed">{{ $service['installed'] }}</td>
                                         <td class="text-center text-[13px] {{ $enabledTone }}" data-label="Enabled">{{ $service['enabled'] }}</td>
-                                        <td data-label="State">
+                                        <td class="text-center" data-label="State">
                                             <span class="inline-flex items-center gap-1.5 text-[13px] {{ $tone }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
                                                 {{ $stateLabel }}

@@ -72,8 +72,12 @@ class TableLayoutTest extends TestCase
         $this->assertStringNotContainsString('max-w-[880px]', $panel);
         $this->assertSame(2, substr_count($panel, '<x-ui.table-surface class="mt-2">'));
         $this->assertStringContainsString('w-[40%]', $panel);
-        $this->assertStringContainsString('w-[14%]', $panel);
-        $this->assertStringContainsString('w-[32%]', $panel);
+        $this->assertStringContainsString('<th scope="col" class="w-[20%] text-center font-medium">Installed</th>', $panel);
+        $this->assertStringContainsString('<th scope="col" class="w-[20%] text-center font-medium">Enabled</th>', $panel);
+        $this->assertStringContainsString('<th scope="col" class="w-[20%] text-center font-medium">State</th>', $panel);
+        $this->assertStringContainsString('<td class="text-center" data-label="State">', $panel);
+        $this->assertStringNotContainsString('w-[14%]', $panel);
+        $this->assertStringNotContainsString('w-[32%]', $panel);
         $this->assertStringContainsString('w-[92px]', $panel);
 
         $modules = File::get(resource_path('views/livewire/servers/tabs/modules.blade.php'));
