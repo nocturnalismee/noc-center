@@ -195,4 +195,42 @@ printf '%s\n' "$out" | grep -q '^smart.disk\.' && exit 1
 PATH="$tmp/bin:$PATH" agent/collector.sh --module smart --config "$tmp/agent.conf" --run-dir "$tmp/run"
 grep -q '^smart.status	s	unavailable$' "$tmp/state/cache/smart.metrics" || exit 1
 
+# UNKNOWN! health without supported attributes is not usable data. Do not emit
+# a fake zero-valued disk or overwrite the previous cache.
+cp "$tmp/state/cache/smart.metrics" "$tmp/cache.before"
+cat > "$tmp/bin/smartctl" <<'EOF'
+#!/bin/bash
+case "$*" in
+  "-H -A /dev/sda")
+    printf 'SMART overall-health self-assessment test result: UNKNOWN!\n'
+    exit 4
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+EOF
+chmod +x "$tmp/bin/smartctl"
+rc=0
+PATH="$tmp/bin:$PATH" agent/collector.sh --module smart --config "$tmp/agent.conf" --run-dir "$tmp/run" || rc=$?
+[ "$rc" -eq 4 ] || exit 1
+cmp -s "$tmp/state/cache/smart.metrics" "$tmp/cache.before" || exit 1
+
+# A shared probe budget prevents fallback probes from stacking past the outer
+# module timeout when smartctl hangs on the direct device.
+cp "$tmp/state/cache/smart.metrics" "$tmp/cache.before"
+rm -f "$tmp/smartctl.log"
+cat > "$tmp/bin/smartctl" <<EOF
+#!/bin/bash
+printf '%s\n' "\$*" >> "$tmp/smartctl.log"
+exec sleep 2
+EOF
+chmod +x "$tmp/bin/smartctl"
+rc=0
+SMART_PROBE_BUDGET=1 PATH="$tmp/bin:$PATH" agent/collector.sh --module smart --config "$tmp/agent.conf" --run-dir "$tmp/run" || rc=$?
+[ "$rc" -eq 4 ] || exit 1
+grep -q '^-H -A /dev/sda$' "$tmp/smartctl.log" || exit 1
+grep -q -- 'megaraid' "$tmp/smartctl.log" && exit 1
+cmp -s "$tmp/state/cache/smart.metrics" "$tmp/cache.before" || exit 1
+
 echo "smart_test: PASS"

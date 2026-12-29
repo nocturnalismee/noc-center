@@ -38,7 +38,7 @@ _parse_smart() {
   printf '%s\n' "$out" | awk '
     /SMART overall-health self-assessment test result:/ {
       h = $NF
-      found = 1
+      if (h == "PASSED" || h == "FAILED") found = 1
     }
     /Power On Hours:/ {
       poh = $4
@@ -81,10 +81,21 @@ _parse_smart() {
   '
 }
 
-# _probe_smart ARGS... -> run smartctl with a timeout; preserve stdout in
-# SMART_OUT and the exit status in SMART_RC (do not use in a subshell).
+# _probe_smart ARGS... -> run smartctl within the shared collection budget;
+# preserve stdout in SMART_OUT and the exit status in SMART_RC (do not use in
+# a subshell). Each call is capped at 10s, and no fallback probe starts after
+# the deadline so stacked timeouts cannot exceed the outer module timeout.
 _probe_smart() {
-  SMART_OUT=$(timeout 10 smartctl "$@" 2>/dev/null)
+  local remaining timeout_s
+  remaining=$((_probe_deadline - $(date +%s)))
+  if (( remaining <= 0 )); then
+    SMART_OUT=''
+    SMART_RC=124
+    return 0
+  fi
+  timeout_s=10
+  (( remaining < timeout_s )) && timeout_s=$remaining
+  SMART_OUT=$(timeout "$timeout_s" smartctl "$@" 2>/dev/null)
   SMART_RC=$?
 }
 
@@ -141,6 +152,14 @@ case ${1:-} in
 
     max=${SMART_MAX_DISKS:-32}
     [[ $max =~ ^[0-9]+$ ]] || max=32
+
+    # Keep smartctl work below the collector's 240s module timeout. The
+    # override is useful for tests and unusually slow controllers.
+    probe_budget=${SMART_PROBE_BUDGET:-180}
+    [[ $probe_budget =~ ^[0-9]+$ ]] || probe_budget=180
+    (( probe_budget >= 1 )) || probe_budget=180
+    (( probe_budget <= 220 )) || probe_budget=220
+    _probe_deadline=$(( $(date +%s) + probe_budget ))
 
     # Enumerate whole disks: keep TYPE=disk, skip virtual/optical devices, and
     # cap the number of disks we probe at SMART_MAX_DISKS.

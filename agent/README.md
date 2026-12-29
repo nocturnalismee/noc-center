@@ -489,7 +489,10 @@ scans `smartctl -d megaraid,N -H -A /dev/<disk>` indices and reports each
 physical member (for example `sda_0`, shown as `sda:0`). A nonzero `smartctl`
 exit status is accepted when stdout contains a supported health line,
 attribute, or NVMe counter, because PERC firmware can return 4 while emitting
-complete data. If no usable disk is found but the direct probe succeeded, the
+complete data. All `smartctl` probes share a 180s budget
+(`SMART_PROBE_BUDGET`, clamped to 1–220s), so stacked fallback timeouts stay
+under the collector's 240s module limit. If no usable disk is found but the
+direct probe succeeded, the
 module reports `smart.status=unavailable` with no disk rows; it does not emit
 zero-valued unknown disks. `power_on_hours` and `written_gb` are `0` when the
 drive does not report them. `written_gb` is lifetime bytes written (NVMe
