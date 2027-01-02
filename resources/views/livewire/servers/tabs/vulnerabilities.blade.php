@@ -1,7 +1,7 @@
 @php
     $latest = $vulnerability['latest'] ?? null;
     $completed = $vulnerability['completed'] ?? null;
-    $findings = $vulnerability['findings'] ?? [];
+    $groups = $vulnerability['finding_groups'] ?? [];
     $clean = $vulnerability['clean'] ?? false;
     $showPreviousNote = $latest !== null && $completed !== null && $latest->getKey() !== $completed->getKey();
 @endphp
@@ -94,65 +94,66 @@
                     The latest inventory completed scanning with full coverage and no matching findings.
                 </p>
             </x-ui.notice>
-        @elseif ($findings !== [])
+        @elseif ($groups !== [])
             <x-ui.table-surface class="mt-4">
                 <div class="overflow-x-auto">
                     <table class="data-table table-responsive vulnerability-findings-table">
-                        <caption class="sr-only">Server vulnerability findings sorted by risk priority</caption>
+                        <caption class="sr-only">Server vulnerability advisories grouped by advisory and sorted by risk priority</caption>
                         <thead>
                             <tr class="table-heading">
-                                <th scope="col" class="font-medium">Package</th>
-                                <th scope="col" class="font-medium">Installed</th>
-                                <th scope="col" class="font-medium">Fixed</th>
+                                <th scope="col" class="font-medium">Advisory</th>
+                                <th scope="col" class="font-medium">Affected packages</th>
                                 <th scope="col" class="font-medium">Risk</th>
                                 <th scope="col" class="text-right font-medium">EPSS</th>
-                                <th scope="col" class="font-medium">Advisory</th>
                                 <th scope="col" class="font-medium">References</th>
                             </tr>
                         </thead>
                         <tbody data-mobile-list class="mobile-record-list">
-                            @foreach ($findings as $finding)
+                            @foreach ($groups as $group)
                                 <tr class="mobile-record align-top text-[13px]">
-                                    <td data-label="Package">
-                                        <span class="font-mono text-[12px] text-text">{{ $finding['package'] }}</span>
-                                    </td>
-                                    <td data-label="Installed">
-                                        <span class="font-mono text-[12px] text-text-sub">{{ $finding['installed'] }}</span>
-                                    </td>
-                                    <td data-label="Fixed">
-                                        <span class="font-mono text-[12px] text-text-sub">{{ $finding['fixed'] }}</span>
-                                    </td>
-                                    <td data-label="Risk">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            @if ($finding['is_kev'])
-                                                <span class="rounded border border-critical px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-critical">KEV</span>
-                                            @endif
-                                            <span class="font-medium {{ $finding['severity_tone'] }}">{{ $finding['severity'] }}</span>
-                                            <span class="font-mono text-[11px] text-text-muted">CVSS {{ $finding['cvss'] }}</span>
-                                        </div>
-                                    </td>
-                                    <td data-label="EPSS" class="text-right font-mono text-[12px] text-text-sub">
-                                        {{ $finding['epss'] }}
-                                    </td>
                                     <td data-label="Advisory">
-                                        <p class="font-mono text-[12px] text-text">{{ $finding['advisory_id'] }}</p>
-                                        <p class="mt-0.5 break-words text-[12px] text-text-sub">{{ $finding['title'] }}</p>
-                                        @if ($finding['cve_ids'] !== [])
+                                        <p class="font-mono text-[12px] text-text">{{ $group['advisory_id'] }}</p>
+                                        <p class="mt-0.5 break-words text-[12px] text-text-sub">{{ $group['title'] }}</p>
+                                        @if ($group['cve_ids'] !== [])
                                             <p class="mt-1 flex flex-wrap gap-1.5">
-                                                @foreach ($finding['cve_ids'] as $cve)
+                                                @foreach ($group['cve_ids'] as $cve)
                                                     <span class="font-mono text-[11px] text-text-muted">{{ $cve }}</span>
                                                 @endforeach
                                             </p>
                                         @endif
                                     </td>
+                                    <td data-label="Affected packages">
+                                        <div class="vulnerability-packages">
+                                            @foreach ($group['packages'] as $package)
+                                                <div class="vulnerability-package">
+                                                    <span class="font-mono text-[12px] text-text">{{ $package['package'] }}</span>
+                                                    <span class="font-mono text-[11px] text-text-muted">
+                                                        {{ $package['installed'] }} → {{ $package['fixed'] }}
+                                                    </span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </td>
+                                    <td data-label="Risk">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            @if ($group['is_kev'])
+                                                <span class="rounded border border-critical px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-critical">KEV</span>
+                                            @endif
+                                            <span class="font-medium {{ $group['severity_tone'] }}">{{ $group['severity'] }}</span>
+                                            <span class="font-mono text-[11px] text-text-muted">CVSS {{ $group['cvss'] }}</span>
+                                        </div>
+                                    </td>
+                                    <td data-label="EPSS" class="text-right font-mono text-[12px] text-text-sub">
+                                        {{ $group['epss'] }}
+                                    </td>
                                     <td data-label="References">
-                                        @if ($finding['references'] !== [])
+                                        @if ($group['references'] !== [])
                                             <details class="vulnerability-references">
                                                 <summary class="text-[12px] font-medium text-focus hover:underline">
-                                                    References ({{ count($finding['references']) }})
+                                                    References ({{ count($group['references']) }})
                                                 </summary>
                                                 <div class="vulnerability-references__list space-y-1">
-                                                    @foreach ($finding['references'] as $reference)
+                                                    @foreach ($group['references'] as $reference)
                                                         <a
                                                             href="{{ $reference }}"
                                                             target="_blank"
@@ -175,10 +176,10 @@
                 </div>
             </x-ui.table-surface>
 
-            @if (($vulnerability['findings_paginator'] ?? null) && $vulnerability['findings_paginator']->total() > 0)
+            @if (($vulnerability['groups_paginator'] ?? null) && $vulnerability['groups_paginator']->total() > 0)
                 <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-[12px] text-text-muted">
-                    <p>Showing {{ $vulnerability['findings_paginator']->firstItem() }}–{{ $vulnerability['findings_paginator']->lastItem() }} of {{ $vulnerability['findings_paginator']->total() }}</p>
-                    <div>{{ $vulnerability['findings_paginator']->withQueryString()->links() }}</div>
+                    <p>Showing {{ $vulnerability['groups_paginator']->firstItem() }}–{{ $vulnerability['groups_paginator']->lastItem() }} of {{ $vulnerability['groups_paginator']->total() }}</p>
+                    <div>{{ $vulnerability['groups_paginator']->withQueryString()->links() }}</div>
                 </div>
             @endif
         @else

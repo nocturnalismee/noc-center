@@ -85,11 +85,10 @@ class Show extends Component
         if ($tab === 'vulnerabilities') {
             $latestInventory = $this->server->latestInventory()->first();
             $completedInventory = $this->server->latestCompletedInventory()->first();
-            $findingsPaginator = $completedInventory !== null
-                ? $completedInventory->findings()->priorityOrdered()->paginate(25)
-                : null;
-            $findings = $findingsPaginator?->getCollection() ?? collect();
-            $advisoryIds = $findings->pluck('advisory_id')->unique();
+            $findingsCollection = $completedInventory !== null
+                ? $completedInventory->findings()->priorityOrdered()->get()
+                : collect();
+            $advisoryIds = $findingsCollection->pluck('advisory_id')->unique();
             $advisories = VulnerabilityAdvisory::query()
                 ->whereIn('advisory_id', $advisoryIds)
                 ->get()
@@ -101,6 +100,26 @@ class Show extends Component
                 ->get()
                 ->keyBy('advisory_id');
 
+            $findingGroups = VulnerabilityPresenter::groupedFindingRows(
+                $findingsCollection,
+                $advisories,
+                $ovalDefinitions,
+            );
+            $page = max(1, (int) $this->getPage());
+            $pageGroups = array_slice($findingGroups, ($page - 1) * 25, 25);
+            $groupsPaginator = $completedInventory !== null
+                ? new \Illuminate\Pagination\LengthAwarePaginator(
+                    $pageGroups,
+                    count($findingGroups),
+                    25,
+                    $page,
+                    [
+                        'path' => request()->url(),
+                        'query' => request()->query(),
+                    ],
+                )
+                : null;
+
             $latest = $latestInventory;
             $completed = $completedInventory;
             $clean = $latest !== null
@@ -108,13 +127,13 @@ class Show extends Component
                 && $latest->getKey() === $completed->getKey()
                 && $latest->scan_status === 'completed'
                 && $latest->coverage === 'full'
-                && ($findingsPaginator?->total() ?? 0) === 0;
+                && $findingsCollection->isEmpty();
 
             $vulnerability = [
                 'latest' => $latest,
                 'completed' => $completed,
-                'findings' => VulnerabilityPresenter::findingRows($findings, $advisories, $ovalDefinitions),
-                'findings_paginator' => $findingsPaginator,
+                'finding_groups' => $pageGroups,
+                'groups_paginator' => $groupsPaginator,
                 'clean' => $clean,
             ];
         }

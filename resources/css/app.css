@@ -682,41 +682,52 @@
 
     .vulnerability-findings-table th:nth-child(1),
     .vulnerability-findings-table td:nth-child(1) {
-        width: 12%;
+        width: 30%;
     }
 
     .vulnerability-findings-table th:nth-child(2),
     .vulnerability-findings-table td:nth-child(2) {
-        width: 14%;
+        width: 32%;
     }
 
     .vulnerability-findings-table th:nth-child(3),
     .vulnerability-findings-table td:nth-child(3) {
-        width: 14%;
+        width: 22%;
     }
 
     .vulnerability-findings-table th:nth-child(4),
     .vulnerability-findings-table td:nth-child(4) {
-        width: 14%;
+        width: 8%;
     }
 
     .vulnerability-findings-table th:nth-child(5),
     .vulnerability-findings-table td:nth-child(5) {
-        width: 6%;
-    }
-
-    .vulnerability-findings-table th:nth-child(6),
-    .vulnerability-findings-table td:nth-child(6) {
-        width: 25%;
-    }
-
-    .vulnerability-findings-table th:nth-child(7),
-    .vulnerability-findings-table td:nth-child(7) {
-        width: 15%;
+        width: 8%;
     }
 
     .vulnerability-findings-table td {
         overflow-wrap: anywhere;
+    }
+
+    .vulnerability-packages {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .vulnerability-package {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 2px 8px;
+        padding-top: 6px;
+        border-top: 1px solid var(--divider);
+    }
+
+    .vulnerability-package:first-child {
+        padding-top: 0;
+        border-top: 0;
     }
 
     .vulnerability-references summary {

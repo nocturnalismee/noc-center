@@ -24,6 +24,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Server Vulnerabilities tab groups findings by advisory, showing aggregate risk and all affected packages in one row, preserving priority ordering and paginating groups 25 per page.
 - Vulnerability scanning UI paginates large finding lists, collapses long reference lists, lays out the server findings table without horizontal blowout, aligns the fleet summary strip to four columns, and makes fleet server rows clickable to the server Vulnerabilities tab.
 - Vulnerability scan jobs allow up to 240 seconds within the queue retry window, and OVAL evaluation indexes packages by name so large inventories do not time out.
 - SMART reports with no usable disk data now show `Unavailable` instead of `Healthy` with zeroed counters, and the Modules tab keeps rendering that state.

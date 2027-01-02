@@ -257,12 +257,12 @@ class ServerVulnerabilitiesTabTest extends TestCase
             'coverage' => 'full',
             'scanned_at' => now()->subMinutes(20),
         ]);
-        $this->advisory('ADV-REF', 'Advisory with references', ['https://example.test/one']);
+        $this->advisory('AAA-REF', 'Advisory with references', ['https://example.test/one']);
 
         for ($i = 1; $i <= 30; $i++) {
             $package = sprintf('pkg-page-%02d', $i);
             $this->finding($server, $inventory, [
-                'advisory_id' => $i === 1 ? 'ADV-REF' : sprintf('ADV-PAGE-%02d', $i),
+                'advisory_id' => $i === 1 ? 'AAA-REF' : sprintf('ADV-PAGE-%02d', $i),
                 'package_name' => $package,
                 'installed_version' => '1.0.0',
                 'fixed_version' => '1.0.1',
@@ -306,6 +306,46 @@ class ServerVulnerabilitiesTabTest extends TestCase
             ->assertSee('Coverage unsupported')
             ->assertSee('This distribution is not supported by OSV.')
             ->assertDontSee('No known vulnerabilities');
+    }
+
+    public function test_findings_are_grouped_by_advisory_with_affected_packages(): void
+    {
+        $server = $this->server();
+        $inventory = $this->inventory($server, [
+            'scan_status' => 'completed',
+            'coverage' => 'full',
+            'scanned_at' => now()->subMinutes(20),
+        ]);
+        $this->advisory('ADV-KERNEL', 'Kernel security update', ['https://example.test/kernel']);
+        $this->advisory('ADV-OTHER', 'Other package advisory', []);
+
+        foreach (['kernel-core', 'kernel-devel'] as $package) {
+            $this->finding($server, $inventory, [
+                'advisory_id' => 'ADV-KERNEL',
+                'package_name' => $package,
+                'installed_version' => '5.14.0-362.el9',
+                'fixed_version' => '5.14.0-427.el9',
+                'cve_ids' => ['CVE-2026-4000'],
+            ]);
+        }
+        $this->finding($server, $inventory, [
+            'advisory_id' => 'ADV-OTHER',
+            'package_name' => 'openssl',
+            'installed_version' => '1:3.0.1-40.el9',
+            'fixed_version' => '1:3.0.1-41.el9',
+        ]);
+
+        $response = $this->actingAs(User::factory()->create())
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'vulnerabilities']))
+            ->assertOk()
+            ->assertSee('Affected packages')
+            ->assertSee('kernel-core')
+            ->assertSee('kernel-devel')
+            ->assertSee('5.14.0-362.el9')
+            ->assertSee('5.14.0-427.el9')
+            ->assertSee('ADV-OTHER');
+
+        $this->assertSame(1, substr_count($response->getContent(), 'ADV-KERNEL'));
     }
 
     /**

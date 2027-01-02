@@ -489,10 +489,12 @@ Application packages (Composer, npm, Python, panels) are out of scope.
   the UI. Both rely on the configured scheduler and queue worker.
 - **UI:** **Fleet → Vulnerabilities** shows fleet summary counts, feed freshness,
   and per-server coverage/scan state. Each server's **Vulnerabilities** tab
-  lists findings sorted by known-exploited first, then EPSS descending (nulls
-  last), then CVSS/severity descending, with package, installed/fixed versions,
-  CVE/advisory, title, KEV badge, numeric EPSS, severity/CVSS, and safe external
-  reference links. Viewers can read both pages.
+  groups findings by advisory and lists groups sorted by known-exploited first,
+  then EPSS descending (nulls last), then CVSS/severity descending. Each group
+  shows aggregate risk, all affected installed packages with installed/fixed
+  versions, CVE list, title, KEV badge, numeric EPSS, severity/CVSS, and
+  collapsed safe external reference links; groups are paginated 25 per page.
+  Viewers can read both pages.
 
 Manual operations:
 
