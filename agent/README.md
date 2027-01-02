@@ -198,7 +198,7 @@ What it installs:
 | `/etc/noc-agent/token` | 600 | Server token (kept if it exists) |
 | `/var/lib/noc-agent/` | 700 | Agent ID and module cache |
 | `/var/lib/noc-agent/cache/` | 700 | `<module>.metrics` files, mode 600 |
-| `/etc/systemd/system/noc-agent{,-sm,-diskquota,-imunify,-inventory}.*` | 644 | Services and timers |
+| `/etc/systemd/system/noc-agent.service`, `noc-agent@.service`, `noc-agent{,-smart,-diskquota,-imunify,-inventory}.timer`, `noc-agent-inventory.service` | 644 | Services and timers |
 
 Steps performed: dependency check → directories → scripts → units (the main
 service and module template are rendered with the install prefix, the main

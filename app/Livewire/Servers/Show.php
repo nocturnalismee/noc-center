@@ -4,6 +4,7 @@ namespace App\Livewire\Servers;
 
 use App\Models\AuditEvent;
 use App\Models\MetricSample;
+use App\Models\OvalDefinition;
 use App\Models\Server;
 use App\Models\User;
 use App\Models\VulnerabilityAdvisory;
@@ -79,8 +80,15 @@ class Show extends Component
             $findings = $completedInventory !== null
                 ? $completedInventory->findings()->priorityOrdered()->get()
                 : collect();
+            $advisoryIds = $findings->pluck('advisory_id')->unique();
             $advisories = VulnerabilityAdvisory::query()
-                ->whereIn('advisory_id', $findings->pluck('advisory_id')->unique())
+                ->whereIn('advisory_id', $advisoryIds)
+                ->get()
+                ->keyBy('advisory_id');
+            $ovalDefinitions = OvalDefinition::query()
+                ->whereIn('advisory_id', $advisoryIds)
+                ->whereHas('feed', fn ($query) => $query->where('active', true))
+                ->orderByDesc('updated_at')
                 ->get()
                 ->keyBy('advisory_id');
 
@@ -96,7 +104,7 @@ class Show extends Component
             $vulnerability = [
                 'latest' => $latest,
                 'completed' => $completed,
-                'findings' => VulnerabilityPresenter::findingRows($findings, $advisories),
+                'findings' => VulnerabilityPresenter::findingRows($findings, $advisories, $ovalDefinitions),
                 'clean' => $clean,
             ];
         }

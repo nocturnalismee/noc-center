@@ -14,6 +14,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - OS package vulnerability scanning: agents send a daily RPM/dpkg inventory to `POST /api/v1/inventory`; the panel scans it against OSV.dev, enriches findings with CISA KEV and FIRST EPSS, and evaluates CloudLinux OVAL 8/9/10 feeds.
 - Fleet **Vulnerabilities** page with summary cards, feed freshness, per-server coverage and scan state, and a server **Vulnerabilities** tab with priority-sorted findings (KEV first, then EPSS and CVSS/severity), package versions, CVE/advisory details, and safe references.
 - Scheduled `vulnerabilities:sync-feeds` and `vulnerabilities:rescan` commands/jobs, plus a daily `noc-agent-inventory.timer` upload unit.
+- Vulnerability scanning keeps the last completed findings when a rescan or enrichment fails, retries HTTP 429 inventory uploads, filters removed dpkg packages, and safely upgrades installs that predate the inventory units.
 
 ### Changed
 

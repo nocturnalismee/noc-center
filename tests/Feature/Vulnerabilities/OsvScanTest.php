@@ -9,11 +9,13 @@ use App\Models\ServerInventory;
 use App\Models\ServerPackage;
 use App\Models\VulnerabilityAdvisory;
 use App\Models\VulnerabilityFinding;
+use App\Services\Vulnerabilities\FindingEnricher;
 use App\Services\Vulnerabilities\OsvScanner;
 use App\Services\Vulnerabilities\ScanRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use Tests\TestCase;
 
 class OsvScanTest extends TestCase
@@ -327,6 +329,137 @@ class OsvScanTest extends TestCase
         $this->assertNotNull($current->scan_error);
         $this->assertSame('completed', $previous->scan_status);
         $this->assertDatabaseHas('vulnerability_findings', ['id' => $previousFinding->id]);
+    }
+
+    public function test_scanner_rejects_short_querybatch_results_without_caching(): void
+    {
+        $inventory = $this->inventory([], [
+            ['name' => 'openssl', 'version' => '1:3.0.1-40.el9'],
+        ]);
+
+        Http::fake([
+            'https://api.osv.dev/v1/querybatch' => Http::response(['results' => []], 200),
+        ]);
+
+        try {
+            app(OsvScanner::class)->scan($inventory);
+            $this->fail('A short querybatch result should throw.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('result count', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('osv_query_cache', 0);
+    }
+
+    public function test_scanner_aborts_when_pagination_never_ends_and_does_not_cache_truncated_results(): void
+    {
+        $inventory = $this->inventory([], [
+            ['name' => 'openssl', 'version' => '1:3.0.1-40.el9'],
+        ]);
+
+        Http::fake([
+            'https://api.osv.dev/v1/querybatch' => Http::response(['results' => [[
+                'vulns' => [['id' => 'ALSA-2026:0001']],
+                'next_page_token' => 'next',
+            ]]], 200),
+        ]);
+
+        try {
+            app(OsvScanner::class)->scan($inventory);
+            $this->fail('Endless pagination should throw.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('pagination limit', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('osv_query_cache', 0);
+    }
+
+    public function test_advisory_fixed_version_ignores_non_ecosystem_ranges(): void
+    {
+        $inventory = $this->inventory([], [
+            ['name' => 'openssl', 'version' => '1:3.0.1-40.el9'],
+        ]);
+
+        Http::fake([
+            'https://api.osv.dev/v1/querybatch' => Http::response(['results' => [[
+                'vulns' => [['id' => 'ALSA-2026:0001']],
+            ]]], 200),
+            'https://api.osv.dev/v1/vulns/ALSA-2026:0001' => Http::response($this->advisory('ALSA-2026:0001', [
+                'affected' => [[
+                    'package' => ['ecosystem' => 'AlmaLinux:9', 'name' => 'openssl'],
+                    'ranges' => [
+                        [
+                            'type' => 'GIT',
+                            'events' => [
+                                ['introduced' => '0'],
+                                ['fixed' => '1:3.0.1-41.el9'],
+                            ],
+                        ],
+                        [
+                            'type' => 'ECOSYSTEM',
+                            'events' => [
+                                ['introduced' => '0'],
+                                ['fixed' => '1:3.0.1-42.el9'],
+                            ],
+                        ],
+                    ],
+                ]],
+            ]), 200),
+        ]);
+
+        $result = app(OsvScanner::class)->scan($inventory);
+
+        $this->assertCount(1, $result['findings']);
+        $this->assertSame('1:3.0.1-42.el9', $result['findings'][0]['fixed_version']);
+    }
+
+    public function test_runner_preserves_completed_inventory_and_findings_when_rescan_fails(): void
+    {
+        $inventory = $this->inventory([
+            'scan_status' => 'completed',
+            'scanned_at' => now()->subHour(),
+        ], [
+            ['name' => 'openssl', 'version' => '1:3.0.1-40.el9'],
+        ]);
+        $finding = VulnerabilityFinding::query()->create([
+            'server_id' => $inventory->server_id,
+            'server_inventory_id' => $inventory->id,
+            'advisory_id' => 'ALSA-2026:0001',
+            'package_name' => 'openssl',
+            'installed_version' => '1:3.0.1-40.el9',
+            'cve_ids' => ['CVE-2024-1111'],
+        ]);
+        $scannedAt = $inventory->scanned_at;
+
+        Http::fake([
+            'https://api.osv.dev/v1/querybatch' => Http::response(['error' => 'unavailable'], 500),
+        ]);
+
+        app(ScanRunner::class)->run($inventory);
+
+        $inventory->refresh();
+        $this->assertSame('completed', $inventory->scan_status);
+        $this->assertTrue($inventory->scanned_at->equalTo($scannedAt));
+        $this->assertDatabaseHas('vulnerability_findings', ['id' => $finding->id]);
+        $this->assertSame(1, VulnerabilityFinding::query()->count());
+    }
+
+    public function test_runner_does_not_fail_scan_when_enrichment_throws(): void
+    {
+        $inventory = $this->inventory([], []);
+        $this->mock(FindingEnricher::class, function ($mock): void {
+            $mock->shouldReceive('refreshAll')->once()->andThrow(new RuntimeException('enrichment failed'));
+        });
+
+        Http::fake([
+            'https://api.osv.dev/v1/querybatch' => Http::response(['results' => []], 200),
+        ]);
+
+        app(ScanRunner::class)->run($inventory);
+
+        $inventory->refresh();
+        $this->assertSame('completed', $inventory->scan_status);
+        $this->assertNull($inventory->scan_error);
     }
 
     public function test_scan_job_invokes_runner_with_serialized_inventory_id(): void

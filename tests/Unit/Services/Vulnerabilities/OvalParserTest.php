@@ -34,6 +34,28 @@ class OvalParserTest extends TestCase
         $this->assertSame(1, $result['skipped_reasons']['unsupported_test'] ?? 0);
     }
 
+    public function test_parser_preserves_negate_and_flags_missing_or_unsupported_criteria(): void
+    {
+        $supported = app(OvalParser::class)->parseFile(base_path('tests/Fixtures/oval/supported-edge-cases.xml'));
+        $definitions = collect($supported['definitions'])->keyBy('definition_id');
+        $negate = $definitions['oval:org.cloudlinux.clsa:def:2026130001'];
+        $this->assertTrue($negate['criteria']['children'][1]['negate']);
+        $this->assertSame(0, $supported['skipped_count']);
+
+        $unsupported = app(OvalParser::class)->parseFile(base_path('tests/Fixtures/oval/unsupported-cases.xml'));
+        $this->assertSame(3, $unsupported['definition_count']);
+        $this->assertSame(3, $unsupported['skipped_count']);
+        $this->assertSame(1, $unsupported['skipped_reasons']['unsupported_criteria'] ?? 0);
+        $this->assertSame(1, $unsupported['skipped_reasons']['missing_criteria'] ?? 0);
+        $this->assertSame(1, $unsupported['skipped_reasons']['unsupported_state'] ?? 0);
+
+        $byId = collect($unsupported['definitions'])->keyBy('definition_id');
+        $this->assertTrue($byId['oval:org.cloudlinux.clsa:def:2026140001']['skipped']);
+        $this->assertSame('unsupported criteria element', $byId['oval:org.cloudlinux.clsa:def:2026140001']['skip_reason']);
+        $this->assertSame('missing criteria', $byId['oval:org.cloudlinux.clsa:def:2026140002']['skip_reason']);
+        $this->assertSame('unsupported test state', $byId['oval:org.cloudlinux.clsa:def:2026140003']['skip_reason']);
+    }
+
     public function test_invalid_xml_throws_without_partial_output(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'oval');

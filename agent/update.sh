@@ -139,7 +139,9 @@ restore() {
   cp -a -- "$backup/token" "$TOKEN_FILE"
 
   for unit in "${UNITS[@]}"; do
-    cp -a -- "$backup/$unit" "$UNIT_DIR/$unit"
+    if [[ -f $backup/$unit ]]; then
+      cp -a -- "$backup/$unit" "$UNIT_DIR/$unit"
+    fi
   done
 
   systemctl_do daemon-reload || _warn "rollback: daemon-reload failed"
@@ -241,7 +243,9 @@ main() {
 
   local unit
   for unit in "${UNITS[@]}"; do
-    cp -a -- "$UNIT_DIR/$unit" "$backup/$unit"
+    if [[ -f $UNIT_DIR/$unit ]]; then
+      cp -a -- "$UNIT_DIR/$unit" "$backup/$unit"
+    fi
   done
 
   _log "backup: $backup"

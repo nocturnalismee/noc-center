@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Ui;
 
+use App\Models\OvalDefinition;
+use App\Models\OvalFeed;
 use App\Models\Server;
 use App\Models\ServerInventory;
 use App\Models\User;
@@ -105,6 +107,58 @@ class ServerVulnerabilitiesTabTest extends TestCase
             ->assertSee('High')
             ->assertSee('href="https://example.test/advisory"', false)
             ->assertSee('rel="noopener noreferrer"', false)
+            ->assertDontSee('javascript:alert', false);
+    }
+
+    public function test_oval_finding_uses_definition_title_and_safe_references_when_no_advisory_row_exists(): void
+    {
+        $server = $this->server();
+        $inventory = $this->inventory($server, [
+            'os_id' => 'cloudlinux',
+            'os_pretty_name' => 'CloudLinux 9',
+            'scan_status' => 'completed',
+            'coverage' => 'limited',
+            'coverage_reason' => 'Some OVAL definitions use unsupported tests.',
+            'scanned_at' => now()->subMinutes(20),
+        ]);
+        $feed = OvalFeed::query()->create([
+            'family' => 'cloudlinux',
+            'major' => 9,
+            'schema_version' => '5.10',
+            'definition_count' => 1,
+            'skipped_count' => 0,
+            'skipped_reasons' => [],
+            'synced_at' => now(),
+            'active' => true,
+        ]);
+        OvalDefinition::query()->create([
+            'oval_feed_id' => $feed->id,
+            'definition_id' => 'oval:org.cloudlinux.clsa:def:2026130001',
+            'advisory_id' => 'CLSA-2026:130001',
+            'title' => 'CLSA-2026:130001: openssl security update (Important)',
+            'description' => 'openssl security update',
+            'severity' => 'high',
+            'cvss_score' => 8.1,
+            'cve_ids' => ['CVE-2026-1301'],
+            'references' => [
+                ['id' => 'CVE-2026-1301', 'source' => 'CVE', 'url' => 'https://example.test/oval-ref'],
+                ['id' => 'bad', 'source' => 'CVE', 'url' => 'javascript:alert(1)'],
+            ],
+            'criteria' => [],
+            'skipped' => false,
+        ]);
+        $this->finding($server, $inventory, [
+            'advisory_id' => 'CLSA-2026:130001',
+            'package_name' => 'openssl',
+            'installed_version' => '1:3.0.1-40.el9',
+            'cve_ids' => ['CVE-2026-1301'],
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'vulnerabilities']))
+            ->assertOk()
+            ->assertSee('CLSA-2026:130001: openssl security update (Important)')
+            ->assertSee('href="https://example.test/oval-ref"', false)
             ->assertDontSee('javascript:alert', false);
     }
 

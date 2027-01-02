@@ -117,15 +117,23 @@ _collect_rpm() {
 _collect_dpkg() {
   local out=$1 raw
   raw="$TMP_WORK/dpkg.raw"
-  if ! dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\t${source:Package}\t${source:Version}\n' > "$raw" 2>/dev/null; then
+  if ! dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\t${Version}\t${Architecture}\t${source:Package}\t${source:Version}\n' > "$raw" 2>/dev/null; then
     return 1
   fi
   awk -F '\t' 'BEGIN { OFS="\t" }
-    NF >= 3 && $1 != "" && $2 != "" {
-      source_name = (NF >= 4 && $4 != "") ? $4 : $1
-      source_version = (NF >= 5 && $5 != "") ? $5 : $2
-      print $1, $2, $3, source_name, source_version
+    $1 ~ /^ii/ && NF >= 4 && $2 != "" && $3 != "" {
+      source_name = (NF >= 5 && $5 != "") ? $5 : $2
+      source_version = (NF >= 6 && $6 != "") ? $6 : $3
+      print $2, $3, $4, source_name, source_version
     }' "$raw" > "$out"
+}
+
+# _curl_quote VALUE -> VALUE escaped for a quoted curl config value.
+_curl_quote() {
+  local value=${1-}
+  value=${value//\\/\\\\}
+  value=${value//\"/\\\"}
+  printf '%s' "$value"
 }
 
 # _write_payload SYSTEM_OS_ID ... PACKAGES_FILE PAYLOAD -> build schema-v1 JSON.
@@ -175,9 +183,9 @@ _post_inventory() {
   old_umask=$(umask)
   umask 077
   {
-    printf 'url = "%s"\n' "$INVENTORY_URL"
+    printf 'url = "%s"\n' "$(_curl_quote "$INVENTORY_URL")"
     printf 'request = "POST"\n'
-    printf 'header = "Authorization: Bearer %s"\n' "$SERVER_TOKEN"
+    printf 'header = "Authorization: Bearer %s"\n' "$(_curl_quote "$SERVER_TOKEN")"
     printf 'header = "Content-Type: application/json"\n'
     printf 'header = "Accept: application/json"\n'
     printf 'header = "User-Agent: noc-agent/%s"\n' "$AGENT_VERSION"
@@ -188,7 +196,7 @@ _post_inventory() {
       printf 'proto = "=https"\n'
     fi
     printf 'tlsv1.2\n'
-    printf 'data-binary = "@%s"\n' "$payload"
+    printf 'data-binary = "@%s"\n' "$(_curl_quote "$payload")"
     printf 'write-out = "%%{http_code}"\n'
     printf 'silent\n'
     printf 'show-error\n'
@@ -216,6 +224,8 @@ _post_inventory() {
     case $code in
       2??)
         return 0
+        ;;
+      429)
         ;;
       4??)
         _err "inventory: rejected (HTTP $code); not retrying"

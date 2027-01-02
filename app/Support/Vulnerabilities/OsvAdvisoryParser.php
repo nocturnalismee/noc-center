@@ -136,6 +136,12 @@ final class OsvAdvisoryParser
                     continue;
                 }
 
+                // OSV GIT/SEMVER ranges use commit hashes or versions that are
+                // not comparable with installed OS package versions.
+                if (strtoupper(trim((string) ($range['type'] ?? ''))) !== 'ECOSYSTEM') {
+                    continue;
+                }
+
                 $events = $range['events'] ?? [];
 
                 if (! is_array($events)) {

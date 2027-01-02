@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 port = int(sys.argv[1])
 out = pathlib.Path(sys.argv[2])
-code = int(sys.argv[3])
+codes = [int(x) for x in sys.argv[3].split(',')]
 out.mkdir(parents=True, exist_ok=True)
 
 class Handler(BaseHTTPRequestHandler):
@@ -41,6 +41,7 @@ class Handler(BaseHTTPRequestHandler):
             '\n'.join(f'{k}: {v}' for k, v in self.headers.items()) + '\n'
         )
         (out / 'body.json').write_bytes(body)
+        code = codes[min(count - 1, len(codes) - 1)]
         self.send_response(code)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', '0')
@@ -105,8 +106,9 @@ exit 1
 EOF
 cat > "$tmp/bin/dpkg-query" <<'EOF'
 #!/bin/bash
-printf 'libssl3\t3.0.2-0ubuntu1.15\tamd64\topenssl\t3.0.2-0ubuntu1.15\n'
-printf 'bash\t5.2-2ubuntu1\tamd64\tbash\t5.2-2ubuntu1\n'
+printf 'ii \tlibssl3\t3.0.2-0ubuntu1.15\tamd64\topenssl\t3.0.2-0ubuntu1.15\n'
+printf 'ii \tbash\t5.2-2ubuntu1\tamd64\tbash\t5.2-2ubuntu1\n'
+printf 'rc \told-removed\t1.0-1\tamd64\told-removed\t1.0-1\n'
 exit 0
 EOF
 cat > "$tmp/bin/uname" <<'EOF'
@@ -211,6 +213,17 @@ OS_RELEASE_FILE="$tmp/os-rpm" PATH="$tmp/bin:$PATH" TMPDIR="$tmp/tmp" \
   agent/inventory.sh --config "$tmp/error.conf" > "$tmp/out" 2> "$tmp/err" || rc=$?
 [[ "$rc" -ne 0 ]] || exit 1
 [[ "$(cat "$REQ_DIR/count")" == "1" ]] || exit 1
+! grep -Fq "$TOKEN" "$tmp/out" "$tmp/err" || exit 1
+stop_server
+
+# A 429 response is retried, unlike other 4xx responses.
+start_server 429,202
+make_config "$tmp/retry.conf" "http://127.0.0.1:$PORT/api/v1/ingest"
+rc=0
+OS_RELEASE_FILE="$tmp/os-rpm" PATH="$tmp/bin:$PATH" TMPDIR="$tmp/tmp" \
+  agent/inventory.sh --config "$tmp/retry.conf" > "$tmp/out" 2> "$tmp/err" || rc=$?
+[[ "$rc" -eq 0 ]] || exit 1
+[[ "$(cat "$REQ_DIR/count")" == "2" ]] || exit 1
 ! grep -Fq "$TOKEN" "$tmp/out" "$tmp/err" || exit 1
 stop_server
 

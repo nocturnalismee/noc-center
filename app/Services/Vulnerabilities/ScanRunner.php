@@ -21,6 +21,8 @@ class ScanRunner
 
     public function run(ServerInventory $inventory): void
     {
+        $wasCompleted = $inventory->scan_status === 'completed';
+
         try {
             $result = $this->scanner->scan($inventory);
             $findings = $result['findings'];
@@ -78,14 +80,30 @@ class ScanRunner
                 ])->save();
             });
 
-            $this->enricher->refreshAll();
         } catch (Throwable $exception) {
-            $inventory->forceFill([
-                'scan_status' => 'failed',
-                'scan_error' => Str::limit($exception->getMessage(), 2000),
-            ])->save();
+            // A completed inventory may be rescanned by the daily job. A failed
+            // rescan must not hide the findings from its last good scan.
+            if (! $wasCompleted) {
+                $inventory->forceFill([
+                    'scan_status' => 'failed',
+                    'scan_error' => Str::limit($exception->getMessage(), 2000),
+                ])->save();
+            }
 
             Log::warning('Vulnerability scan failed', [
+                'inventory_id' => $inventory->id,
+                'error' => Str::limit($exception->getMessage(), 500),
+            ]);
+
+            return;
+        }
+
+        try {
+            $this->enricher->refreshAll();
+        } catch (Throwable $exception) {
+            // Enrichment happens after the findings commit. Its failure must
+            // not turn a completed scan into a failed one.
+            Log::warning('Vulnerability finding enrichment failed', [
                 'inventory_id' => $inventory->id,
                 'error' => Str::limit($exception->getMessage(), 500),
             ]);

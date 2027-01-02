@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oval_definitions xmlns="http://oval.mitre.org/XMLSchema/oval-definitions-5" xmlns:oval="http://oval.mitre.org/XMLSchema/oval-common-5" xmlns:red-def="http://oval.mitre.org/XMLSchema/oval-definitions-5#redhat">
+  <generator>
+    <oval:product_name>CloudLinux OS Errata System</oval:product_name>
+    <schema_version>5.10</schema_version>
+  </generator>
+  <definitions>
+    <definition id="oval:org.cloudlinux.clsa:def:2026140001" class="patch" version="1">
+      <metadata><title>CLSA-2026:140001: extend criteria</title></metadata>
+      <criteria operator="OR">
+        <extend_definition definition_ref="oval:org.cloudlinux.clsa:def:2026118078"/>
+      </criteria>
+    </definition>
+    <definition id="oval:org.cloudlinux.clsa:def:2026140002" class="patch" version="1">
+      <metadata><title>CLSA-2026:140002: missing criteria</title></metadata>
+    </definition>
+    <definition id="oval:org.cloudlinux.clsa:def:2026140003" class="patch" version="1">
+      <metadata><title>CLSA-2026:140003: unsupported state</title></metadata>
+      <criteria operator="AND">
+        <criterion test_ref="oval:org.cloudlinux.clsa:tst:6001"/>
+      </criteria>
+    </definition>
+  </definitions>
+
+  <tests>
+    <red-def:rpminfo_test id="oval:org.cloudlinux.clsa:tst:6001" check="at least one">
+      <red-def:object object_ref="oval:org.cloudlinux.clsa:obj:6001"/>
+      <red-def:state state_ref="oval:org.cloudlinux.clsa:ste:6001"/>
+    </red-def:rpminfo_test>
+  </tests>
+
+  <objects>
+    <red-def:rpminfo_object id="oval:org.cloudlinux.clsa:obj:6001">
+      <red-def:name>openssl</red-def:name>
+    </red-def:rpminfo_object>
+  </objects>
+
+  <states>
+    <red-def:rpminfo_state id="oval:org.cloudlinux.clsa:ste:6001">
+      <red-def:evr datatype="evr_string" operation="bogus">1.0</red-def:evr>
+    </red-def:rpminfo_state>
+  </states>
+</oval_definitions>

@@ -29,7 +29,11 @@ class SyncCloudLinuxOval implements ShouldQueue
 
     public function middleware(): array
     {
-        return [new WithoutOverlapping('vulnerability-oval-'.$this->major)];
+        return [
+            (new WithoutOverlapping('vulnerability-oval-'.$this->major))
+                ->releaseAfter(60)
+                ->expireAfter(900),
+        ];
     }
 
     public function handle(FeedHttp $http, OvalSynchronizer $synchronizer): void

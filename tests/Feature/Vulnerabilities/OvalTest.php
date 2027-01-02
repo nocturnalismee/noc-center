@@ -125,6 +125,27 @@ class OvalTest extends TestCase
         $this->assertSame([], $result['findings']);
     }
 
+    public function test_evaluator_handles_negated_criteria_rpmverifyfile_and_version_components(): void
+    {
+        $feed = app(OvalSynchronizer::class)->import(9, base_path('tests/Fixtures/oval/supported-edge-cases.xml'));
+        $this->assertSame(3, $feed->definition_count);
+        $this->assertSame(0, $feed->skipped_count);
+
+        $inventory = $this->cloudlinuxInventory([
+            ['name' => 'openssl', 'version' => '1:3.0.1-40.el9', 'arch' => 'x86_64'],
+            ['name' => 'curl', 'version' => '8.0.0-1.el9', 'arch' => 'x86_64'],
+            ['name' => 'cloudlinux-release', 'version' => '9.4-1.el9', 'arch' => 'x86_64'],
+        ]);
+
+        $result = app(OvalEvaluator::class)->evaluate($inventory, $feed);
+
+        $this->assertSame('full', $result['coverage']);
+        $this->assertNull($result['reason']);
+        $ids = array_column($result['findings'], 'advisory_id');
+        sort($ids);
+        $this->assertSame(['CLSA-2026:130001', 'CLSA-2026:130002', 'CLSA-2026:130003'], $ids);
+    }
+
     public function test_evaluator_release_check_matches_feed_major(): void
     {
         $feed = app(OvalSynchronizer::class)->import(9, $this->fixturePath());

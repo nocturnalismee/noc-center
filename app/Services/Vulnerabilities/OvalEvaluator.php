@@ -98,7 +98,12 @@ class OvalEvaluator
 
             $childCandidates = [];
             if (isset($child['test'])) {
-                $childMatched = $this->evaluateTest($child['test'], $packages, $childCandidates);
+                $childMatched = $this->evaluateTest(
+                    $child['test'],
+                    $packages,
+                    $childCandidates,
+                    (bool) ($child['negate'] ?? false),
+                );
             } elseif (isset($child['children'])) {
                 $childMatched = $this->evaluateGroup($child, $packages, $childCandidates);
             } else {
@@ -119,6 +124,14 @@ class OvalEvaluator
             }
         }
 
+        if (! empty($group['negate'])) {
+            if (! $matched) {
+                return true;
+            }
+
+            return false;
+        }
+
         if (! $matched) {
             return false;
         }
@@ -135,36 +148,35 @@ class OvalEvaluator
      * @param  Collection<int,ServerPackage>  $packages
      * @param  list<array<string,mixed>>  $candidates
      */
-    private function evaluateTest(array $test, Collection $packages, array &$candidates): bool
-    {
+    private function evaluateTest(
+        array $test,
+        Collection $packages,
+        array &$candidates,
+        bool $negate = false,
+    ): bool {
         if (($test['supported'] ?? false) !== true) {
             return false;
         }
 
+        $state = is_array($test['state'] ?? null) ? $test['state'] : [];
         $objectName = (string) ($test['object']['name'] ?? '');
-        if ($objectName === '') {
-            return false;
-        }
+        $kind = (string) ($test['kind'] ?? '');
 
         /** @var Collection<int,ServerPackage> $matchingName */
         $matchingName = $packages->filter(
-            fn (ServerPackage $package): bool => $package->name === $objectName,
+            fn (ServerPackage $package): bool => $this->packageMatchesObject($package, $objectName, $kind, $state),
         );
 
-        if ($matchingName->isEmpty()) {
-            return false;
-        }
-
-        $state = is_array($test['state'] ?? null) ? $test['state'] : [];
         $hasEvr = isset($state['evr']);
         $matched = [];
-        $anyCandidate = null;
+        $anyCandidate = false;
 
         foreach ($matchingName as $package) {
             if (! $this->packageMatchesState($package, $state)) {
                 continue;
             }
 
+            $anyCandidate = true;
             if ($hasEvr) {
                 $matched[] = [
                     'package_name' => $package->name,
@@ -172,49 +184,89 @@ class OvalEvaluator
                     'package_arch' => $package->arch,
                     'fixed_version' => $state['evr']['value'] ?? null,
                 ];
-            } else {
-                $anyCandidate = true;
             }
+        }
+
+        if ($hasEvr && $matched === [] && ! $this->isNoneSatisfy($test)) {
+            $anyCandidate = false;
         }
 
         $check = strtolower((string) ($test['check'] ?? 'at least one'));
-        if ($check === 'none satisfy') {
-            return $anyCandidate === null && $matched === [];
+        $positive = $check === 'none satisfy'
+            ? ! $anyCandidate
+            : $anyCandidate;
+
+        if ($negate) {
+            return ! $positive;
         }
 
-        if ($hasEvr) {
+        if (! $positive) {
+            return false;
+        }
+
+        if ($hasEvr && $check !== 'none satisfy') {
             foreach ($matched as $candidate) {
                 $candidates[] = $candidate;
             }
-
-            return $matched !== [];
         }
 
-        return $anyCandidate === true;
+        return true;
+    }
+
+    /** @param array<string,mixed> $test */
+    private function isNoneSatisfy(array $test): bool
+    {
+        return strtolower((string) ($test['check'] ?? 'at least one')) === 'none satisfy';
+    }
+
+    /**
+     * @param  array<string,mixed>  $state
+     */
+    private function packageMatchesObject(
+        ServerPackage $package,
+        string $objectName,
+        string $kind,
+        array $state,
+    ): bool {
+        if ($objectName !== '') {
+            return $package->name === $objectName;
+        }
+
+        if ($kind !== 'rpmverifyfile_test') {
+            return false;
+        }
+
+        $nameCondition = $state['name'] ?? null;
+        if (! is_array($nameCondition)) {
+            return false;
+        }
+
+        return $this->matchesCondition((string) $package->name, $nameCondition);
     }
 
     /** @param array<string,mixed> $state */
     private function packageMatchesState(ServerPackage $package, array $state): bool
     {
+        $parts = $this->splitRpmVersion((string) $package->version);
+
         foreach ($state as $field => $condition) {
             if (! is_array($condition)) {
+                continue;
+            }
+
+            if ($field === 'signature_keyid') {
                 continue;
             }
 
             $value = match ($field) {
                 'name' => $package->name,
                 'arch' => (string) $package->arch,
-                'version' => (string) $package->version,
-                'release' => (string) $package->version,
-                'epoch' => (string) $package->version,
+                'version' => $parts['version'],
+                'release' => $parts['release'],
+                'epoch' => $parts['epoch'],
                 'evr' => (string) $package->version,
-                'signature_keyid' => null,
                 default => null,
             };
-
-            if ($field === 'signature_keyid') {
-                continue;
-            }
 
             if ($value === null || ! $this->matchesCondition($value, $condition)) {
                 return false;
@@ -224,21 +276,45 @@ class OvalEvaluator
         return true;
     }
 
+    /** @return array{epoch:string,version:string,release:string} */
+    private function splitRpmVersion(string $evr): array
+    {
+        $epoch = '0';
+        $rest = $evr;
+        $colon = strpos($rest, ':');
+        if ($colon !== false) {
+            $epoch = substr($rest, 0, $colon);
+            $rest = substr($rest, $colon + 1);
+        }
+
+        $dash = strrpos($rest, '-');
+        if ($dash === false) {
+            return ['epoch' => $epoch, 'version' => $rest, 'release' => ''];
+        }
+
+        return [
+            'epoch' => $epoch,
+            'version' => substr($rest, 0, $dash),
+            'release' => substr($rest, $dash + 1),
+        ];
+    }
+
     /** @param array<string,mixed> $condition */
     private function matchesCondition(string $value, array $condition): bool
     {
-        $operation = strtolower((string) ($condition['operation'] ?? 'equals'));
+        $operation = strtolower(trim((string) ($condition['operation'] ?? 'equals')));
         $expected = (string) ($condition['value'] ?? '');
 
         return match ($operation) {
             'pattern match' => $this->patternMatches($expected, $value),
             'case insensitive equals' => strcasecmp($value, $expected) === 0,
+            'equals' => $value === $expected,
             'not equal' => $value !== $expected,
             'less than' => VersionComparator::compare('rpm', $value, $expected) < 0,
             'less than or equal' => VersionComparator::compare('rpm', $value, $expected) <= 0,
             'greater than' => VersionComparator::compare('rpm', $value, $expected) > 0,
             'greater than or equal' => VersionComparator::compare('rpm', $value, $expected) >= 0,
-            default => $value === $expected,
+            default => false,
         };
     }
 

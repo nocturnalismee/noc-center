@@ -3,8 +3,10 @@
 namespace App\Services\Vulnerabilities;
 
 use App\Models\EpssScore;
+use App\Models\OvalDefinition;
 use App\Models\VulnerabilityAdvisory;
 use App\Models\VulnerabilityAdvisoryCve;
+use App\Models\VulnerabilityFinding;
 use App\Models\VulnerabilitySyncState;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +92,22 @@ class EpssFeedSynchronizer
 
                 foreach (VulnerabilityAdvisory::query()->get(['cve_ids']) as $advisory) {
                     foreach ($advisory->cve_ids ?? [] as $cve) {
+                        if (is_string($cve) && $cve !== '') {
+                            $relevant[strtoupper($cve)] = true;
+                        }
+                    }
+                }
+
+                foreach (OvalDefinition::query()->get(['cve_ids']) as $definition) {
+                    foreach ($definition->cve_ids ?? [] as $cve) {
+                        if (is_string($cve) && $cve !== '') {
+                            $relevant[strtoupper($cve)] = true;
+                        }
+                    }
+                }
+
+                foreach (VulnerabilityFinding::query()->get(['cve_ids']) as $finding) {
+                    foreach ($finding->cve_ids ?? [] as $cve) {
                         if (is_string($cve) && $cve !== '') {
                             $relevant[strtoupper($cve)] = true;
                         }

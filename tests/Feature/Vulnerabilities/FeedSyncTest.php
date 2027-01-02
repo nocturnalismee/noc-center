@@ -4,6 +4,8 @@ namespace Tests\Feature\Vulnerabilities;
 
 use App\Models\EpssScore;
 use App\Models\KevEntry;
+use App\Models\OvalDefinition;
+use App\Models\OvalFeed;
 use App\Models\Server;
 use App\Models\ServerInventory;
 use App\Models\VulnerabilityAdvisory;
@@ -144,6 +146,42 @@ class FeedSyncTest extends TestCase
         $this->assertNull($state->last_error);
         $this->assertSame(1, $state->meta['count']);
         $this->assertSame('v2026.01.01', $state->meta['model_version']);
+    }
+
+    public function test_epss_sync_includes_cves_from_oval_definitions(): void
+    {
+        $feed = OvalFeed::query()->create([
+            'family' => 'cloudlinux',
+            'major' => 9,
+            'schema_version' => '5.10',
+            'definition_count' => 1,
+            'skipped_count' => 0,
+            'skipped_reasons' => [],
+            'synced_at' => now(),
+            'active' => true,
+        ]);
+        OvalDefinition::query()->create([
+            'oval_feed_id' => $feed->id,
+            'definition_id' => 'oval:org.cloudlinux.clsa:def:2026130001',
+            'advisory_id' => 'CLSA-2026:130001',
+            'title' => 'OVAL issue',
+            'cve_ids' => ['CVE-2026-7777'],
+            'references' => [],
+            'criteria' => [],
+            'skipped' => false,
+        ]);
+
+        $csv = "#model_version:v2026.01.01,score_date:2026-01-02T00:00:00+0000\n"
+            ."cve,epss,percentile\n"
+            ."CVE-2026-7777,0.42000,0.95\n";
+        Http::fake([
+            '*' => Http::response(gzencode($csv), 200, ['Content-Encoding' => 'gzip']),
+        ]);
+
+        $count = app(EpssFeedSynchronizer::class)->sync();
+
+        $this->assertSame(1, $count);
+        $this->assertDatabaseHas('epss_scores', ['cve_id' => 'CVE-2026-7777']);
     }
 
     public function test_malformed_epss_feed_preserves_previous_scores(): void

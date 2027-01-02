@@ -95,18 +95,24 @@ class OsvScanner
             $data = $this->postJson('/v1/querybatch', ['queries' => $queriesPayload]);
             $batchResults = $data['results'] ?? null;
 
-            if (! is_array($batchResults)) {
-                throw new RuntimeException('OSV querybatch response is missing results.');
+            if (! is_array($batchResults) || count($batchResults) !== count($queriesPayload)) {
+                throw new RuntimeException('OSV querybatch response result count does not match the queries.');
             }
 
             foreach (array_values($chunk) as $index => $query) {
                 $key = $keys[$index];
-                $result = is_array($batchResults[$index] ?? null) ? $batchResults[$index] : [];
+                if (! is_array($batchResults[$index] ?? null)) {
+                    throw new RuntimeException('OSV querybatch response is missing a result entry.');
+                }
+                $result = $batchResults[$index];
                 $ids = $this->vulnIds($result['vulns'] ?? []);
                 $token = $result['next_page_token'] ?? null;
 
                 $guard = 0;
-                while (is_string($token) && $token !== '' && $guard < 50) {
+                while (is_string($token) && $token !== '') {
+                    if ($guard >= 50) {
+                        throw new RuntimeException('OSV pagination limit exceeded while collecting vulnerabilities.');
+                    }
                     $guard++;
                     $pageData = $this->postJson('/v1/querybatch', [
                         'queries' => [[
@@ -115,7 +121,11 @@ class OsvScanner
                             'page_token' => $token,
                         ]],
                     ]);
-                    $pageResult = is_array($pageData['results'][0] ?? null) ? $pageData['results'][0] : [];
+                    $pageResults = $pageData['results'] ?? null;
+                    if (! is_array($pageResults) || ! is_array($pageResults[0] ?? null)) {
+                        throw new RuntimeException('OSV querybatch pagination response is invalid.');
+                    }
+                    $pageResult = $pageResults[0];
                     $ids = array_values(array_unique(array_merge($ids, $this->vulnIds($pageResult['vulns'] ?? []))));
                     $token = $pageResult['next_page_token'] ?? null;
                 }

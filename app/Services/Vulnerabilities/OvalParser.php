@@ -103,20 +103,29 @@ class OvalParser
 
         foreach ($rawDefinitions as $raw) {
             $unsupportedKinds = [];
-            $criteria = $raw['criteria'] === null
-                ? null
-                : $this->resolveCriteria($raw['criteria'], $tests, $objects, $states, $unsupportedKinds);
+            if ($raw['criteria'] === null) {
+                $unsupportedKinds[] = 'missing_criteria';
+                $criteria = null;
+            } else {
+                $criteria = $this->resolveCriteria($raw['criteria'], $tests, $objects, $states, $unsupportedKinds);
+            }
 
             $skipped = $unsupportedKinds !== [];
             $skipReason = null;
             if ($skipped) {
                 $skippedCount++;
-                $kind = $unsupportedKinds[0] ?? 'unknown';
-                $skipReason = "unsupported test: {$kind}";
-                if ($kind === 'missing_reference' || $kind === 'missing_object') {
-                    $skipReason = "unsupported test reference: {$kind}";
+                foreach (array_unique($unsupportedKinds) as $kind) {
+                    $skippedReasons[$kind] = ($skippedReasons[$kind] ?? 0) + 1;
                 }
-                $skippedReasons['unsupported_test'] = ($skippedReasons['unsupported_test'] ?? 0) + 1;
+                $kind = $unsupportedKinds[0] ?? 'unknown';
+                $skipReason = match ($kind) {
+                    'missing_criteria' => 'missing criteria',
+                    'missing_object' => 'unsupported test reference: missing object',
+                    'missing_reference' => 'unsupported test reference: missing reference',
+                    'unsupported_state' => 'unsupported test state',
+                    'unsupported_criteria' => 'unsupported criteria element',
+                    default => "unsupported test: {$kind}",
+                };
             }
 
             $definitions[] = [
@@ -251,17 +260,24 @@ class OvalParser
                     'type' => 'criterion',
                     'test_ref' => $child->getAttribute('test_ref'),
                     'comment' => $child->getAttribute('comment'),
+                    'negate' => strtolower($child->getAttribute('negate')) === 'true',
                 ];
             } elseif ($child->localName === 'criteria') {
                 $children[] = [
                     'type' => 'criteria',
                     'criteria' => $this->rawCriteria($child),
                 ];
+            } else {
+                $children[] = [
+                    'type' => 'unsupported',
+                    'element' => $child->localName,
+                ];
             }
         }
 
         return [
             'operator' => strtoupper($criteria->getAttribute('operator') ?: 'OR'),
+            'negate' => strtolower($criteria->getAttribute('negate')) === 'true',
             'children' => $children,
         ];
     }
@@ -294,15 +310,43 @@ class OvalParser
                 continue;
             }
 
+            if ($child['type'] === 'unsupported') {
+                $unsupportedKinds[] = 'unsupported_criteria';
+                $children[] = [
+                    'type' => 'unsupported',
+                    'element' => $child['element'] ?? '',
+                    'supported' => false,
+                ];
+                continue;
+            }
+
             $ref = $child['test_ref'];
             $testRow = $tests[$ref] ?? null;
             $kind = $testRow['kind'] ?? 'missing_reference';
 
-            if ($testRow === null || ! in_array($kind, self::SUPPORTED_TESTS, true)) {
-                $unsupportedKinds[] = $kind;
+            if ($testRow === null) {
+                $unsupportedKinds[] = 'missing_reference';
                 $children[] = [
+                    'type' => 'criterion',
                     'test_ref' => $ref,
                     'comment' => $child['comment'],
+                    'negate' => (bool) ($child['negate'] ?? false),
+                    'test' => [
+                        'id' => $ref,
+                        'kind' => $kind,
+                        'supported' => false,
+                    ],
+                ];
+                continue;
+            }
+
+            if (! in_array($kind, self::SUPPORTED_TESTS, true)) {
+                $unsupportedKinds[] = 'unsupported_test';
+                $children[] = [
+                    'type' => 'criterion',
+                    'test_ref' => $ref,
+                    'comment' => $child['comment'],
+                    'negate' => (bool) ($child['negate'] ?? false),
                     'test' => [
                         'id' => $ref,
                         'kind' => $kind,
@@ -316,10 +360,12 @@ class OvalParser
                 ? ($objects[$testRow['object_ref']] ?? null)
                 : null;
             if ($object === null) {
-                $unsupportedKinds[] = 'missing_object';
+                $unsupportedKinds[] = $testRow['object_ref'] === null ? 'missing_reference' : 'missing_object';
                 $children[] = [
+                    'type' => 'criterion',
                     'test_ref' => $ref,
                     'comment' => $child['comment'],
+                    'negate' => (bool) ($child['negate'] ?? false),
                     'test' => [
                         'id' => $ref,
                         'kind' => $kind,
@@ -329,19 +375,43 @@ class OvalParser
                 continue;
             }
 
-            $state = $testRow['state_ref'] !== null
-                ? ($states[$testRow['state_ref']] ?? [])
-                : [];
+            $state = null;
+            if ($testRow['state_ref'] !== null) {
+                $state = $states[$testRow['state_ref']] ?? null;
+                if ($state === null) {
+                    $unsupportedKinds[] = 'missing_reference';
+                    $children[] = [
+                        'type' => 'criterion',
+                        'test_ref' => $ref,
+                        'comment' => $child['comment'],
+                        'negate' => (bool) ($child['negate'] ?? false),
+                        'test' => [
+                            'id' => $ref,
+                            'kind' => $kind,
+                            'supported' => false,
+                        ],
+                    ];
+                    continue;
+                }
+            }
+
+            $state = $state ?? [];
+            $stateSupported = $this->stateIsSupported($kind, $state);
+            if (! $stateSupported) {
+                $unsupportedKinds[] = 'unsupported_state';
+            }
 
             $children[] = [
+                'type' => 'criterion',
                 'test_ref' => $ref,
                 'comment' => $child['comment'],
+                'negate' => (bool) ($child['negate'] ?? false),
                 'test' => [
                     'id' => $ref,
                     'kind' => $kind,
                     'check' => $testRow['check'],
                     'comment' => $testRow['comment'],
-                    'supported' => true,
+                    'supported' => $stateSupported,
                     'object' => $object,
                     'state' => $state,
                 ],
@@ -350,8 +420,43 @@ class OvalParser
 
         return [
             'operator' => $criteria['operator'],
+            'negate' => (bool) ($criteria['negate'] ?? false),
             'children' => $children,
         ];
+    }
+
+    /**
+     * @param  array<string, array{operation:string,datatype:string,value:string}>  $state
+     */
+    private function stateIsSupported(string $kind, array $state): bool
+    {
+        $fields = match ($kind) {
+            'rpminfo_test' => ['evr', 'arch', 'name', 'version', 'release', 'epoch', 'signature_keyid'],
+            'rpmverifyfile_test' => ['name', 'version', 'release', 'epoch', 'arch'],
+            default => [],
+        };
+        $operations = [
+            'equals',
+            'not equal',
+            'less than',
+            'less than or equal',
+            'greater than',
+            'greater than or equal',
+            'pattern match',
+            'case insensitive equals',
+        ];
+
+        foreach ($state as $field => $condition) {
+            if (! in_array($field, $fields, true)) {
+                return false;
+            }
+            $operation = strtolower(trim((string) ($condition['operation'] ?? 'equals')));
+            if (! in_array($operation, $operations, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @return array<string,mixed> */

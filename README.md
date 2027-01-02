@@ -436,10 +436,12 @@ Application packages (Composer, npm, Python, panels) are out of scope.
 - **Scanning:** `ScanServerInventory` queries OSV querybatch (batches of up to
   ~1000, 24-hour cache), skips withdrawn advisories, selects the matching fixed
   version, and saves findings atomically. CloudLinux 8/9/10 OVAL feeds are
-  downloaded and evaluated for `rpminfo_test`/release checks; unsupported OVAL
-  tests are counted and force `limited` coverage. On any scan failure, the
-  previous completed findings remain intact and the new inventory shows a failed
-  state.
+  downloaded and evaluated for `rpminfo_test` and `rpmverifyfile_test`
+  package, EVR, architecture, and signature prerequisites; unsupported tests,
+  criteria, or state fields are counted and force `limited` coverage. A failed
+  scan of a new inventory marks it failed while keeping earlier completed
+  findings; a failed rescan of a completed inventory keeps its last good state
+  and findings. Enrichment failures do not change scan status.
 - **Coverage honesty:** only a successful scan with `full` coverage and no
   findings can show a clean state. `pending`, `limited`, `unsupported`, and
   `failed` always display an explicit state. RHEL is marked `limited`; distros
