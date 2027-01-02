@@ -21,13 +21,14 @@
             </x-slot:lead>
         </x-ui.page-header>
 
-        <x-ui.summary-strip class="mt-6">
-            <x-ui.metric-item label="Servers" :value="number_format($summary['servers'])" />
-            <x-ui.metric-item label="Affected servers" :value="number_format($summary['affected'])" />
-            <x-ui.metric-item label="Known exploited" :value="number_format($summary['known_exploited'])" />
+        <x-ui.summary-strip class="summary-strip--four mt-6">
+            <x-ui.metric-item label="Servers" :value="number_format($summary['servers'])" meta="Monitored fleet" />
+            <x-ui.metric-item label="Affected servers" :value="number_format($summary['affected'])" meta="With findings" />
+            <x-ui.metric-item label="Known exploited" :value="number_format($summary['known_exploited'])" meta="CISA KEV matched" />
             <x-ui.metric-item
                 label="Highest EPSS"
                 :value="\App\Support\VulnerabilityPresenter::epss($summary['highest_epss'])"
+                meta="Highest exploitation probability"
             />
         </x-ui.summary-strip>
 
@@ -73,11 +74,17 @@
                         </thead>
                         <tbody data-mobile-list class="mobile-record-list">
                             @foreach ($rows as $row)
-                                <tr class="mobile-record align-top text-[13px]" wire:key="vulnerability-server-{{ $row['server']->getKey() }}">
+                                <tr
+                                    class="mobile-record row-link align-top text-[13px]"
+                                    wire:key="vulnerability-server-{{ $row['server']->getKey() }}"
+                                    x-data
+                                    data-href="{{ route('servers.show', ['server' => $row['server'], 'tab' => 'vulnerabilities']) }}"
+                                    x-on:click="if (! $event.target.closest('a, button') && ! $event.metaKey && ! $event.ctrlKey && ! $event.shiftKey && ! $event.altKey) window.location = $el.dataset.href"
+                                >
                                     <td data-label="Server">
                                         <a
                                             href="{{ route('servers.show', ['server' => $row['server'], 'tab' => 'vulnerabilities']) }}"
-                                            class="font-medium text-text hover:underline"
+                                            class="row-link__target font-medium text-text hover:underline"
                                         >
                                             {{ $row['server']->name }}
                                         </a>

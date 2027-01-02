@@ -100,6 +100,19 @@ class VulnerabilitiesPageTest extends TestCase
             ->assertDontSee('Clean');
     }
 
+    public function test_summary_strip_uses_four_columns_and_server_rows_are_clickable(): void
+    {
+        $server = $this->server(['name' => 'click-01']);
+        $this->completedInventory($server);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('vulnerabilities.index'))
+            ->assertOk()
+            ->assertSee('summary-strip--four', false)
+            ->assertSee('row-link__target', false)
+            ->assertSee('row-link', false);
+    }
+
     public function test_completed_full_coverage_with_no_findings_is_clean(): void
     {
         $server = $this->server(['name' => 'clean-01']);

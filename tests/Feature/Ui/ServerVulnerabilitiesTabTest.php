@@ -249,6 +249,47 @@ class ServerVulnerabilitiesTabTest extends TestCase
             ->assertDontSee('No known vulnerabilities');
     }
 
+    public function test_references_are_collapsed_and_large_finding_lists_are_paginated(): void
+    {
+        $server = $this->server();
+        $inventory = $this->inventory($server, [
+            'scan_status' => 'completed',
+            'coverage' => 'full',
+            'scanned_at' => now()->subMinutes(20),
+        ]);
+        $this->advisory('ADV-REF', 'Advisory with references', ['https://example.test/one']);
+
+        for ($i = 1; $i <= 30; $i++) {
+            $package = sprintf('pkg-page-%02d', $i);
+            $this->finding($server, $inventory, [
+                'advisory_id' => $i === 1 ? 'ADV-REF' : sprintf('ADV-PAGE-%02d', $i),
+                'package_name' => $package,
+                'installed_version' => '1.0.0',
+                'fixed_version' => '1.0.1',
+                'cve_ids' => [],
+            ]);
+        }
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'vulnerabilities']))
+            ->assertOk()
+            ->assertSee('References (1)')
+            ->assertSee('<details', false)
+            ->assertSee('href="https://example.test/one"', false)
+            ->assertSee('Showing 1–25 of 30')
+            ->assertSee('pkg-page-01')
+            ->assertSee('pkg-page-25')
+            ->assertDontSee('pkg-page-30');
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'vulnerabilities', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('Showing 26–30 of 30')
+            ->assertSee('pkg-page-26')
+            ->assertSee('pkg-page-30')
+            ->assertDontSee('pkg-page-01');
+    }
+
     public function test_unsupported_coverage_shows_reason_and_no_clean_state(): void
     {
         $server = $this->server();

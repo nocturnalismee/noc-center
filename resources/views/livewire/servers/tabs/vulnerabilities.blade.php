@@ -97,7 +97,7 @@
         @elseif ($findings !== [])
             <x-ui.table-surface class="mt-4">
                 <div class="overflow-x-auto">
-                    <table class="data-table table-responsive">
+                    <table class="data-table table-responsive vulnerability-findings-table">
                         <caption class="sr-only">Server vulnerability findings sorted by risk priority</caption>
                         <thead>
                             <tr class="table-heading">
@@ -136,7 +136,7 @@
                                     </td>
                                     <td data-label="Advisory">
                                         <p class="font-mono text-[12px] text-text">{{ $finding['advisory_id'] }}</p>
-                                        <p class="mt-0.5 text-[12px] text-text-sub">{{ $finding['title'] }}</p>
+                                        <p class="mt-0.5 break-words text-[12px] text-text-sub">{{ $finding['title'] }}</p>
                                         @if ($finding['cve_ids'] !== [])
                                             <p class="mt-1 flex flex-wrap gap-1.5">
                                                 @foreach ($finding['cve_ids'] as $cve)
@@ -146,18 +146,27 @@
                                         @endif
                                     </td>
                                     <td data-label="References">
-                                        @forelse ($finding['references'] as $reference)
-                                            <a
-                                                href="{{ $reference }}"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                class="block text-[12px] text-focus hover:underline"
-                                            >
-                                                Reference {{ $loop->iteration }}
-                                            </a>
-                                        @empty
+                                        @if ($finding['references'] !== [])
+                                            <details class="vulnerability-references">
+                                                <summary class="text-[12px] font-medium text-focus hover:underline">
+                                                    References ({{ count($finding['references']) }})
+                                                </summary>
+                                                <div class="vulnerability-references__list space-y-1">
+                                                    @foreach ($finding['references'] as $reference)
+                                                        <a
+                                                            href="{{ $reference }}"
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            class="block break-all text-[12px] text-focus hover:underline"
+                                                        >
+                                                            Reference {{ $loop->iteration }}
+                                                        </a>
+                                                    @endforeach
+                                                </div>
+                                            </details>
+                                        @else
                                             <span class="text-text-muted">—</span>
-                                        @endforelse
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -165,6 +174,13 @@
                     </table>
                 </div>
             </x-ui.table-surface>
+
+            @if (($vulnerability['findings_paginator'] ?? null) && $vulnerability['findings_paginator']->total() > 0)
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-[12px] text-text-muted">
+                    <p>Showing {{ $vulnerability['findings_paginator']->firstItem() }}–{{ $vulnerability['findings_paginator']->lastItem() }} of {{ $vulnerability['findings_paginator']->total() }}</p>
+                    <div>{{ $vulnerability['findings_paginator']->withQueryString()->links() }}</div>
+                </div>
+            @endif
         @else
             <p class="mt-4 border-y border-divider py-6 text-center text-[13px] text-text-muted">
                 No findings were matched, but a complete clean result requires a successful scan with full coverage.

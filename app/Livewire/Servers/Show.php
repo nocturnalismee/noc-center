@@ -17,10 +17,13 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
 class Show extends Component
 {
+    use WithPagination;
+
     public Server $server;
 
     #[Url(except: 'overview')]
@@ -36,6 +39,11 @@ class Show extends Component
         Gate::authorize('view', $server);
 
         $this->server = $server;
+    }
+
+    public function updatedTab(): void
+    {
+        $this->resetPage();
     }
 
     public function render(): View
@@ -77,9 +85,10 @@ class Show extends Component
         if ($tab === 'vulnerabilities') {
             $latestInventory = $this->server->latestInventory()->first();
             $completedInventory = $this->server->latestCompletedInventory()->first();
-            $findings = $completedInventory !== null
-                ? $completedInventory->findings()->priorityOrdered()->get()
-                : collect();
+            $findingsPaginator = $completedInventory !== null
+                ? $completedInventory->findings()->priorityOrdered()->paginate(25)
+                : null;
+            $findings = $findingsPaginator?->getCollection() ?? collect();
             $advisoryIds = $findings->pluck('advisory_id')->unique();
             $advisories = VulnerabilityAdvisory::query()
                 ->whereIn('advisory_id', $advisoryIds)
@@ -99,12 +108,13 @@ class Show extends Component
                 && $latest->getKey() === $completed->getKey()
                 && $latest->scan_status === 'completed'
                 && $latest->coverage === 'full'
-                && $findings->isEmpty();
+                && ($findingsPaginator?->total() ?? 0) === 0;
 
             $vulnerability = [
                 'latest' => $latest,
                 'completed' => $completed,
                 'findings' => VulnerabilityPresenter::findingRows($findings, $advisories, $ovalDefinitions),
+                'findings_paginator' => $findingsPaginator,
                 'clean' => $clean,
             ];
         }

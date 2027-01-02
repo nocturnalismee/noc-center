@@ -621,6 +621,16 @@
         }
     }
 
+    .summary-strip.summary-strip--four {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (min-width: 640px) {
+        .summary-strip.summary-strip--four {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
     .summary-strip__item {
         min-width: 0;
         background: var(--canvas);
@@ -652,6 +662,95 @@
         margin-top: 4px;
         color: var(--text-muted);
         font-size: 12px;
+    }
+
+    .row-link {
+        position: relative;
+        cursor: pointer;
+    }
+
+    .row-link__target::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+
+    .vulnerability-findings-table {
+        table-layout: fixed;
+        min-width: 1080px;
+    }
+
+    .vulnerability-findings-table th:nth-child(1),
+    .vulnerability-findings-table td:nth-child(1) {
+        width: 12%;
+    }
+
+    .vulnerability-findings-table th:nth-child(2),
+    .vulnerability-findings-table td:nth-child(2) {
+        width: 14%;
+    }
+
+    .vulnerability-findings-table th:nth-child(3),
+    .vulnerability-findings-table td:nth-child(3) {
+        width: 14%;
+    }
+
+    .vulnerability-findings-table th:nth-child(4),
+    .vulnerability-findings-table td:nth-child(4) {
+        width: 14%;
+    }
+
+    .vulnerability-findings-table th:nth-child(5),
+    .vulnerability-findings-table td:nth-child(5) {
+        width: 6%;
+    }
+
+    .vulnerability-findings-table th:nth-child(6),
+    .vulnerability-findings-table td:nth-child(6) {
+        width: 25%;
+    }
+
+    .vulnerability-findings-table th:nth-child(7),
+    .vulnerability-findings-table td:nth-child(7) {
+        width: 15%;
+    }
+
+    .vulnerability-findings-table td {
+        overflow-wrap: anywhere;
+    }
+
+    .vulnerability-references summary {
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .vulnerability-references summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .vulnerability-references summary::before {
+        content: '+';
+        display: inline-block;
+        width: 12px;
+        color: var(--text-muted);
+    }
+
+    .vulnerability-references[open] summary::before {
+        content: '−';
+    }
+
+    .vulnerability-references__list {
+        max-height: 12rem;
+        margin-top: 4px;
+        overflow-y: auto;
+        padding-right: 4px;
+    }
+
+    @media (max-width: 767px) {
+        .vulnerability-findings-table {
+            min-width: 0;
+            table-layout: auto;
+        }
     }
 
     .summary-dot {
