@@ -2,6 +2,7 @@
 
 namespace App\Services\Vulnerabilities;
 
+use App\Models\OvalFeed;
 use App\Models\ServerInventory;
 use App\Models\VulnerabilityFinding;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,7 @@ class ScanRunner
     public function __construct(
         private OsvScanner $scanner,
         private FindingEnricher $enricher,
+        private OvalEvaluator $ovalEvaluator,
     ) {
     }
 
@@ -24,6 +26,25 @@ class ScanRunner
             $findings = $result['findings'];
             $coverage = $result['coverage'];
             $reason = $result['reason'] ?? null;
+
+            if (strtolower((string) $inventory->os_id) === 'cloudlinux') {
+                $major = (int) strtok((string) $inventory->os_version, '.');
+                $feed = OvalFeed::query()
+                    ->where('family', 'cloudlinux')
+                    ->where('major', $major)
+                    ->where('active', true)
+                    ->first();
+
+                if ($feed !== null) {
+                    $oval = $this->ovalEvaluator->evaluate($inventory, $feed);
+                    $findings = array_merge($findings, $oval['findings']);
+                    $coverage = $oval['coverage'];
+                    $reason = $oval['reason'];
+                } else {
+                    $coverage = 'limited';
+                    $reason = "CloudLinux OVAL feed not available for major {$major}";
+                }
+            }
 
             DB::transaction(function () use ($inventory, $findings, $coverage, $reason): void {
                 VulnerabilityFinding::query()

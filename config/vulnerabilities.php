@@ -36,4 +36,12 @@ return [
         'cache_ttl_hours' => (int) env('VULNERABILITY_OSV_CACHE_TTL_HOURS', 24),
         'detail_cache_hours' => (int) env('VULNERABILITY_OSV_DETAIL_CACHE_HOURS', 24),
     ],
+
+    'oval' => [
+        'url_template' => env(
+            'VULNERABILITY_OVAL_URL_TEMPLATE',
+            'https://errata.cloudlinux.com/oval/org.cloudlinux.clsa-%d.xml',
+        ),
+        'majors' => [8, 9, 10],
+    ],
 ];
