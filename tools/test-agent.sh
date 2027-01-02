@@ -29,6 +29,7 @@ SUITES=(
   smart_test.sh
   diskquota_test.sh
   imunify_test.sh
+  inventory_test.sh
   http_test.sh
   payload_test.sh
   install_test.sh
@@ -107,7 +108,7 @@ fi
 SC_EXCLUDE=(SC2034 SC1091)
 if [ -n "$SC" ]; then
   "$SC" -S warning -e "$(IFS=,; echo "${SC_EXCLUDE[*]}")" \
-    agent/collector.sh agent/lib/*.sh agent/panels/*.sh \
+    agent/collector.sh agent/inventory.sh agent/lib/*.sh agent/panels/*.sh \
     agent/modules/*.sh agent/install.sh agent/update.sh agent/uninstall.sh \
     tools/test-agent.sh tools/tests/*.sh \
     || fail "shellcheck reported problems ($SC)"

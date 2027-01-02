@@ -69,3 +69,16 @@ MYSQL_MIN_SECONDS=5
 MYSQL_INCLUDE_QUERY_TEXT=1
 # Maximum number of disks reported by the SMART module, 1–64.
 SMART_MAX_DISKS=32
+
+# --- Vulnerability package inventory -------------------------------------
+# Send the installed OS package inventory (RPM or dpkg) to the panel daily.
+# 0 disables the inventory timer's work and sends nothing.
+ENABLE_VULNERABILITY_INVENTORY=1
+# Optional inventory endpoint. Empty derives it from API_URL by replacing
+# /api/v1/ingest with /api/v1/inventory. Must be https (or allowed loopback
+# http for local tests).
+INVENTORY_URL=""
+# Maximum number of packages sent, 1–10000. Larger inventories are not sent.
+INVENTORY_MAX_PACKAGES=10000
+# Per-attempt curl timeout for the inventory upload, 5–300 seconds.
+INVENTORY_TIMEOUT=60

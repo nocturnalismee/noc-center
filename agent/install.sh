@@ -39,9 +39,9 @@ OPT_FORCE=0
 OPT_TEST=0
 OPT_HELP=0
 
-TIMERS=(noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer)
-PRIME_UNITS=(noc-agent@smart.service noc-agent@diskquota.service noc-agent@imunify.service)
-SCRIPTS=(collector.sh update.sh)
+TIMERS=(noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer noc-agent-inventory.timer)
+PRIME_UNITS=(noc-agent@smart.service noc-agent@diskquota.service noc-agent@imunify.service noc-agent-inventory.service)
+SCRIPTS=(collector.sh inventory.sh update.sh)
 
 usage() {
   sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -190,9 +190,11 @@ install_units() {
     | write_file "$UNIT_DIR/noc-agent.service" 644
   sed "s|@LIBEXEC@|$LIBEXEC|g" "$SELF_DIR/systemd/noc-agent@.service" \
     | write_file "$UNIT_DIR/noc-agent@.service" 644
+  sed "s|@LIBEXEC@|$LIBEXEC|g" "$SELF_DIR/systemd/noc-agent-inventory.service" \
+    | write_file "$UNIT_DIR/noc-agent-inventory.service" 644
   sed "s|@INTERVAL@|${interval}s|g" "$SELF_DIR/systemd/noc-agent.timer.in" \
     | write_file "$UNIT_DIR/noc-agent.timer" 644
-  for f in noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer; do
+  for f in noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer noc-agent-inventory.timer; do
     install_file "$SELF_DIR/systemd/$f" "$UNIT_DIR/$f" 644
   done
 }

@@ -14,7 +14,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
-- Agent version bumped to `0.1.2`.
+- Agent version bumped to `0.1.3` with daily vulnerability package inventory collection.
 
 ### Fixed
 

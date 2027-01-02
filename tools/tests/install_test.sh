@@ -36,9 +36,12 @@ grep -qx 'TimeoutStartSec=50' "$unit/noc-agent.service" || exit 1
 grep -qx 'TimeoutStartSec=300' "$unit/noc-agent@.service" || exit 1
 grep -qx 'OnUnitActiveSec=15s' "$unit/noc-agent.timer" || exit 1
 grep -qx 'OnBootSec=30s' "$unit/noc-agent.timer" || exit 1
-for t in smart diskquota imunify; do
+for t in smart diskquota imunify inventory; do
   [ -f "$unit/noc-agent-$t.timer" ] || exit 1
 done
+grep -qxF 'OnCalendar=*-*-* 04:00:00' "$unit/noc-agent-inventory.timer" || exit 1
+grep -qx 'Persistent=true' "$unit/noc-agent-inventory.timer" || exit 1
+grep -q 'inventory.sh' "$unit/noc-agent-inventory.service" || exit 1
 grep -qxF 'OnCalendar=*-*-01 03:15:00' "$unit/noc-agent-smart.timer" || exit 1
 grep -qx 'RandomizedDelaySec=15m' "$unit/noc-agent-smart.timer" || exit 1
 grep -qx 'Persistent=true' "$unit/noc-agent-smart.timer" || exit 1
@@ -50,6 +53,7 @@ grep -qx 'OnUnitActiveSec=5m' "$unit/noc-agent-imunify.timer" || exit 1
 
 # Executables (collector, libs, panels, modules) are mode 700.
 [ "$(stat -c %a "$tmp/usr/local/libexec/noc-agent/collector.sh")" = 700 ] || exit 1
+[ "$(stat -c %a "$tmp/usr/local/libexec/noc-agent/inventory.sh")" = 700 ] || exit 1
 [ "$(stat -c %a "$tmp/usr/local/libexec/noc-agent/lib/common.sh")" = 700 ] || exit 1
 [ "$(stat -c %a "$tmp/usr/local/libexec/noc-agent/modules/smart.sh")" = 700 ] || exit 1
 [ "$(stat -c %a "$tmp/usr/local/libexec/noc-agent/panels/cpanel.sh")" = 700 ] || exit 1
@@ -62,9 +66,10 @@ conf="$tmp/etc/noc-agent/agent.conf"
 for key in API_URL SERVER_TOKEN_FILE INTERVAL_SECONDS PANEL PANEL_DETECT_TIMEOUT \
   PANEL_TIMEOUT CURL_TIMEOUT MAX_RUN_SECONDS STATE_DIR TLS_VERIFY \
   ALLOW_INSECURE_HTTP DEBUG ENABLE_MYSQL ENABLE_SMART ENABLE_DISKQUOTA \
-  ENABLE_IMUNIFY MODULE_DETECT_TIMEOUT MODULE_TIMEOUT HEAVY_MODULE_TIMEOUT \
-  QUOTA_TOP_N MYSQL_MAX_QUERIES MYSQL_MIN_SECONDS MYSQL_INCLUDE_QUERY_TEXT \
-  SMART_MAX_DISKS; do
+  ENABLE_IMUNIFY ENABLE_VULNERABILITY_INVENTORY MODULE_DETECT_TIMEOUT \
+  MODULE_TIMEOUT HEAVY_MODULE_TIMEOUT QUOTA_TOP_N MYSQL_MAX_QUERIES \
+  MYSQL_MIN_SECONDS MYSQL_INCLUDE_QUERY_TEXT SMART_MAX_DISKS \
+  INVENTORY_URL INVENTORY_MAX_PACKAGES INVENTORY_TIMEOUT; do
   grep -q "^$key=" "$conf" || { echo "missing config key $key" >&2; exit 1; }
 done
 grep -qx "SERVER_TOKEN_FILE=\"$tmp/etc/noc-agent/token\"" "$conf" || exit 1
@@ -202,7 +207,7 @@ NOC_AGENT_ALLOW_SYSTEMCTL=1 PATH="$stub:$PATH" agent/install.sh --prefix "$sysp"
   >"$tmp/sys.out" 2>&1 || { cat "$tmp/sys.out" >&2; exit 1; }
 grep -q -- '--test: collector dry run succeeded' "$tmp/sys.out" || { cat "$tmp/sys.out" >&2; exit 1; }
 [ -f "$log" ] || { echo "systemctl stub was not called" >&2; exit 1; }
-expected=$'daemon-reload\nenable --now noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer\nstart --no-block noc-agent@smart.service\nstart --no-block noc-agent@diskquota.service\nstart --no-block noc-agent@imunify.service\nstart noc-agent.service'
+expected=$'daemon-reload\nenable --now noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer noc-agent-inventory.timer\nstart --no-block noc-agent@smart.service\nstart --no-block noc-agent@diskquota.service\nstart --no-block noc-agent@imunify.service\nstart --no-block noc-agent-inventory.service\nstart noc-agent.service'
 [ "$(cat "$log")" = "$expected" ] || { echo "unexpected systemctl calls:" >&2; cat "$log" >&2; exit 1; }
 # --no-prime and --no-systemctl keep the stub silent / skip activation.
 : > "$log"
@@ -212,7 +217,7 @@ grep -q -- 'start --no-block' "$log" && { echo "--no-prime still primed" >&2; ex
 grep -q -- 'daemon-reload' "$log" || exit 1
 # Without --test the main service is not started.
 ! grep -q -- 'start noc-agent.service' "$log" || { echo "started main service without --test" >&2; exit 1; }
-[ "$(tail -1 "$log")" = "enable --now noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer" ] || exit 1
+[ "$(tail -1 "$log")" = "enable --now noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer noc-agent-inventory.timer" ] || exit 1
 : > "$log"
 NOC_AGENT_ALLOW_SYSTEMCTL=1 PATH="$stub:$PATH" agent/install.sh --prefix "$sysp" --api-url "https://monitor.example.com/api/v1/ingest" \
   --token-file "$tmp/token" --no-systemctl --force >/dev/null 2>&1 || exit 1

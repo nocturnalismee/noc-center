@@ -44,8 +44,8 @@ OPT_TEST=0
 OPT_CHECK=0
 OPT_HELP=0
 
-TIMERS=(noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer)
-UNITS=(noc-agent.service noc-agent@.service "${TIMERS[@]}")
+TIMERS=(noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer noc-agent-inventory.timer)
+UNITS=(noc-agent.service noc-agent@.service noc-agent-inventory.service "${TIMERS[@]}")
 
 usage() {
   sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'

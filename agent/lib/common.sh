@@ -56,6 +56,7 @@ config_defaults() {
   ENABLE_SMART=1
   ENABLE_DISKQUOTA=1
   ENABLE_IMUNIFY=1
+  ENABLE_VULNERABILITY_INVENTORY=1
   MODULE_DETECT_TIMEOUT=2
   MODULE_TIMEOUT=5
   HEAVY_MODULE_TIMEOUT=240
@@ -64,6 +65,9 @@ config_defaults() {
   MYSQL_MIN_SECONDS=5
   MYSQL_INCLUDE_QUERY_TEXT=1
   SMART_MAX_DISKS=32
+  INVENTORY_URL=""
+  INVENTORY_MAX_PACKAGES=10000
+  INVENTORY_TIMEOUT=60
 }
 
 # ---------------------------------------------------------------------------
@@ -114,7 +118,8 @@ load_config() {
   source "$path" || return 1
   # Exact whitelist: never export API_URL, the token, or path settings.
   export QUOTA_TOP_N MYSQL_MAX_QUERIES MYSQL_MIN_SECONDS \
-    MYSQL_INCLUDE_QUERY_TEXT SMART_MAX_DISKS
+    MYSQL_INCLUDE_QUERY_TEXT SMART_MAX_DISKS \
+    ENABLE_VULNERABILITY_INVENTORY INVENTORY_MAX_PACKAGES INVENTORY_TIMEOUT
 }
 
 # _check_range NAME MIN MAX -> 0 when $NAME is an integer within [MIN, MAX].
@@ -156,11 +161,13 @@ validate_config() {
   _check_range MYSQL_MAX_QUERIES 0 50 || exit 1
   _check_range MYSQL_MIN_SECONDS 1 3600 || exit 1
   _check_range SMART_MAX_DISKS 1 64 || exit 1
+  _check_range INVENTORY_MAX_PACKAGES 1 10000 || exit 1
+  _check_range INVENTORY_TIMEOUT 5 300 || exit 1
 
   local b val
   for b in TLS_VERIFY ALLOW_INSECURE_HTTP DEBUG \
            ENABLE_MYSQL ENABLE_SMART ENABLE_DISKQUOTA ENABLE_IMUNIFY \
-           MYSQL_INCLUDE_QUERY_TEXT; do
+           ENABLE_VULNERABILITY_INVENTORY MYSQL_INCLUDE_QUERY_TEXT; do
     val=${!b-}
     if [[ $val != 0 && $val != 1 ]]; then
       _err "config error: $b must be 0 or 1"
@@ -173,6 +180,11 @@ validate_config() {
 
   validate_api_url "${API_URL-}" "${ALLOW_INSECURE_HTTP-0}" \
     || { _err "config error: API_URL must be https (or http://127.0.0.1|localhost with ALLOW_INSECURE_HTTP=1)"; exit 1; }
+
+  if [[ -n ${INVENTORY_URL-} ]]; then
+    validate_api_url "${INVENTORY_URL}" "${ALLOW_INSECURE_HTTP-0}" \
+      || { _err "config error: INVENTORY_URL must be https (or http://127.0.0.1|localhost with ALLOW_INSECURE_HTTP=1)"; exit 1; }
+  fi
 
   return 0
 }

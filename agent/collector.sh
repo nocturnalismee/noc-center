@@ -12,7 +12,7 @@ set -u
 export LC_ALL=C
 
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-AGENT_VERSION="0.1.2"
+AGENT_VERSION="0.1.3"
 
 # shellcheck source=lib/common.sh
 source "$SELF_DIR/lib/common.sh"
