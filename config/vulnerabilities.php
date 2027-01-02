@@ -43,5 +43,6 @@ return [
             'https://errata.cloudlinux.com/oval/org.cloudlinux.clsa-%d.xml',
         ),
         'majors' => [8, 9, 10],
+        'timeout' => (int) env('VULNERABILITY_OVAL_TIMEOUT', 240),
     ],
 ];

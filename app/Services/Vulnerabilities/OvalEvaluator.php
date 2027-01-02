@@ -24,7 +24,7 @@ class OvalEvaluator
             ->where('oval_feed_id', $feed->id)
             ->where('skipped', false)
             ->orderBy('id')
-            ->get();
+            ->cursor();
 
         foreach ($definitions as $definition) {
             $criteria = $definition->criteria;

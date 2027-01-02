@@ -14,19 +14,13 @@ class OvalSynchronizer
 
     public function import(int $major, string $xmlPath): OvalFeed
     {
-        $parsed = $this->parser->parseFile($xmlPath);
-
-        return DB::transaction(function () use ($major, $parsed): OvalFeed {
+        return DB::transaction(function () use ($major, $xmlPath): OvalFeed {
             $feed = OvalFeed::query()->firstOrNew([
                 'family' => 'cloudlinux',
                 'major' => $major,
             ]);
 
             $feed->fill([
-                'schema_version' => $parsed['schema_version'],
-                'definition_count' => $parsed['definition_count'],
-                'skipped_count' => $parsed['skipped_count'],
-                'skipped_reasons' => $parsed['skipped_reasons'],
                 'synced_at' => now(),
                 'active' => true,
             ]);
@@ -34,22 +28,35 @@ class OvalSynchronizer
 
             OvalDefinition::query()->where('oval_feed_id', $feed->id)->delete();
 
-            foreach ($parsed['definitions'] as $definition) {
-                OvalDefinition::query()->create([
-                    'oval_feed_id' => $feed->id,
-                    'definition_id' => $definition['definition_id'],
-                    'advisory_id' => $definition['advisory_id'],
-                    'title' => $definition['title'],
-                    'description' => $definition['description'],
-                    'severity' => $definition['severity'],
-                    'cvss_score' => $definition['cvss_score'],
-                    'cve_ids' => $definition['cve_ids'],
-                    'references' => $definition['references'],
-                    'criteria' => $definition['criteria'],
-                    'skipped' => $definition['skipped'],
-                    'skip_reason' => $definition['skip_reason'],
-                ]);
-            }
+            $summary = $this->parser->parseFileStreaming(
+                $xmlPath,
+                function (array $definition) use ($feed): void {
+                    OvalDefinition::query()->create([
+                        'oval_feed_id' => $feed->id,
+                        'definition_id' => $definition['definition_id'],
+                        'advisory_id' => $definition['advisory_id'],
+                        'title' => $definition['title'],
+                        'description' => $definition['description'],
+                        'severity' => $definition['severity'],
+                        'cvss_score' => $definition['cvss_score'],
+                        'cve_ids' => $definition['cve_ids'],
+                        'references' => $definition['references'],
+                        'criteria' => $definition['criteria'],
+                        'skipped' => $definition['skipped'],
+                        'skip_reason' => $definition['skip_reason'],
+                    ]);
+                },
+            );
+
+            $feed->fill([
+                'schema_version' => $summary['schema_version'],
+                'definition_count' => $summary['definition_count'],
+                'skipped_count' => $summary['skipped_count'],
+                'skipped_reasons' => $summary['skipped_reasons'],
+                'synced_at' => now(),
+                'active' => true,
+            ]);
+            $feed->save();
 
             return $feed->fresh();
         });

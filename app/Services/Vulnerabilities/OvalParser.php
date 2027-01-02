@@ -29,6 +29,37 @@ class OvalParser
      */
     public function parseFile(string $path): array
     {
+        $definitions = [];
+        $summary = $this->parseFileStreaming(
+            $path,
+            function (array $definition) use (&$definitions): void {
+                $definitions[] = $definition;
+            },
+        );
+
+        return [
+            'schema_version' => $summary['schema_version'],
+            'definition_count' => $summary['definition_count'],
+            'skipped_count' => $summary['skipped_count'],
+            'skipped_reasons' => $summary['skipped_reasons'],
+            'definitions' => $definitions,
+        ];
+    }
+
+    /**
+     * Stream definitions one at a time so large CloudLinux feeds can be
+     * imported without keeping every resolved definition in memory.
+     *
+     * @param  callable(array<string,mixed>): void  $onDefinition
+     * @return array{
+     *     schema_version:?string,
+     *     definition_count:int,
+     *     skipped_count:int,
+     *     skipped_reasons:array<string,int>
+     * }
+     */
+    public function parseFileStreaming(string $path, callable $onDefinition): array
+    {
         if (! is_file($path) || ! is_readable($path)) {
             throw new RuntimeException("OVAL feed is not readable: {$path}");
         }
@@ -36,119 +67,156 @@ class OvalParser
         $previous = libxml_use_internal_errors(true);
         libxml_clear_errors();
 
-        $reader = new XMLReader();
-        if (! $reader->open($path, null, LIBXML_NONET | LIBXML_COMPACT)) {
-            libxml_use_internal_errors($previous);
-            throw new RuntimeException('Unable to open OVAL XML.');
-        }
-
         $schemaVersion = null;
-        $rawDefinitions = [];
         $tests = [];
         $objects = [];
         $states = [];
 
         try {
-            while ($reader->read()) {
-                if ($reader->nodeType !== XMLReader::ELEMENT) {
-                    continue;
-                }
-
-                $depth = $reader->depth;
-                $name = $reader->localName;
-
-                if ($depth === 1 && $name === 'generator') {
-                    $generator = $this->loadElement($reader->readOuterXml());
-                    $schema = $generator ? $this->firstByLocalName($generator, 'schema_version') : null;
-                    if ($schema !== null) {
-                        $schemaVersion = trim($schema->textContent);
-                    }
-                    continue;
-                }
-
-                if ($depth !== 2) {
-                    continue;
-                }
-
-                $dom = $this->loadElement($reader->readOuterXml());
-                if ($dom === null) {
-                    continue;
-                }
-
-                if ($name === 'definition') {
-                    $rawDefinitions[] = $this->parseDefinition($dom);
-                } elseif (str_ends_with($name, '_test')) {
-                    $tests[$dom->getAttribute('id')] = $this->parseTest($dom, $name);
-                } elseif (str_ends_with($name, '_object')) {
-                    $objects[$dom->getAttribute('id')] = $this->parseObject($dom, $name);
-                } elseif (str_ends_with($name, '_state')) {
-                    $states[$dom->getAttribute('id')] = $this->parseState($dom, $name);
-                }
+            $reader = new XMLReader();
+            if (! $reader->open($path, null, LIBXML_NONET | LIBXML_COMPACT)) {
+                throw new RuntimeException('Unable to open OVAL XML.');
             }
 
-            $errors = libxml_get_errors();
+            try {
+                while ($reader->read()) {
+                    if ($reader->nodeType !== XMLReader::ELEMENT) {
+                        continue;
+                    }
+
+                    $depth = $reader->depth;
+                    $name = $reader->localName;
+
+                    if ($depth === 1 && $name === 'generator') {
+                        $generator = $this->loadElement($reader->readOuterXml());
+                        $schema = $generator ? $this->firstByLocalName($generator, 'schema_version') : null;
+                        if ($schema !== null) {
+                            $schemaVersion = trim($schema->textContent);
+                        }
+                        continue;
+                    }
+
+                    if ($depth !== 2) {
+                        continue;
+                    }
+
+                    if (! str_ends_with($name, '_test')
+                        && ! str_ends_with($name, '_object')
+                        && ! str_ends_with($name, '_state')) {
+                        continue;
+                    }
+
+                    $dom = $this->loadElement($reader->readOuterXml());
+                    if ($dom === null) {
+                        continue;
+                    }
+
+                    if (str_ends_with($name, '_test')) {
+                        $tests[$dom->getAttribute('id')] = $this->parseTest($dom, $name);
+                    } elseif (str_ends_with($name, '_object')) {
+                        $objects[$dom->getAttribute('id')] = $this->parseObject($dom);
+                    } else {
+                        $states[$dom->getAttribute('id')] = $this->parseState($dom);
+                    }
+                }
+
+                $errors = libxml_get_errors();
+            } finally {
+                $reader->close();
+            }
+
+            if ($errors !== []) {
+                throw new RuntimeException('Invalid OVAL XML: '.trim($errors[0]->message));
+            }
+
+            libxml_clear_errors();
+
+            $definitionCount = 0;
+            $skippedReasons = [];
+            $skippedCount = 0;
+
+            $definitionReader = new XMLReader();
+            if (! $definitionReader->open($path, null, LIBXML_NONET | LIBXML_COMPACT)) {
+                throw new RuntimeException('Unable to open OVAL XML.');
+            }
+
+            try {
+                while ($definitionReader->read()) {
+                    if ($definitionReader->nodeType !== XMLReader::ELEMENT
+                        || $definitionReader->depth !== 2
+                        || $definitionReader->localName !== 'definition') {
+                        continue;
+                    }
+
+                    $dom = $this->loadElement($definitionReader->readOuterXml());
+                    if ($dom === null) {
+                        continue;
+                    }
+
+                    $raw = $this->parseDefinition($dom);
+                    $unsupportedKinds = [];
+                    if ($raw['criteria'] === null) {
+                        $unsupportedKinds[] = 'missing_criteria';
+                        $criteria = null;
+                    } else {
+                        $criteria = $this->resolveCriteria($raw['criteria'], $tests, $objects, $states, $unsupportedKinds);
+                    }
+
+                    $skipped = $unsupportedKinds !== [];
+                    $skipReason = null;
+                    if ($skipped) {
+                        $skippedCount++;
+                        foreach (array_unique($unsupportedKinds) as $kind) {
+                            $skippedReasons[$kind] = ($skippedReasons[$kind] ?? 0) + 1;
+                        }
+                        $kind = $unsupportedKinds[0] ?? 'unknown';
+                        $skipReason = match ($kind) {
+                            'missing_criteria' => 'missing criteria',
+                            'missing_object' => 'unsupported test reference: missing object',
+                            'missing_reference' => 'unsupported test reference: missing reference',
+                            'unsupported_state' => 'unsupported test state',
+                            'unsupported_criteria' => 'unsupported criteria element',
+                            default => "unsupported test: {$kind}",
+                        };
+                        // Skipped definitions are never evaluated; keep only their
+                        // metadata so large feeds stay compact in memory/storage.
+                        $criteria = null;
+                    }
+
+                    $definitionCount++;
+                    $onDefinition([
+                        'definition_id' => $raw['definition_id'],
+                        'advisory_id' => $raw['advisory_id'],
+                        'title' => $raw['title'],
+                        'description' => $raw['description'],
+                        'severity' => $raw['severity'],
+                        'cvss_score' => $raw['cvss_score'],
+                        'cve_ids' => $raw['cve_ids'],
+                        'references' => $raw['references'],
+                        'criteria' => $criteria,
+                        'skipped' => $skipped,
+                        'skip_reason' => $skipReason,
+                    ]);
+                }
+
+                $definitionErrors = libxml_get_errors();
+            } finally {
+                $definitionReader->close();
+            }
+
+            if ($definitionErrors !== []) {
+                throw new RuntimeException('Invalid OVAL XML: '.trim($definitionErrors[0]->message));
+            }
         } finally {
-            $reader->close();
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
         }
 
-        if ($errors !== []) {
-            throw new RuntimeException('Invalid OVAL XML: '.trim($errors[0]->message));
-        }
-
-        $definitions = [];
-        $skippedReasons = [];
-        $skippedCount = 0;
-
-        foreach ($rawDefinitions as $raw) {
-            $unsupportedKinds = [];
-            if ($raw['criteria'] === null) {
-                $unsupportedKinds[] = 'missing_criteria';
-                $criteria = null;
-            } else {
-                $criteria = $this->resolveCriteria($raw['criteria'], $tests, $objects, $states, $unsupportedKinds);
-            }
-
-            $skipped = $unsupportedKinds !== [];
-            $skipReason = null;
-            if ($skipped) {
-                $skippedCount++;
-                foreach (array_unique($unsupportedKinds) as $kind) {
-                    $skippedReasons[$kind] = ($skippedReasons[$kind] ?? 0) + 1;
-                }
-                $kind = $unsupportedKinds[0] ?? 'unknown';
-                $skipReason = match ($kind) {
-                    'missing_criteria' => 'missing criteria',
-                    'missing_object' => 'unsupported test reference: missing object',
-                    'missing_reference' => 'unsupported test reference: missing reference',
-                    'unsupported_state' => 'unsupported test state',
-                    'unsupported_criteria' => 'unsupported criteria element',
-                    default => "unsupported test: {$kind}",
-                };
-            }
-
-            $definitions[] = [
-                'definition_id' => $raw['definition_id'],
-                'advisory_id' => $raw['advisory_id'],
-                'title' => $raw['title'],
-                'description' => $raw['description'],
-                'severity' => $raw['severity'],
-                'cvss_score' => $raw['cvss_score'],
-                'cve_ids' => $raw['cve_ids'],
-                'references' => $raw['references'],
-                'criteria' => $criteria,
-                'skipped' => $skipped,
-                'skip_reason' => $skipReason,
-            ];
-        }
-
         return [
             'schema_version' => $schemaVersion,
-            'definition_count' => count($definitions),
+            'definition_count' => $definitionCount,
             'skipped_count' => $skippedCount,
             'skipped_reasons' => $skippedReasons,
-            'definitions' => $definitions,
         ];
     }
 
@@ -259,7 +327,6 @@ class OvalParser
                 $children[] = [
                     'type' => 'criterion',
                     'test_ref' => $child->getAttribute('test_ref'),
-                    'comment' => $child->getAttribute('comment'),
                     'negate' => strtolower($child->getAttribute('negate')) === 'true',
                 ];
             } elseif ($child->localName === 'criteria') {
@@ -283,9 +350,9 @@ class OvalParser
     }
 
     /**
-     * @param  array<string,mixed>  $tests
-     * @param  array<string,mixed>  $objects
-     * @param  array<string,mixed>  $states
+     * @param  array<string,array{0:string,1:string,2:?string,3:?string}>  $tests
+     * @param  array<string,array<string,string>>  $objects
+     * @param  array<string,array<string,array{operation:string,value:string}>>  $states
      * @param  list<string>  $unsupportedKinds
      * @return array{operator:string,children:list<array<string,mixed>>}
      */
@@ -322,33 +389,27 @@ class OvalParser
 
             $ref = $child['test_ref'];
             $testRow = $tests[$ref] ?? null;
-            $kind = $testRow['kind'] ?? 'missing_reference';
+            $negate = (bool) ($child['negate'] ?? false);
 
             if ($testRow === null) {
                 $unsupportedKinds[] = 'missing_reference';
                 $children[] = [
-                    'type' => 'criterion',
-                    'test_ref' => $ref,
-                    'comment' => $child['comment'],
-                    'negate' => (bool) ($child['negate'] ?? false),
+                    'negate' => $negate,
                     'test' => [
-                        'id' => $ref,
-                        'kind' => $kind,
+                        'kind' => 'missing_reference',
                         'supported' => false,
                     ],
                 ];
                 continue;
             }
+
+            [$kind, $check, $objectRef, $stateRef] = $testRow;
 
             if (! in_array($kind, self::SUPPORTED_TESTS, true)) {
                 $unsupportedKinds[] = 'unsupported_test';
                 $children[] = [
-                    'type' => 'criterion',
-                    'test_ref' => $ref,
-                    'comment' => $child['comment'],
-                    'negate' => (bool) ($child['negate'] ?? false),
+                    'negate' => $negate,
                     'test' => [
-                        'id' => $ref,
                         'kind' => $kind,
                         'supported' => false,
                     ],
@@ -356,18 +417,12 @@ class OvalParser
                 continue;
             }
 
-            $object = $testRow['object_ref'] !== null
-                ? ($objects[$testRow['object_ref']] ?? null)
-                : null;
+            $object = $objectRef !== null ? ($objects[$objectRef] ?? null) : null;
             if ($object === null) {
-                $unsupportedKinds[] = $testRow['object_ref'] === null ? 'missing_reference' : 'missing_object';
+                $unsupportedKinds[] = $objectRef === null ? 'missing_reference' : 'missing_object';
                 $children[] = [
-                    'type' => 'criterion',
-                    'test_ref' => $ref,
-                    'comment' => $child['comment'],
-                    'negate' => (bool) ($child['negate'] ?? false),
+                    'negate' => $negate,
                     'test' => [
-                        'id' => $ref,
                         'kind' => $kind,
                         'supported' => false,
                     ],
@@ -376,17 +431,13 @@ class OvalParser
             }
 
             $state = null;
-            if ($testRow['state_ref'] !== null) {
-                $state = $states[$testRow['state_ref']] ?? null;
+            if ($stateRef !== null) {
+                $state = $states[$stateRef] ?? null;
                 if ($state === null) {
                     $unsupportedKinds[] = 'missing_reference';
                     $children[] = [
-                        'type' => 'criterion',
-                        'test_ref' => $ref,
-                        'comment' => $child['comment'],
-                        'negate' => (bool) ($child['negate'] ?? false),
+                        'negate' => $negate,
                         'test' => [
-                            'id' => $ref,
                             'kind' => $kind,
                             'supported' => false,
                         ],
@@ -402,15 +453,10 @@ class OvalParser
             }
 
             $children[] = [
-                'type' => 'criterion',
-                'test_ref' => $ref,
-                'comment' => $child['comment'],
-                'negate' => (bool) ($child['negate'] ?? false),
+                'negate' => $negate,
                 'test' => [
-                    'id' => $ref,
                     'kind' => $kind,
-                    'check' => $testRow['check'],
-                    'comment' => $testRow['comment'],
+                    'check' => $check,
                     'supported' => $stateSupported,
                     'object' => $object,
                     'state' => $state,
@@ -426,7 +472,7 @@ class OvalParser
     }
 
     /**
-     * @param  array<string, array{operation:string,datatype:string,value:string}>  $state
+     * @param  array<string, array{operation:string,value:string}>  $state
      */
     private function stateIsSupported(string $kind, array $state): bool
     {
@@ -459,7 +505,7 @@ class OvalParser
         return true;
     }
 
-    /** @return array<string,mixed> */
+    /** @return array{0:string,1:string,2:?string,3:?string} */
     private function parseTest(DOMElement $root, string $kind): array
     {
         $objectRef = null;
@@ -476,19 +522,17 @@ class OvalParser
         }
 
         return [
-            'id' => $root->getAttribute('id'),
-            'kind' => $kind,
-            'check' => $root->getAttribute('check') ?: 'at least one',
-            'comment' => $root->getAttribute('comment'),
-            'object_ref' => $objectRef,
-            'state_ref' => $stateRef,
+            $kind,
+            $root->getAttribute('check') ?: 'at least one',
+            $objectRef,
+            $stateRef,
         ];
     }
 
-    /** @return array<string,mixed> */
-    private function parseObject(DOMElement $root, string $kind): array
+    /** @return array<string,string> */
+    private function parseObject(DOMElement $root): array
     {
-        $object = ['kind' => $kind, 'id' => $root->getAttribute('id')];
+        $object = [];
         foreach ($root->childNodes as $child) {
             if ($child instanceof DOMElement) {
                 $object[$child->localName] = trim($child->textContent);
@@ -504,8 +548,8 @@ class OvalParser
         return $object;
     }
 
-    /** @return array<string,array{operation:string,datatype:string,value:string}> */
-    private function parseState(DOMElement $root, string $kind): array
+    /** @return array<string,array{operation:string,value:string}> */
+    private function parseState(DOMElement $root): array
     {
         $state = [];
         foreach ($root->childNodes as $child) {
@@ -514,7 +558,6 @@ class OvalParser
             }
             $state[$child->localName] = [
                 'operation' => $child->getAttribute('operation') ?: 'equals',
-                'datatype' => $child->getAttribute('datatype') ?: 'string',
                 'value' => trim($child->textContent),
             ];
         }

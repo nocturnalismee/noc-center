@@ -473,9 +473,13 @@ Application packages (Composer, npm, Python, panels) are out of scope.
   without an OSV/OVAL mapping are `unsupported`.
 - **Feeds and schedule:** `vulnerabilities:sync-feeds` runs at 04:40 and
   dispatches `SyncKevFeed`, `SyncEpssScores`, and `SyncCloudLinuxOval` jobs;
-  `vulnerabilities:rescan` runs at 05:00 for active servers. Failed feed syncs
-  preserve their previous snapshot and record the error in the UI. Both rely on
-  the configured scheduler and queue worker.
+  `vulnerabilities:rescan` runs at 05:00 for active servers. CloudLinux feeds
+  are streamed to a temporary file and imported one definition at a time, so
+  the ~49 MB CloudLinux 8 feed stays within a 128 MB PHP limit. OVAL sync jobs
+  allow up to 300 seconds and the queue `retry_after` defaults to 360 seconds
+  so the download is not killed mid-job; refresh the config cache after
+  deploy. Failed feed syncs preserve their previous snapshot and record the
+  error in the UI. Both rely on the configured scheduler and queue worker.
 - **UI:** **Fleet → Vulnerabilities** shows fleet summary counts, feed freshness,
   and per-server coverage/scan state. Each server's **Vulnerabilities** tab
   lists findings sorted by known-exploited first, then EPSS descending (nulls
@@ -492,13 +496,15 @@ php artisan queue:work --stop-when-empty --max-time=50 --tries=3
 ```
 
 After deploying this feature, run `php artisan migrate` for the new
-vulnerability tables, ensure the scheduler and queue worker are running, and
-update monitored agents to 0.1.3+ so the daily inventory timer is installed.
+vulnerability tables, refresh the config cache, ensure the scheduler and queue
+worker are running, and update monitored agents to 0.1.3+ so the daily
+inventory timer is installed.
 Useful environment overrides live in `config/vulnerabilities.php`:
 `VULNERABILITY_INVENTORY_MAX_BYTES`, `VULNERABILITY_INVENTORY_PER_TOKEN_PER_MINUTE`,
 `VULNERABILITY_INVENTORY_MAX_PACKAGES`, `VULNERABILITY_KEV_URL`,
-`VULNERABILITY_EPSS_URL`, `VULNERABILITY_OSV_*`, and
-`VULNERABILITY_OVAL_URL_TEMPLATE`.
+`VULNERABILITY_EPSS_URL`, `VULNERABILITY_OSV_*`,
+`VULNERABILITY_OVAL_URL_TEMPLATE`, and `VULNERABILITY_OVAL_TIMEOUT` (default
+240 seconds).
 
 ## Realtime updates
 

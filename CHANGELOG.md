@@ -15,6 +15,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Fleet **Vulnerabilities** page with summary cards, feed freshness, per-server coverage and scan state, and a server **Vulnerabilities** tab with priority-sorted findings (KEV first, then EPSS and CVSS/severity), package versions, CVE/advisory details, and safe references.
 - Scheduled `vulnerabilities:sync-feeds` and `vulnerabilities:rescan` commands/jobs, plus a daily `noc-agent-inventory.timer` upload unit.
 - Vulnerability scanning keeps the last completed findings when a rescan or enrichment fails, retries HTTP 429 inventory uploads, filters removed dpkg packages, and safely upgrades installs that predate the inventory units.
+- CloudLinux OVAL feed sync streams large feeds to disk and imports definitions one at a time within a 128 MB PHP limit, allowing up to 300 seconds per download with a 360-second queue retry window.
 
 ### Changed
 

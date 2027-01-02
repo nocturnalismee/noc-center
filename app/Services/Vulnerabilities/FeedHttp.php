@@ -38,4 +38,18 @@ class FeedHttp
 
         return $body;
     }
+
+    public function download(string $url, string $destination, int $timeout = 240): void
+    {
+        $response = Http::timeout($timeout)
+            ->connectTimeout(15)
+            ->accept('*/*')
+            ->withUserAgent('noc-center vulnerability feed sync')
+            ->sink($destination)
+            ->get($url);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Feed request failed with HTTP '.$response->status());
+        }
+    }
 }

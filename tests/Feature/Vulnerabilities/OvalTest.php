@@ -2,13 +2,17 @@
 
 namespace Tests\Feature\Vulnerabilities;
 
+use App\Jobs\SyncCloudLinuxOval;
 use App\Models\OvalFeed;
 use App\Models\Server;
 use App\Models\ServerInventory;
 use App\Models\ServerPackage;
+use App\Models\VulnerabilitySyncState;
+use App\Services\Vulnerabilities\FeedHttp;
 use App\Services\Vulnerabilities\OvalEvaluator;
 use App\Services\Vulnerabilities\OvalSynchronizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class OvalTest extends TestCase
@@ -157,5 +161,39 @@ class OvalTest extends TestCase
         $result = app(OvalEvaluator::class)->evaluate($inventory, $feed);
 
         $this->assertCount(1, array_filter($result['findings'], fn ($f) => $f['advisory_id'] === 'CLSA-2026:120001'));
+    }
+
+    public function test_feed_http_can_stream_a_response_to_a_file(): void
+    {
+        Http::fake([
+            'https://errata.example.test/oval.xml' => Http::response('<oval_definitions/>'),
+        ]);
+        $path = tempnam(sys_get_temp_dir(), 'oval-feed-');
+
+        try {
+            app(FeedHttp::class)->download('https://errata.example.test/oval.xml', $path, 240);
+            $this->assertSame('<oval_definitions/>', file_get_contents($path));
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_sync_job_allows_large_feed_download_and_records_success(): void
+    {
+        $xml = file_get_contents($this->fixturePath());
+        Http::fake([
+            'https://errata.cloudlinux.com/oval/org.cloudlinux.clsa-9.xml' => Http::response($xml),
+        ]);
+
+        $job = new SyncCloudLinuxOval(9);
+        $this->assertGreaterThanOrEqual(240, $job->timeout);
+        $this->assertGreaterThan($job->timeout, (int) config('queue.connections.database.retry_after'));
+
+        $job->handle(app(FeedHttp::class), app(OvalSynchronizer::class));
+
+        $this->assertSame(3, OvalFeed::query()->where('major', 9)->firstOrFail()->definition_count);
+        $state = VulnerabilitySyncState::query()->where('source', 'oval:cloudlinux:9')->firstOrFail();
+        $this->assertNotNull($state->last_success_at);
+        $this->assertNull($state->last_error);
     }
 }

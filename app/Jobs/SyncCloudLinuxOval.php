@@ -21,6 +21,8 @@ class SyncCloudLinuxOval implements ShouldQueue
 
     public int $tries = 3;
 
+    public int $timeout = 300;
+
     public array $backoff = [60, 300];
 
     public function __construct(public int $major)
@@ -55,10 +57,12 @@ class SyncCloudLinuxOval implements ShouldQueue
                 'vulnerabilities.oval.url_template',
                 'https://errata.cloudlinux.com/oval/org.cloudlinux.clsa-%d.xml',
             );
-            $xml = $http->get(sprintf($template, $this->major));
-            if (file_put_contents($path, $xml) === false) {
-                throw new RuntimeException('Unable to write temporary OVAL file.');
-            }
+            $url = sprintf($template, $this->major);
+            $http->download(
+                $url,
+                $path,
+                (int) config('vulnerabilities.oval.timeout', 240),
+            );
 
             $feed = $synchronizer->import($this->major, $path);
 
