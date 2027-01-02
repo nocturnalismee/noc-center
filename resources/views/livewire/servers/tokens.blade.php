@@ -15,13 +15,25 @@
         summary="Active, grace, and revoked tokens for {{ $server->name }}. Only an HMAC hash is stored; a token is shown once at issue or rotation. Grace window: 24 hours for the previous token after a rotation."
     >
         <x-slot:actions>
-            @if ($canManage)
-                <button type="button" wire:click="rotate" class="primary-button">Rotate token</button>
-            @else
+            @if ($canManage && ! $confirmingRotate)
+                <button type="button" wire:click="startRotate" class="primary-button">Rotate token</button>
+            @elseif (! $canManage)
                 <p class="text-[12px] text-text-muted">Read-only view. Operators and administrators can rotate or revoke.</p>
             @endif
         </x-slot:actions>
     </x-ui.page-header>
+
+    @if ($canManage && $confirmingRotate)
+        <x-ui.notice tone="warning" class="mt-4 flex flex-wrap items-center justify-between gap-3" x-data x-init="$nextTick(() => $el.querySelector('[data-confirm-focus]')?.focus())">
+            <span class="text-[13px] text-text">
+                Rotate the token for {{ $server->name }}? The current token stays valid for {{ $this->graceWindow() }} after rotation.
+            </span>
+            <span class="flex items-center gap-2">
+                <button type="button" wire:click="cancelRotate" class="secondary-button h-9">Cancel</button>
+                <button type="button" wire:click="rotate" class="primary-button h-9" data-confirm-focus>Rotate token</button>
+            </span>
+        </x-ui.notice>
+    @endif
 
     <x-status-toast :message="$statusMessage" />
 

@@ -168,7 +168,7 @@ class ServerDetailTest extends TestCase
             'uptime_seconds' => 38 * 86400 + 4 * 3600,
         ]);
 
-        $this->actingAs($viewer)
+        $html = $this->actingAs($viewer)
             ->get(route('servers.show', $server))
             ->assertOk()
             ->assertSee('42%')
@@ -178,7 +178,10 @@ class ServerDetailTest extends TestCase
             ->assertSee('1.82')
             ->assertSee('4.20 / 1.10')
             ->assertSee('38d 4h')
-            ->assertSee('Charts require JavaScript.');
+            ->assertSee('Charts require JavaScript.')
+            ->getContent();
+
+        $this->assertGreaterThanOrEqual(6, substr_count($html, 'data-live-value'));
     }
 
     public function test_missing_metric_values_are_em_dashes_not_zeroes(): void
@@ -351,7 +354,7 @@ class ServerDetailTest extends TestCase
             ->assertSee('data-interval="60"', false);
     }
 
-    public function test_overview_adds_a_combined_load_and_network_chart(): void
+    public function test_overview_splits_load_and_network_into_single_axis_charts(): void
     {
         $viewer = User::factory()->create();
         $server = $this->server();
@@ -361,8 +364,11 @@ class ServerDetailTest extends TestCase
             ->get(route('servers.show', ['server' => $server, 'tab' => 'overview']))
             ->assertOk()
             ->assertSee('data-chart-key="resources"', false)
-            ->assertSee('data-chart-key="load-network"', false)
-            ->assertSee('data-chart-unit="mixed"', false)
+            ->assertSee('data-chart-key="load"', false)
+            ->assertSee('data-chart-unit="load"', false)
+            ->assertSee('data-chart-key="network"', false)
+            ->assertSee('data-chart-unit="rate"', false)
+            ->assertDontSee('data-chart-unit="mixed"', false)
             ->assertSee('metric=load', false)
             ->assertSee('metric=rx', false)
             ->assertSee('metric=tx', false);

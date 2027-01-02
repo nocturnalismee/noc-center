@@ -96,17 +96,26 @@ final class ServerDetailPresenter
                     ]),
                     $this->summary('resources', $sample),
                 ),
-                'load-network' => $this->chart(
-                    'load-network',
-                    'Load and network',
-                    'Last hour · load and network throughput',
-                    'mixed',
+                'load' => $this->chart(
+                    'load',
+                    'Load average',
+                    'Last hour · load average',
+                    'load',
                     $this->seriesLines($range, [
-                        ['metric' => 'load', 'label' => 'Load 1m', 'color' => '--chart-load', 'axis' => 'y', 'format' => 'load'],
-                        ['metric' => 'rx', 'label' => 'Network in', 'color' => '--chart-network', 'axis' => 'y1', 'format' => 'rate'],
-                        ['metric' => 'tx', 'label' => 'Network out', 'color' => '--chart-network-out', 'axis' => 'y1', 'format' => 'rate'],
+                        ['metric' => 'load', 'label' => 'Load 1m', 'color' => '--chart-load'],
                     ]),
-                    $this->summary('load-network', $sample),
+                    $this->summary('load', $sample),
+                ),
+                'network' => $this->chart(
+                    'network',
+                    'Network throughput',
+                    'Last hour · network throughput',
+                    'rate',
+                    $this->seriesLines($range, [
+                        ['metric' => 'rx', 'label' => 'Network in', 'color' => '--chart-network'],
+                        ['metric' => 'tx', 'label' => 'Network out', 'color' => '--chart-network-out'],
+                    ]),
+                    $this->summary('network', $sample),
                 ),
             ];
         }
@@ -294,7 +303,6 @@ final class ServerDetailPresenter
             'load' => 'Current load '.MetricFormatter::load($sample->load1).' · 5m '.MetricFormatter::load($sample->load5).' · 15m '.MetricFormatter::load($sample->load15).'.',
             'network' => 'Current '.$rx['value'].' '.$rx['unit'].'/s in · '.$tx['value'].' '.$tx['unit'].'/s out.',
             'resources' => 'Current CPU '.MetricFormatter::percent($sample->cpu_usage_pct).', memory '.MetricFormatter::percent($sample->mem_used_pct).', disk '.MetricFormatter::percent($sample->disk_used_pct).'. Last hour.',
-            'load-network' => 'Current load '.MetricFormatter::load($sample->load1).' · '.$rx['value'].' '.$rx['unit'].'/s in · '.$tx['value'].' '.$tx['unit'].'/s out.',
             default => 'No samples recorded yet.',
         };
     }

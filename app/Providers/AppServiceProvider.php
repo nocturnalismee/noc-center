@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Enums\AlertSeverity;
+use App\Enums\AlertStatus;
 use App\Models\Alert;
 use App\Models\AuditEvent;
 use App\Models\Server;
@@ -40,6 +42,24 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::share('appVersion', 'v1.2.2');
+        View::composer('layouts.app', function ($view): void {
+            if (! auth()->check()) {
+                $view->with('sidebarCounts', ['servers' => 0, 'openAlerts' => 0, 'criticalAlerts' => 0]);
+
+                return;
+            }
+
+            $activeStatuses = [AlertStatus::Open->value, AlertStatus::Acknowledged->value];
+
+            $view->with('sidebarCounts', [
+                'servers' => Server::query()->count(),
+                'openAlerts' => Alert::query()->whereIn('status', $activeStatuses)->count(),
+                'criticalAlerts' => Alert::query()
+                    ->whereIn('status', $activeStatuses)
+                    ->where('severity', AlertSeverity::Critical->value)
+                    ->count(),
+            ]);
+        });
 
         Gate::policy(Server::class, ServerPolicy::class);
         Gate::policy(ServerToken::class, ServerTokenPolicy::class);

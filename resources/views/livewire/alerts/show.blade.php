@@ -51,7 +51,7 @@
                     <span class="text-border-strong">·</span>
                     <span>{{ $alert->server?->name ?? 'Deleted server' }}</span>
                     <span class="text-border-strong">·</span>
-                    <span>{{ ucfirst($alert->rule_key->value) }}</span>
+                    <span>{{ $alert->rule_key->label() }}</span>
                 </p>
             </x-slot:lead>
 
@@ -160,7 +160,7 @@
                         ['Severity', ucfirst($alert->severity->value)],
                         ['Status', ucfirst($alert->status->value)],
                         ['Server', $alert->server?->name ?? 'Deleted server'],
-                        ['Rule', $alert->rule_key->value],
+                        ['Rule', $alert->rule_key->label()],
                         ['Notifications sent', (string) $alert->notification_count],
                         ['Last notified', $alert->last_notified_at ? $this->formatDate($alert->last_notified_at) : 'Never'],
                     ] as $row)
@@ -182,7 +182,11 @@
                     @endif
 
                     @if ($alert->status->value !== 'resolved')
-                        <form wire:submit="resolve" class="mt-5 border-t border-divider pt-4">
+                        <form
+                            wire:submit="resolve"
+                            class="mt-5 border-t border-divider pt-4"
+                            @if ($errors->has('note')) x-data x-init="$nextTick(() => document.getElementById('resolution_note')?.focus())" @endif
+                        >
                             <label for="resolution_note" class="field-label">Resolution note</label>
                             <textarea
                                 id="resolution_note"

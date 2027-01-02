@@ -154,6 +154,31 @@ class TokenManagementTest extends TestCase
         );
     }
 
+    public function test_rotate_requires_an_inline_confirmation_and_can_be_cancelled(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = $this->server();
+        app(TokenService::class)->issue($server);
+
+        $this->actingAs($operator);
+
+        $component = Livewire::test(Tokens::class, ['server' => $server])
+            ->assertDontSee('wire:confirm', false)
+            ->assertSee('wire:click="startRotate"', false)
+            ->assertDontSee('Rotate the token for');
+
+        $component->call('startRotate')
+            ->assertSet('confirmingRotate', true)
+            ->assertSee('Rotate the token for')
+            ->assertSee('24 hours')
+            ->assertSee('wire:click="rotate"', false)
+            ->assertSee('wire:click="cancelRotate"', false)
+            ->call('cancelRotate')
+            ->assertSet('confirmingRotate', false);
+
+        $this->assertSame(1, ServerToken::query()->count());
+    }
+
     public function test_rotation_reveals_the_new_token_once_and_keeps_the_old_token_in_grace(): void
     {
         $operator = User::factory()->create(['role' => 'operator']);
@@ -330,6 +355,31 @@ class TokenManagementTest extends TestCase
         $this->assertSame($operator->getKey(), $event->user_id);
         $this->assertSame((string) $server->getKey(), $event->target_id);
         $this->assertFalse($event->meta_json['alerts_enabled']);
+    }
+
+    public function test_edit_placement_fields_include_helper_text_and_aria_describedby(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = $this->server();
+
+        $html = $this->actingAs($operator)
+            ->get(route('servers.edit', $server))
+            ->assertOk()
+            ->assertSee('id="server-type-help"', false)
+            ->assertSee('id="provider-help"', false)
+            ->assertSee('id="location-help"', false)
+            ->assertSee('aria-describedby="server-type-help server-type-error"', false)
+            ->assertSee('aria-describedby="provider-help provider-error"', false)
+            ->assertSee('aria-describedby="location-help location-error"', false)
+            ->getContent();
+
+        $this->assertStringContainsString('id="server-type-help"', $html);
+
+        Livewire::test(Edit::class, ['server' => $server])
+            ->set('provider', str_repeat('a', 101))
+            ->call('save')
+            ->assertHasErrors('provider')
+            ->assertSee('id="provider-error"', false);
     }
 
     public function test_edit_normalizes_blank_optional_fields_and_allows_its_own_name(): void

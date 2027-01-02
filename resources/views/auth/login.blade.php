@@ -3,7 +3,7 @@
 @section('title', 'Sign in — '.config('app.name'))
 
 @section('content')
-    <h1 class="text-[28px] font-semibold leading-9 tracking-[-0.01em] text-text">Sign in</h1>
+    <h1 class="text-[24px] font-semibold leading-8 tracking-[-0.01em] text-text">Sign in</h1>
     <p class="mt-1 text-[13.5px] text-text-sub">Use your NOC Center account to continue.</p>
 
     @if ($errors->any())

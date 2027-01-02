@@ -95,6 +95,7 @@
                 :label="$metric['label']"
                 :value="$metric['value']"
                 :meta="$metric['meta']"
+                :live="true"
             />
         @endforeach
     </x-ui.summary-strip>
@@ -124,7 +125,8 @@
                 <p class="text-[12px] text-text-muted">Data as of {{ $sample?->collected_at?->timezone('Asia/Jakarta')->format('d M Y H:i:s') ?? 'no sample received' }}{{ $sample ? ' WIB' : '' }}</p>
 
                 <x-series-chart :chart="$charts['resources']" :sample="$sample" :interval="$server->interval_seconds" :height="280" />
-                <x-series-chart :chart="$charts['load-network']" :sample="$sample" :interval="$server->interval_seconds" :height="280" />
+                <x-series-chart :chart="$charts['load']" :sample="$sample" :interval="$server->interval_seconds" :height="240" />
+                <x-series-chart :chart="$charts['network']" :sample="$sample" :interval="$server->interval_seconds" :height="240" />
             </section>
 
             <aside class="space-y-6">

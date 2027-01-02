@@ -166,6 +166,42 @@ class AlertCenterTest extends TestCase
         $this->assertStringNotContainsString("'abcdef'", $html);
     }
 
+    public function test_detail_uses_human_rule_labels_instead_of_raw_enum_values(): void
+    {
+        $viewer = User::factory()->create();
+        $server = $this->server();
+        $alert = $this->alert($server, [
+            'rule_key' => 'disk_high',
+            'title' => 'Disk usage high',
+        ]);
+
+        $html = $this->actingAs($viewer)
+            ->get(route('alerts.show', $alert))
+            ->assertOk()
+            ->assertSee('Disk almost full')
+            ->assertDontSee('disk_high')
+            ->assertDontSee('Disk_high')
+            ->getContent();
+
+        $this->assertStringContainsString('Disk almost full on '.$server->name, $html);
+    }
+
+    public function test_resolve_validation_moves_focus_to_the_resolution_note(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $alert = $this->alert($this->server());
+
+        $this->actingAs($operator);
+
+        $html = Livewire::test(Show::class, ['alert' => $alert])
+            ->set('note', '   ')
+            ->call('resolve')
+            ->assertHasErrors(['note' => 'required'])
+            ->html();
+
+        $this->assertStringContainsString('x-init="$nextTick(() => document.getElementById(\'resolution_note\')?.focus())"', $html);
+    }
+
     public function test_detail_shows_not_configured_telegram_and_the_delivery_panel(): void
     {
         $viewer = User::factory()->create();

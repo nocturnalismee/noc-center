@@ -112,40 +112,70 @@
                 <div class="grid gap-5 sm:grid-cols-3">
                     <div>
                         <label for="server_type" class="field-label">Group</label>
-                        <input id="server_type" type="text" wire:model="server_type" class="field" list="edit-group-options" autocomplete="off">
+                        <input
+                            id="server_type"
+                            type="text"
+                            wire:model="server_type"
+                            class="field"
+                            list="edit-group-options"
+                            autocomplete="off"
+                            aria-describedby="server-type-help server-type-error"
+                            @error('server_type') aria-invalid="true" @enderror
+                        >
                         <datalist id="edit-group-options">
                             @foreach ($groups as $group)
                                 <option value="{{ $group }}"></option>
                             @endforeach
                         </datalist>
+                        <p id="server-type-help" class="mt-1.5 text-[11px] text-text-muted">Used for filtering and search.</p>
                         @error('server_type')
-                            <p class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
+                            <p id="server-type-error" class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
                         <label for="provider" class="field-label">Provider</label>
-                        <input id="provider" type="text" wire:model="provider" class="field" list="edit-provider-options" autocomplete="off">
+                        <input
+                            id="provider"
+                            type="text"
+                            wire:model="provider"
+                            class="field"
+                            list="edit-provider-options"
+                            autocomplete="off"
+                            aria-describedby="provider-help provider-error"
+                            @error('provider') aria-invalid="true" @enderror
+                        >
                         <datalist id="edit-provider-options">
                             @foreach ($providers as $provider)
                                 <option value="{{ $provider }}"></option>
                             @endforeach
                         </datalist>
+                        <p id="provider-help" class="mt-1.5 text-[11px] text-text-muted">Hosting provider or platform owner.</p>
                         @error('provider')
-                            <p class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
+                            <p id="provider-error" class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
                         <label for="location" class="field-label">Location</label>
-                        <input id="location" type="text" wire:model="location" class="field" list="edit-location-options" autocomplete="off">
+                        <input
+                            id="location"
+                            type="text"
+                            wire:model="location"
+                            class="field"
+                            list="edit-location-options"
+                            autocomplete="off"
+                            aria-describedby="location-help location-error"
+                            @error('location') aria-invalid="true" @enderror
+                        >
                         <datalist id="edit-location-options">
                             @foreach ($locations as $location)
                                 <option value="{{ $location }}"></option>
                             @endforeach
                         </datalist>
+                        <p id="location-help" class="mt-1.5 text-[11px] text-text-muted">Datacenter, region, or city.</p>
                         @error('location')
-                            <p class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
+                            <p id="location-error" class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>

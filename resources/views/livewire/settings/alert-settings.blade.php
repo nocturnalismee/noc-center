@@ -369,8 +369,17 @@
                         <div class="mt-1 flex flex-wrap items-center gap-3">
                             <p class="text-[13px] text-text">Configured</p>
                             <button type="button" wire:click="replaceToken" class="secondary-button h-9">Replace</button>
-                            <button type="button" wire:click="clearToken" wire:confirm="Clear the Telegram bot token?" class="secondary-button h-9">Clear</button>
+                            <button type="button" wire:click="startClearToken" class="secondary-button h-9">Clear</button>
                         </div>
+                        @if ($confirmingClearToken)
+                            <x-ui.notice tone="warning" class="mt-2 flex flex-wrap items-center justify-between gap-3" x-data x-init="$nextTick(() => $el.querySelector('[data-confirm-focus]')?.focus())">
+                                <span class="text-[12px] text-text">Clear the Telegram bot token? Telegram alerts stop until a new token is saved.</span>
+                                <span class="flex items-center gap-2">
+                                    <button type="button" wire:click="cancelClearToken" class="secondary-button h-9">Cancel</button>
+                                    <button type="button" wire:click="clearToken" class="secondary-button h-9 border-critical" data-confirm-focus>Clear token</button>
+                                </span>
+                            </x-ui.notice>
+                        @endif
                         <p class="mt-1.5 text-[11px] text-text-muted">The token is stored encrypted and is never shown again.</p>
                     @else
                         <input

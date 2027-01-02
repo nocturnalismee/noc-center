@@ -19,7 +19,13 @@
     <x-ui.page-header
         title="Fleet"
         :summary="$summary['total'].' '.($summary['total'] === 1 ? 'server' : 'servers').' · '.$summary['online'].' reporting'"
-    />
+    >
+        <x-slot:after>
+            <p class="mt-1 text-[12px] text-text-muted" data-freshness data-updated-at="{{ now()->toIso8601String() }}">
+                Data as of {{ now()->timezone('Asia/Jakarta')->format('H:i:s') }} WIB · refreshes every {{ config('noc.realtime.enabled') ? 60 : 30 }}s
+            </p>
+        </x-slot:after>
+    </x-ui.page-header>
 
     <x-ui.summary-strip class="mt-6">
         @foreach ($metrics as $metric)

@@ -107,7 +107,7 @@ class ServerDetailPresenterTest extends TestCase
 
         $charts = $this->presenter($server)->charts('overview', '1h', $sample);
 
-        $this->assertSame(['resources', 'load-network'], array_keys($charts));
+        $this->assertSame(['resources', 'load', 'network'], array_keys($charts));
 
         $resources = $charts['resources'];
         $this->assertSame('Resource summary', $resources['title']);
@@ -120,17 +120,24 @@ class ServerDetailPresenterTest extends TestCase
             $resources['series'][0]['url'],
         );
 
-        $load = $charts['load-network'];
-        $this->assertSame('mixed', $load['unit']);
-        $this->assertSame(['y', 'y1', 'y1'], array_column($load['series'], 'axis'));
-        $this->assertSame(['load', 'rate', 'rate'], array_map(
-            fn (array $series): ?string => $series['format'] ?? null,
-            $load['series'],
-        ));
-        $this->assertSame(
-            'Current load 1.23 · 4.20 MB/s in · 1.00 KB/s out.',
-            $load['summary'],
-        );
+        $load = $charts['load'];
+        $this->assertSame('Load average', $load['title']);
+        $this->assertSame('Last hour · load average', $load['subtitle']);
+        $this->assertSame('load', $load['unit']);
+        $this->assertSame(['load'], array_column($load['series'], 'metric'));
+        $this->assertSame('Current load 1.23 · 5m 1.50 · 15m 2.00.', $load['summary']);
+
+        $network = $charts['network'];
+        $this->assertSame('Network throughput', $network['title']);
+        $this->assertSame('Last hour · network throughput', $network['subtitle']);
+        $this->assertSame('rate', $network['unit']);
+        $this->assertSame(['rx', 'tx'], array_column($network['series'], 'metric'));
+        $this->assertSame('Current 4.20 MB/s in · 1.00 KB/s out.', $network['summary']);
+
+        foreach ($charts as $chart) {
+            $this->assertNotSame('mixed', $chart['unit']);
+            $this->assertNotContains('y1', array_column($chart['series'], 'axis'));
+        }
     }
 
     public function test_performance_charts(): void
@@ -187,7 +194,8 @@ class ServerDetailPresenterTest extends TestCase
 
         $overview = $presenter->charts('overview', '1h', $sample);
         $this->assertSame([], $overview['resources']['thresholds']);
-        $this->assertSame([], $overview['load-network']['thresholds']);
+        $this->assertSame([], $overview['load']['thresholds']);
+        $this->assertSame([], $overview['network']['thresholds']);
     }
 
     public function test_cpu_chart_omits_thresholds_when_the_rule_is_disabled(): void

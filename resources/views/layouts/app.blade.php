@@ -78,24 +78,32 @@
                     <p class="sidebar-group-label px-2 pb-2 text-[11px] font-medium uppercase tracking-[0.1em] text-text-muted">Fleet</p>
 
                     <div class="flex flex-col gap-0.5">
-                        <a href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif class="nav-link" title="Dashboard" aria-label="Dashboard">
+                        <a href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif class="nav-link" title="Dashboard" aria-label="Dashboard" data-tooltip="Dashboard">
                             <x-heroicon-o-squares-2x2 class="h-5 w-5 shrink-0" />
                             <span class="sidebar-label">Dashboard</span>
                         </a>
 
-                        <a href="{{ route('servers.index') }}" @if (request()->routeIs('servers.*')) aria-current="page" @endif class="nav-link" title="Servers" aria-label="Servers">
+                        <a href="{{ route('servers.index') }}" @if (request()->routeIs('servers.*')) aria-current="page" @endif class="nav-link" title="Servers" aria-label="Servers" data-tooltip="Servers">
                             <x-heroicon-o-server-stack class="h-5 w-5 shrink-0" />
                             <span class="sidebar-label">Servers</span>
+                            <span class="sidebar-label ml-auto font-mono text-[11px] text-text-muted" data-nav-count="servers">{{ number_format($sidebarCounts['servers'] ?? 0) }}</span>
                         </a>
 
-                        <a href="{{ route('alerts.index') }}" @if (request()->routeIs('alerts.*')) aria-current="page" @endif class="nav-link" title="Alerts" aria-label="Alerts">
+                        <a href="{{ route('alerts.index') }}" @if (request()->routeIs('alerts.*')) aria-current="page" @endif class="nav-link" title="Alerts{{ ($sidebarCounts['openAlerts'] ?? 0) > 0 ? ' — '.$sidebarCounts['openAlerts'].' active' : '' }}" aria-label="Alerts" data-tooltip="Alerts">
                             <x-heroicon-o-bell-alert class="h-5 w-5 shrink-0" />
                             <span class="sidebar-label">Alerts</span>
+                            @if (($sidebarCounts['openAlerts'] ?? 0) > 0)
+                                <span @class([
+                                    'sidebar-label ml-auto font-mono text-[11px]',
+                                    'text-critical' => ($sidebarCounts['criticalAlerts'] ?? 0) > 0,
+                                    'text-text-muted' => ($sidebarCounts['criticalAlerts'] ?? 0) === 0,
+                                ]) data-nav-count="alerts">{{ number_format($sidebarCounts['openAlerts']) }}</span>
+                            @endif
                         </a>
 
                         @auth
                             @if (auth()->user()->canOperate())
-                                <a href="{{ route('activity.index') }}" @if (request()->routeIs('activity.index')) aria-current="page" @endif class="nav-link" title="Activity" aria-label="Activity">
+                                <a href="{{ route('activity.index') }}" @if (request()->routeIs('activity.index')) aria-current="page" @endif class="nav-link" title="Activity" aria-label="Activity" data-tooltip="Activity">
                                     <x-heroicon-o-signal class="h-5 w-5 shrink-0" />
                                     <span class="sidebar-label">Activity</span>
                                 </a>
@@ -108,14 +116,14 @@
                     <p class="sidebar-group-label px-2 pb-2 text-[11px] font-medium uppercase tracking-[0.1em] text-text-muted">Admin</p>
 
                     <div class="flex flex-col gap-0.5">
-                        <a href="{{ route('settings.index') }}" @if (request()->routeIs('settings.*')) aria-current="page" @endif class="nav-link" title="Settings" aria-label="Settings">
+                        <a href="{{ route('settings.index') }}" @if (request()->routeIs('settings.*')) aria-current="page" @endif class="nav-link" title="Settings" aria-label="Settings" data-tooltip="Settings">
                             <x-heroicon-o-cog-6-tooth class="h-5 w-5 shrink-0" />
                             <span class="sidebar-label">Settings</span>
                         </a>
 
                         @auth
                             @if (auth()->user()->isAdmin())
-                                <a href="{{ route('settings.users') }}" @if (request()->routeIs('settings.users')) aria-current="page" @endif class="nav-link" title="Users" aria-label="Users">
+                                <a href="{{ route('settings.users') }}" @if (request()->routeIs('settings.users')) aria-current="page" @endif class="nav-link" title="Users" aria-label="Users" data-tooltip="Users">
                                     <x-heroicon-o-users class="h-5 w-5 shrink-0" />
                                     <span class="sidebar-label">Users</span>
                                 </a>
@@ -141,16 +149,16 @@
                         ->implode('');
                 @endphp
 
-                <div class="sidebar-footer flex items-center justify-between gap-2 border-t border-divider px-4 py-3">
-                    <div class="sidebar-footer-copy min-w-0">
-                        <p class="truncate text-[13px] font-medium leading-5 text-text">{{ $user->name }}</p>
-                        <p class="truncate text-[12px] leading-5 text-text-muted">{{ $role }}</p>
-                    </div>
+                <a href="{{ route('settings.profile') }}" class="sidebar-footer flex items-center justify-between gap-2 border-t border-divider px-4 py-3" aria-label="Account profile for {{ $user->name }}">
+                    <span class="sidebar-footer-copy min-w-0">
+                        <span class="block truncate text-[13px] font-medium leading-5 text-text">{{ $user->name }}</span>
+                        <span class="block truncate text-[12px] leading-5 text-text-muted">{{ $role }}</span>
+                    </span>
 
                     <span class="sidebar-footer-avatar" title="{{ $user->name }}" aria-hidden="true">{{ $initials }}</span>
 
-                    <x-heroicon-o-chevron-down class="sidebar-footer-chevron h-4 w-4 shrink-0 text-text-muted" />
-                </div>
+                    <x-heroicon-o-chevron-right class="sidebar-footer-chevron h-4 w-4 shrink-0 text-text-muted" />
+                </a>
             @endauth
 
             <div class="sidebar-collapse hidden border-t border-divider p-3 lg:block">
@@ -196,7 +204,7 @@
                 </div>
 
                 <div class="flex shrink-0 items-center gap-1">
-                    <form method="GET" action="{{ route('servers.index') }}" role="search" class="hidden lg:block">
+                    <form method="GET" action="{{ route('servers.index') }}" role="search" class="hidden md:block">
                         <label for="global-search" class="sr-only">Search servers</label>
                         <div class="relative">
                             <x-heroicon-o-magnifying-glass class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
@@ -216,7 +224,7 @@
                     <button
                         type="button"
                         data-theme-toggle
-                        aria-label="Switch to dark theme"
+                        aria-label="Dark theme"
                         aria-pressed="false"
                         class="icon-button"
                     >
@@ -298,6 +306,8 @@
                     @endauth
                 </div>
             </header>
+
+            <div data-connection-banner class="connection-banner mx-4 mt-3 lg:mx-6 xl:mx-8" role="status" aria-live="polite" hidden></div>
 
             <main id="main" tabindex="-1" class="flex-1 px-4 py-6 lg:px-6 xl:px-8">
                 @hasSection('content')
