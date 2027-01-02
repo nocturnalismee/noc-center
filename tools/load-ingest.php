@@ -285,7 +285,7 @@ $launch = function (int $stateIndex) use (&$states, &$active, &$sentPerServer, &
             'Content-Type: application/json',
             'Accept: application/json',
             'User-Agent: '.USER_AGENT,
-            'X-Noc-Agent-Version: 0.1.2',
+            'X-Noc-Agent-Version: 0.1.3',
         ],
     ]);
 

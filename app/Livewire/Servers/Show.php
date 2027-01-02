@@ -4,11 +4,14 @@ namespace App\Livewire\Servers;
 
 use App\Models\AuditEvent;
 use App\Models\MetricSample;
+use App\Models\OvalDefinition;
 use App\Models\Server;
 use App\Models\User;
+use App\Models\VulnerabilityAdvisory;
 use App\Servers\ServerDetailPresenter;
 use App\Services\SettingsRepository;
 use App\Support\MetricPresenter;
+use App\Support\VulnerabilityPresenter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
@@ -26,7 +29,7 @@ class Show extends Component
     #[Url(except: '24h')]
     public string $range = '24h';
 
-    private const TABS = ['overview', 'performance', 'panel', 'modules', 'alerts', 'history'];
+    private const TABS = ['overview', 'performance', 'panel', 'modules', 'vulnerabilities', 'alerts', 'history'];
 
     public function mount(Server $server): void
     {
@@ -49,6 +52,7 @@ class Show extends Component
         $history = collect();
         $actors = collect();
         $panel = null;
+        $vulnerability = null;
         $canViewHistory = Gate::allows('viewAny', AuditEvent::class);
 
         if (in_array($tab, ['panel', 'modules'], true)) {
@@ -68,6 +72,41 @@ class Show extends Component
                 ->latest('last_seen_at')
                 ->limit(25)
                 ->get();
+        }
+
+        if ($tab === 'vulnerabilities') {
+            $latestInventory = $this->server->latestInventory()->first();
+            $completedInventory = $this->server->latestCompletedInventory()->first();
+            $findings = $completedInventory !== null
+                ? $completedInventory->findings()->priorityOrdered()->get()
+                : collect();
+            $advisoryIds = $findings->pluck('advisory_id')->unique();
+            $advisories = VulnerabilityAdvisory::query()
+                ->whereIn('advisory_id', $advisoryIds)
+                ->get()
+                ->keyBy('advisory_id');
+            $ovalDefinitions = OvalDefinition::query()
+                ->whereIn('advisory_id', $advisoryIds)
+                ->whereHas('feed', fn ($query) => $query->where('active', true))
+                ->orderByDesc('updated_at')
+                ->get()
+                ->keyBy('advisory_id');
+
+            $latest = $latestInventory;
+            $completed = $completedInventory;
+            $clean = $latest !== null
+                && $completed !== null
+                && $latest->getKey() === $completed->getKey()
+                && $latest->scan_status === 'completed'
+                && $latest->coverage === 'full'
+                && $findings->isEmpty();
+
+            $vulnerability = [
+                'latest' => $latest,
+                'completed' => $completed,
+                'findings' => VulnerabilityPresenter::findingRows($findings, $advisories, $ovalDefinitions),
+                'clean' => $clean,
+            ];
         }
 
         if ($tab === 'history' && $canViewHistory) {
@@ -106,6 +145,7 @@ class Show extends Component
             'issueLabels' => $presenter->issueLabels(),
             'itsm' => $presenter->itsm(),
             'panel' => $panel,
+            'vulnerability' => $vulnerability,
         ]);
     }
 

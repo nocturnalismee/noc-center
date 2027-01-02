@@ -22,6 +22,7 @@ use App\Livewire\Settings\Index as SettingsIndex;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\TwoFactor;
 use App\Livewire\Settings\Users;
+use App\Livewire\Vulnerabilities\Index as VulnerabilitiesIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -43,6 +44,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/servers/{server}/status', ServerStatusController::class)->name('servers.status');
     Route::get('/servers/{server}/token-reveal', [TokenRevealController::class, 'show'])->name('servers.token-reveal');
     Route::livewire('/servers/{server}/waiting', Waiting::class)->name('servers.waiting');
+
+    Route::livewire('/vulnerabilities', VulnerabilitiesIndex::class)->name('vulnerabilities.index');
 
     Route::livewire('/alerts', AlertsIndex::class)->name('alerts.index');
     Route::livewire('/alerts/{alert}', AlertsShow::class)->name('alerts.show');

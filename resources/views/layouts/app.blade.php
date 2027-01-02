@@ -89,6 +89,11 @@
                             <span class="sidebar-label ml-auto font-mono text-[11px] text-text-muted" data-nav-count="servers">{{ number_format($sidebarCounts['servers'] ?? 0) }}</span>
                         </a>
 
+                        <a href="{{ route('vulnerabilities.index') }}" @if (request()->routeIs('vulnerabilities.*')) aria-current="page" @endif class="nav-link" title="Vulnerabilities" aria-label="Vulnerabilities" data-tooltip="Vulnerabilities">
+                            <x-heroicon-o-shield-check class="h-5 w-5 shrink-0" />
+                            <span class="sidebar-label">Vulnerabilities</span>
+                        </a>
+
                         <a href="{{ route('alerts.index') }}" @if (request()->routeIs('alerts.*')) aria-current="page" @endif class="nav-link" title="Alerts{{ ($sidebarCounts['openAlerts'] ?? 0) > 0 ? ' — '.$sidebarCounts['openAlerts'].' active' : '' }}" aria-label="Alerts" data-tooltip="Alerts">
                             <x-heroicon-o-bell-alert class="h-5 w-5 shrink-0" />
                             <span class="sidebar-label">Alerts</span>

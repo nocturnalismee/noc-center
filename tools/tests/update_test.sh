@@ -30,6 +30,11 @@ grep -q 'source' <<< "$out" || fail "--check did not report source version"
 [ "$(checksum "$installed_token")" = "$token_sum" ] || fail "--check changed the token"
 [ ! -e "$updates" ] || fail "--check created a backup directory"
 
+# Simulate an older install that lacks the new inventory units. Update must
+# skip missing files during backup instead of failing under set -e.
+rm -f "$prefix/etc/systemd/system/noc-agent-inventory.service" \
+      "$prefix/etc/systemd/system/noc-agent-inventory.timer"
+
 # A newer source replaces the collector but keeps config/token byte-identical.
 cp -a agent "$tmp/source"
 printf '\n# update-test-marker\n' >> "$tmp/source/collector.sh"
@@ -40,6 +45,8 @@ grep -q 'update-test-marker' "$collector" || fail "collector was not updated"
 [ "$(stat -c %a "$config")" = 600 ] || fail "config mode changed"
 [ "$(stat -c %a "$installed_token")" = 600 ] || fail "token mode changed"
 [ -d "$updates" ] || fail "update did not create a backup directory"
+[ -f "$prefix/etc/systemd/system/noc-agent-inventory.service" ] || fail "update did not install inventory service"
+[ -f "$prefix/etc/systemd/system/noc-agent-inventory.timer" ] || fail "update did not install inventory timer"
 ! grep -q 'abcdefghijklmnop' <<< "$out" || fail "update printed the token"
 
 # Dry run does not install or create another snapshot.

@@ -87,6 +87,7 @@ This file is the deployment and operations runbook. Design rationale lives in
 - [Update and rollback](#update-and-rollback)
 - [Environment matrix](#environment-matrix)
 - [Scheduler and queue](#scheduler-and-queue)
+- [Vulnerability scanning](#vulnerability-scanning)
 - [Realtime updates](#realtime-updates)
 - [Alert channels](#alert-channels)
 - [Backup and restore](#backup-and-restore)
@@ -392,6 +393,8 @@ The schedule lives in `routes/console.php` and runs:
 | `noc:rollup` | every 5 minutes | 5m/1h/1d rollups |
 | `noc:prune` | daily 03:30 | retention (spec §7.11) |
 | `noc:purge-deleted-servers` | daily 04:30 | deleted-server retention (`retention.deleted_server_days`) |
+| `vulnerabilities:sync-feeds` | daily 04:40 | KEV, EPSS, and CloudLinux OVAL 8/9/10 sync jobs |
+| `vulnerabilities:rescan` | daily 05:00 | rescan latest inventory for active servers |
 | `queue:work --stop-when-empty --max-time=50 --tries=3 --sleep=1` | every minute | email/Telegram + queued jobs |
 
 **Shared hosting:** one cron line is enough — see
@@ -437,6 +440,65 @@ the web process with `database is locked` or `unable to open database file`.
 **Health:** Laravel exposes `GET /up`. Monitor it externally and add a
 dead-man check: alert when `max(servers.last_seen_at)` is older than three
 times the agent's reporting interval.
+
+## Vulnerability scanning
+
+NOC Center v1 checks installed **OS packages** (RPM and dpkg) against OSV.dev,
+then enriches findings with the CISA KEV catalog and FIRST EPSS daily scores.
+Application packages (Composer, npm, Python, panels) are out of scope.
+
+- **Agent:** `noc-agent` 0.1.3+ sends a schema-v1 package inventory to
+  `POST /api/v1/inventory` from the daily `noc-agent-inventory.timer` service.
+  Debian/Ubuntu send source package names and versions; RPM systems send binary
+  package names and versions. The payload is capped at 10,000 packages by
+  default; larger inventories are skipped without replacing the previous one.
+- **Endpoint:** uses the server's agent token, the existing failure limiter and
+  a separate 10/min token throttle plus 4 MiB body limit
+  (`config/vulnerabilities.php`, overridable with `VULNERABILITY_INVENTORY_*`).
+  Request bodies and tokens are never logged. Unchanged canonical hashes reuse
+  the existing inventory and do not queue a redundant scan; a previously failed
+  inventory with the same hash is retried.
+- **Scanning:** `ScanServerInventory` queries OSV querybatch (batches of up to
+  ~1000, 24-hour cache), skips withdrawn advisories, selects the matching fixed
+  version, and saves findings atomically. CloudLinux 8/9/10 OVAL feeds are
+  downloaded and evaluated for `rpminfo_test` and `rpmverifyfile_test`
+  package, EVR, architecture, and signature prerequisites; unsupported tests,
+  criteria, or state fields are counted and force `limited` coverage. A failed
+  scan of a new inventory marks it failed while keeping earlier completed
+  findings; a failed rescan of a completed inventory keeps its last good state
+  and findings. Enrichment failures do not change scan status.
+- **Coverage honesty:** only a successful scan with `full` coverage and no
+  findings can show a clean state. `pending`, `limited`, `unsupported`, and
+  `failed` always display an explicit state. RHEL is marked `limited`; distros
+  without an OSV/OVAL mapping are `unsupported`.
+- **Feeds and schedule:** `vulnerabilities:sync-feeds` runs at 04:40 and
+  dispatches `SyncKevFeed`, `SyncEpssScores`, and `SyncCloudLinuxOval` jobs;
+  `vulnerabilities:rescan` runs at 05:00 for active servers. Failed feed syncs
+  preserve their previous snapshot and record the error in the UI. Both rely on
+  the configured scheduler and queue worker.
+- **UI:** **Fleet → Vulnerabilities** shows fleet summary counts, feed freshness,
+  and per-server coverage/scan state. Each server's **Vulnerabilities** tab
+  lists findings sorted by known-exploited first, then EPSS descending (nulls
+  last), then CVSS/severity descending, with package, installed/fixed versions,
+  CVE/advisory, title, KEV badge, numeric EPSS, severity/CVSS, and safe external
+  reference links. Viewers can read both pages.
+
+Manual operations:
+
+```bash
+php artisan vulnerabilities:sync-feeds
+php artisan vulnerabilities:rescan
+php artisan queue:work --stop-when-empty --max-time=50 --tries=3
+```
+
+After deploying this feature, run `php artisan migrate` for the new
+vulnerability tables, ensure the scheduler and queue worker are running, and
+update monitored agents to 0.1.3+ so the daily inventory timer is installed.
+Useful environment overrides live in `config/vulnerabilities.php`:
+`VULNERABILITY_INVENTORY_MAX_BYTES`, `VULNERABILITY_INVENTORY_PER_TOKEN_PER_MINUTE`,
+`VULNERABILITY_INVENTORY_MAX_PACKAGES`, `VULNERABILITY_KEV_URL`,
+`VULNERABILITY_EPSS_URL`, `VULNERABILITY_OSV_*`, and
+`VULNERABILITY_OVAL_URL_TEMPLATE`.
 
 ## Realtime updates
 

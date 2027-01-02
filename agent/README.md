@@ -53,11 +53,16 @@ Heavy checks are **never** run every minute:
 | `diskquota` | external | daily timer; primed at install | `cache/diskquota.metrics` |
 | `imunify` | external | every 5 minutes; primed at install | `cache/imunify.metrics` |
 
+A separate daily `noc-agent-inventory.service` (timer `noc-agent-inventory.timer`)
+posts the installed OS package inventory to `/api/v1/inventory`; it is not a
+metric module and has no cache file.
+
 ### Source layout
 
 | Path | Purpose |
 | --- | --- |
 | `agent/collector.sh` | Core: CLI, config, core metrics, panel/module loader, payload, HTTP, fallback, exit codes. |
+| `agent/inventory.sh` | Daily OS package inventory upload (`rpm`/`dpkg-query`) to `/api/v1/inventory`. |
 | `agent/lib/common.sh` | Config defaults/validation, secure-file checks, token loading, agent ID, lock. |
 | `agent/lib/json.sh` | Pure-Bash JSON encoder and typed metric-line validator. |
 | `agent/lib/metrics.sh` | Shared metric-line helpers (`_emit`, `_safe_str`, `_safe_name`) sourced by panels and modules. |
@@ -66,7 +71,7 @@ Heavy checks are **never** run every minute:
 | `agent/panels/_template.sh`, `agent/panels/README.md` | Plugin contract and starting point. |
 | `agent/modules/{mysql,smart,diskquota,imunify}.sh` | System modules. |
 | `agent/modules/_template.sh`, `agent/modules/README.md` | Module contract and starting point. |
-| `agent/systemd/` | Service, module template, and four timer units. |
+| `agent/systemd/` | Services, module template, and five timer units. |
 | `agent/config/agent.conf.example` | Fully commented config with every key and its default. |
 | `agent/install.sh`, `agent/uninstall.sh` | Installer and uninstaller. |
 | `agent/update.sh` | Safe manual upgrade wrapper with backup and rollback. |
@@ -193,13 +198,13 @@ What it installs:
 | `/etc/noc-agent/token` | 600 | Server token (kept if it exists) |
 | `/var/lib/noc-agent/` | 700 | Agent ID and module cache |
 | `/var/lib/noc-agent/cache/` | 700 | `<module>.metrics` files, mode 600 |
-| `/etc/systemd/system/noc-agent{,-sm,-diskquota,-imunify}.*` | 644 | Services and timers |
+| `/etc/systemd/system/noc-agent.service`, `noc-agent@.service`, `noc-agent{,-smart,-diskquota,-imunify,-inventory}.timer`, `noc-agent-inventory.service` | 644 | Services and timers |
 
 Steps performed: dependency check → directories → scripts → units (the main
 service and module template are rendered with the install prefix, the main
 timer with `INTERVAL_SECONDS`) → config (only if absent) → token → `restorecon`
-(if available) → `systemctl daemon-reload` → `enable --now` the four timers →
-prime the three external-module caches in the background (prime failures only
+(if available) → `systemctl daemon-reload` → `enable --now` the five timers →
+prime the three external-module caches and the inventory in the background (prime failures only
 warn; the timers retry later) → with `--test`, one `--dry-run` of the installed
 collector (validates config, no token, no HTTP) and a `systemctl start
 noc-agent.service`.
@@ -278,6 +283,7 @@ There is still no automatic update from the dashboard.
 | `noc-agent-smart.timer` → `noc-agent@smart.service` | Monthly: `OnCalendar=*-*-01 03:15:00`, random delay ≤ 15m | SMART health cache |
 | `noc-agent-diskquota.timer` → `noc-agent@diskquota.service` | Daily: `OnCalendar=*-*-* 03:45:00`, random delay ≤ 10m | Disk quota cache |
 | `noc-agent-imunify.timer` → `noc-agent@imunify.service` | `OnBootSec=2m`, then every 5m, `AccuracySec=30s` | Imunify360 scan-status cache |
+| `noc-agent-inventory.timer` → `noc-agent-inventory.service` | Daily: `OnCalendar=*-*-* 04:00:00`, random delay ≤ 20m | OS package inventory upload |
 
 Inspect them with:
 
@@ -288,7 +294,7 @@ systemctl cat noc-agent.timer               # includes the rendered OnUnitActive
 journalctl -u noc-agent.service -n 50 --no-pager
 journalctl -u 'noc-agent@*' --since today --no-pager
 
-# run one collection (or one module) by hand, exactly as the timer does
+# Run one collection (or one module) by hand, exactly as the timer does
 systemctl start noc-agent.service
 systemctl start noc-agent@smart.service     # / @diskquota / @imunify
 ```
@@ -367,6 +373,10 @@ Unknown keys are ignored; invalid values make the run exit 1 with a
 | `MYSQL_MIN_SECONDS` | `5` | 1–3600 | Only queries running at least this long are reported. |
 | `MYSQL_INCLUDE_QUERY_TEXT` | `1` | 0/1 | Set `0` if query text is sensitive. |
 | `SMART_MAX_DISKS` | `32` | 1–64 | |
+| `ENABLE_VULNERABILITY_INVENTORY` | `1` | 0/1 | Disable daily OS package inventory upload. |
+| `INVENTORY_URL` | `""` | URL | Empty derives from `API_URL` by replacing `/api/v1/ingest` with `/api/v1/inventory`. |
+| `INVENTORY_MAX_PACKAGES` | `10000` | 1–10000 | Larger inventories are not sent. |
+| `INVENTORY_TIMEOUT` | `60` | 5–300 s | Per HTTP attempt for inventory upload. |
 
 `ENABLE_<MODULE>=0` disables a module completely. When `python3`, `smartctl`,
 `repquota`, or `imunify360-agent` is missing, the affected module simply does
@@ -415,8 +425,8 @@ POST {API_URL}                                  (default /api/v1/ingest)
 Authorization: Bearer <server-token>
 Content-Type: application/json
 Accept: application/json
-User-Agent: noc-agent/0.1.2
-X-Noc-Agent-Version: 0.1.2
+User-Agent: noc-agent/0.1.3
+X-Noc-Agent-Version: 0.1.3
 
 <body: schema-v1 JSON, at most 64 KiB>
 ```
@@ -440,7 +450,7 @@ Payload (schema v1), abridged:
 {
   "schema_version": 1,
   "agent": {
-    "version": "0.1.2", "id": "<uuid>", "hostname": "web01",
+    "version": "0.1.3", "id": "<uuid>", "hostname": "web01",
     "panel": "cpanel", "collected_at": "2026-11-22T12:00:00Z",
     "interval_seconds": 60
   },

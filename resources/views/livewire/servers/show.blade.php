@@ -101,7 +101,7 @@
     </x-ui.summary-strip>
 
     <x-ui.tabs label="Server sections" class="mt-8">
-        @foreach (['overview' => 'Overview', 'performance' => 'Performance', 'panel' => 'Panel', 'modules' => 'Modules', 'alerts' => 'Alerts', 'history' => 'History'] as $key => $label)
+        @foreach (['overview' => 'Overview', 'performance' => 'Performance', 'panel' => 'Panel', 'modules' => 'Modules', 'vulnerabilities' => 'Vulnerabilities', 'alerts' => 'Alerts', 'history' => 'History'] as $key => $label)
             @continue($key === 'history' && ! $canViewHistory)
 
             <a
@@ -204,6 +204,8 @@
             <p class="mt-4 text-[12px] text-text-muted">Data as of {{ $sample?->collected_at?->timezone('Asia/Jakarta')->format('d M Y H:i:s') ?? 'no sample received' }}{{ $sample ? ' WIB' : '' }}</p>
             @include('livewire.servers.tabs.modules', ['modules' => $panel])
         </section>
+    @elseif ($tab === 'vulnerabilities')
+        @include('livewire.servers.tabs.vulnerabilities', ['vulnerability' => $vulnerability])
     @elseif ($tab === 'alerts')
         <section class="mt-6" aria-labelledby="alerts-heading">
             <h2 id="alerts-heading" class="text-[15px] font-semibold text-text">Alerts</h2>

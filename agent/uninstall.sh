@@ -1,7 +1,7 @@
 #!/bin/bash
 # NOC monitoring agent uninstaller.
 #
-# Stops and disables the four timers, removes the systemd units and the
+# Stops and disables the five timers, removes the systemd units and the
 # installed collector tree, and reloads systemd. The config, token, and state
 # directory (including the stable agent id) are kept by default so a reinstall
 # keeps the same identity.
@@ -28,8 +28,8 @@ OPT_PURGE=0
 OPT_YES=0
 OPT_HELP=0
 
-TIMERS=(noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer)
-UNITS=("${TIMERS[@]}" noc-agent.service noc-agent@.service)
+TIMERS=(noc-agent.timer noc-agent-smart.timer noc-agent-diskquota.timer noc-agent-imunify.timer noc-agent-inventory.timer)
+UNITS=("${TIMERS[@]}" noc-agent.service noc-agent@.service noc-agent-inventory.service)
 
 usage() {
   sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -125,7 +125,8 @@ stop_units() {
   systemctl_do disable "${TIMERS[@]}" || _warn "disabling timers failed"
   systemctl_do stop "${TIMERS[@]}" || _warn "stopping timers failed"
   systemctl_do stop noc-agent.service noc-agent@smart.service \
-    noc-agent@diskquota.service noc-agent@imunify.service 2>/dev/null \
+    noc-agent@diskquota.service noc-agent@imunify.service \
+    noc-agent-inventory.service 2>/dev/null \
     || _warn "stopping agent units failed"
   return 0
 }

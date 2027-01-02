@@ -2,11 +2,13 @@
 
 use App\Http\Middleware\AuthenticateAgentToken;
 use App\Http\Middleware\EnsureIngestBodySize;
+use App\Http\Middleware\EnsureInventoryBodySize;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleIngest;
 use App\Http\Middleware\ThrottleIngestFailures;
+use App\Http\Middleware\ThrottleInventory;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -48,6 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'ingest.rate' => ThrottleIngestFailures::class,
             'ingest.auth' => AuthenticateAgentToken::class,
             'ingest.throttle' => ThrottleIngest::class,
+            'inventory.size' => EnsureInventoryBodySize::class,
+            'inventory.throttle' => ThrottleInventory::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

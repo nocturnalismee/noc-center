@@ -1,0 +1,174 @@
+@php
+    $latest = $vulnerability['latest'] ?? null;
+    $completed = $vulnerability['completed'] ?? null;
+    $findings = $vulnerability['findings'] ?? [];
+    $clean = $vulnerability['clean'] ?? false;
+    $showPreviousNote = $latest !== null && $completed !== null && $latest->getKey() !== $completed->getKey();
+@endphp
+
+<section class="mt-6" aria-labelledby="vulnerabilities-heading">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h2 id="vulnerabilities-heading" class="text-[15px] font-semibold text-text">Server vulnerabilities</h2>
+            <p class="mt-1 text-[12px] text-text-muted">
+                Installed OS packages checked against OSV advisories, CISA KEV, EPSS, and CloudLinux OVAL.
+            </p>
+        </div>
+
+        @if ($latest)
+            <div class="flex flex-wrap items-center gap-3 text-[12px]">
+                <span class="text-text-muted">Coverage</span>
+                <span class="font-medium {{ \App\Support\VulnerabilityPresenter::coverageTone($latest->coverage) }}">
+                    {{ \App\Support\VulnerabilityPresenter::coverageLabel($latest->coverage) }}
+                </span>
+                <span class="text-text-muted">Scan</span>
+                <span class="font-medium {{ \App\Support\VulnerabilityPresenter::scanStatusTone($latest->scan_status) }}">
+                    {{ \App\Support\VulnerabilityPresenter::scanStatusLabel($latest->scan_status) }}
+                </span>
+            </div>
+        @endif
+    </div>
+
+    @if ($latest)
+        <p class="mt-2 text-[12px] text-text-muted">
+            Last scan {{ \App\Support\VulnerabilityPresenter::lastScan($latest->scanned_at ?? $completed?->scanned_at) }}
+            @if ($latest->os_pretty_name)
+                <span class="px-1.5 text-border-strong">·</span>
+                {{ $latest->os_pretty_name }}
+            @endif
+            @if ($latest->ecosystem)
+                <span class="px-1.5 text-border-strong">·</span>
+                {{ $latest->ecosystem }}
+            @endif
+        </p>
+    @endif
+
+    @if ($latest === null)
+        <x-ui.notice tone="neutral" class="mt-4">
+            <p class="font-medium">Awaiting inventory</p>
+            <p class="mt-1 text-[12px] text-text-sub">
+                No package inventory has been received for this server yet. Findings appear after the agent sends an inventory and the panel scans it.
+            </p>
+        </x-ui.notice>
+    @else
+        @if ($latest->scan_status === 'failed')
+            <x-ui.notice tone="critical" class="mt-4">
+                <p class="font-medium">Scan failed</p>
+                <p class="mt-1 text-[12px]">{{ $latest->scan_error ?: 'The scan did not complete.' }}</p>
+                @if ($showPreviousNote)
+                    <p class="mt-1 text-[12px] text-text-sub">Findings from the last completed scan are kept until a scan succeeds.</p>
+                @endif
+            </x-ui.notice>
+        @elseif (in_array($latest->scan_status, ['pending', 'running'], true))
+            <x-ui.notice tone="warning" class="mt-4">
+                <p class="font-medium">{{ $latest->scan_status === 'running' ? 'Scan running' : 'Scan pending' }}</p>
+                <p class="mt-1 text-[12px]">
+                    The latest inventory has not finished scanning.
+                    @if ($showPreviousNote)
+                        Findings from the last completed scan are shown below.
+                    @endif
+                </p>
+            </x-ui.notice>
+        @endif
+
+        @if ($latest->coverage === 'limited')
+            <x-ui.notice tone="warning" class="mt-4">
+                <p class="font-medium">Limited coverage</p>
+                <p class="mt-1 text-[12px]">
+                    {{ $latest->coverage_reason ?: 'Some checks could not be evaluated for this operating system, so this result cannot be treated as complete.' }}
+                </p>
+            </x-ui.notice>
+        @elseif ($latest->coverage === 'unsupported')
+            <x-ui.notice tone="critical" class="mt-4">
+                <p class="font-medium">Coverage unsupported</p>
+                <p class="mt-1 text-[12px]">
+                    {{ $latest->coverage_reason ?: 'This operating system is not covered by the configured vulnerability sources.' }}
+                </p>
+            </x-ui.notice>
+        @endif
+
+        @if ($clean)
+            <x-ui.notice tone="neutral" class="mt-4">
+                <p class="font-medium">No known vulnerabilities</p>
+                <p class="mt-1 text-[12px] text-text-sub">
+                    The latest inventory completed scanning with full coverage and no matching findings.
+                </p>
+            </x-ui.notice>
+        @elseif ($findings !== [])
+            <x-ui.table-surface class="mt-4">
+                <div class="overflow-x-auto">
+                    <table class="data-table table-responsive">
+                        <caption class="sr-only">Server vulnerability findings sorted by risk priority</caption>
+                        <thead>
+                            <tr class="table-heading">
+                                <th scope="col" class="font-medium">Package</th>
+                                <th scope="col" class="font-medium">Installed</th>
+                                <th scope="col" class="font-medium">Fixed</th>
+                                <th scope="col" class="font-medium">Risk</th>
+                                <th scope="col" class="text-right font-medium">EPSS</th>
+                                <th scope="col" class="font-medium">Advisory</th>
+                                <th scope="col" class="font-medium">References</th>
+                            </tr>
+                        </thead>
+                        <tbody data-mobile-list class="mobile-record-list">
+                            @foreach ($findings as $finding)
+                                <tr class="mobile-record align-top text-[13px]">
+                                    <td data-label="Package">
+                                        <span class="font-mono text-[12px] text-text">{{ $finding['package'] }}</span>
+                                    </td>
+                                    <td data-label="Installed">
+                                        <span class="font-mono text-[12px] text-text-sub">{{ $finding['installed'] }}</span>
+                                    </td>
+                                    <td data-label="Fixed">
+                                        <span class="font-mono text-[12px] text-text-sub">{{ $finding['fixed'] }}</span>
+                                    </td>
+                                    <td data-label="Risk">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            @if ($finding['is_kev'])
+                                                <span class="rounded border border-critical px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-critical">KEV</span>
+                                            @endif
+                                            <span class="font-medium {{ $finding['severity_tone'] }}">{{ $finding['severity'] }}</span>
+                                            <span class="font-mono text-[11px] text-text-muted">CVSS {{ $finding['cvss'] }}</span>
+                                        </div>
+                                    </td>
+                                    <td data-label="EPSS" class="text-right font-mono text-[12px] text-text-sub">
+                                        {{ $finding['epss'] }}
+                                    </td>
+                                    <td data-label="Advisory">
+                                        <p class="font-mono text-[12px] text-text">{{ $finding['advisory_id'] }}</p>
+                                        <p class="mt-0.5 text-[12px] text-text-sub">{{ $finding['title'] }}</p>
+                                        @if ($finding['cve_ids'] !== [])
+                                            <p class="mt-1 flex flex-wrap gap-1.5">
+                                                @foreach ($finding['cve_ids'] as $cve)
+                                                    <span class="font-mono text-[11px] text-text-muted">{{ $cve }}</span>
+                                                @endforeach
+                                            </p>
+                                        @endif
+                                    </td>
+                                    <td data-label="References">
+                                        @forelse ($finding['references'] as $reference)
+                                            <a
+                                                href="{{ $reference }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="block text-[12px] text-focus hover:underline"
+                                            >
+                                                Reference {{ $loop->iteration }}
+                                            </a>
+                                        @empty
+                                            <span class="text-text-muted">—</span>
+                                        @endforelse
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </x-ui.table-surface>
+        @else
+            <p class="mt-4 border-y border-divider py-6 text-center text-[13px] text-text-muted">
+                No findings were matched, but a complete clean result requires a successful scan with full coverage.
+            </p>
+        @endif
+    @endif
+</section>

@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily vulnerability package inventory for NOC agent
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=20m
+AccuracySec=1m
+Persistent=true
+Unit=noc-agent-inventory.service
+
+[Install]
+WantedBy=timers.target
