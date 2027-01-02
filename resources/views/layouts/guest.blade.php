@@ -47,8 +47,6 @@
             </a>
 
             <div class="flex items-center gap-3">
-                <p class="hidden text-[13px] text-text-sub sm:block">Need access? Contact your administrator.</p>
-
                 <button
                     type="button"
                     data-theme-toggle
@@ -77,16 +75,11 @@
                     <span class="text-[11px] text-text-muted">Last check {{ $health['checked_at']->format('H:i:s') }} WIB</span>
                     <span class="text-[11px] text-text-muted">NOC Center {{ $appVersion }}</span>
                 </div>
-
-                <p class="text-[11px] text-text-muted">UTC in storage · Asia/Jakarta display</p>
             </div>
         </main>
 
         <footer class="flex flex-wrap items-center justify-between gap-2 px-5 py-5 text-[11px] text-text-muted sm:px-8">
             <p>Internal operations console</p>
-            <p>
-                <a href="{{ route('agent.guide') }}" class="text-text-sub hover:text-text">Agent guide</a>
-            </p>
         </footer>
     </div>
 

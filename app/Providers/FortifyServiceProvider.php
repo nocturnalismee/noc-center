@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Http\Middleware\NormalizeEmailInput;
+use App\Http\Middleware\VerifyTurnstile;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -83,6 +84,8 @@ class FortifyServiceProvider extends ServiceProvider
                     NormalizeEmailInput::class,
                 ]);
             }
+
+            $routes->getByName('login.store')?->middleware(VerifyTurnstile::class);
         });
     }
 }

@@ -51,7 +51,8 @@ class AuthViewsTest extends TestCase
             ->assertOk()
             ->assertDontSee('Read the access policy')
             ->assertDontSee('Changelog')
-            ->assertSee('href="'.route('agent.guide').'"', false);
+            ->assertDontSee('Need access? Contact your administrator.')
+            ->assertDontSee('href="'.route('agent.guide').'"', false);
     }
 
     public function test_no_view_references_the_legacy_auth_stylesheet(): void
