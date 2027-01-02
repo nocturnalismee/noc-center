@@ -14,6 +14,10 @@ class ScanServerInventory implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public int $tries = 3;
+
+    public int $timeout = 240;
+
     public function __construct(public string $inventoryId)
     {
     }

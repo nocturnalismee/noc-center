@@ -462,6 +462,15 @@ class OsvScanTest extends TestCase
         $this->assertNull($inventory->scan_error);
     }
 
+    public function test_scan_job_has_a_timeout_that_fits_inside_the_queue_retry_window(): void
+    {
+        $job = new ScanServerInventory('inventory-id');
+
+        $this->assertGreaterThanOrEqual(180, $job->timeout);
+        $this->assertGreaterThanOrEqual(3, $job->tries);
+        $this->assertGreaterThan($job->timeout, (int) config('queue.connections.database.retry_after'));
+    }
+
     public function test_scan_job_invokes_runner_with_serialized_inventory_id(): void
     {
         $inventory = $this->inventory();

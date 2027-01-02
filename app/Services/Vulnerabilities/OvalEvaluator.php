@@ -18,6 +18,8 @@ class OvalEvaluator
     {
         /** @var Collection<int,ServerPackage> $packages */
         $packages = $inventory->packages()->get();
+        /** @var Collection<string,Collection<int,ServerPackage>> $packagesByName */
+        $packagesByName = $packages->groupBy('name');
         $findings = [];
 
         $definitions = OvalDefinition::query()
@@ -33,7 +35,7 @@ class OvalEvaluator
             }
 
             $candidates = [];
-            if (! $this->evaluateGroup($criteria, $packages, $candidates)) {
+            if (! $this->evaluateGroup($criteria, $packages, $packagesByName, $candidates)) {
                 continue;
             }
 
@@ -78,9 +80,10 @@ class OvalEvaluator
     /**
      * @param  array<string,mixed>  $group
      * @param  Collection<int,ServerPackage>  $packages
+     * @param  Collection<string,Collection<int,ServerPackage>>  $packagesByName
      * @param  list<array<string,mixed>>  $candidates
      */
-    private function evaluateGroup(array $group, Collection $packages, array &$candidates): bool
+    private function evaluateGroup(array $group, Collection $packages, Collection $packagesByName, array &$candidates): bool
     {
         $operator = strtoupper($group['operator'] ?? 'AND');
         $children = $group['children'] ?? [];
@@ -101,11 +104,12 @@ class OvalEvaluator
                 $childMatched = $this->evaluateTest(
                     $child['test'],
                     $packages,
+                    $packagesByName,
                     $childCandidates,
                     (bool) ($child['negate'] ?? false),
                 );
             } elseif (isset($child['children'])) {
-                $childMatched = $this->evaluateGroup($child, $packages, $childCandidates);
+                $childMatched = $this->evaluateGroup($child, $packages, $packagesByName, $childCandidates);
             } else {
                 $childMatched = false;
             }
@@ -146,11 +150,13 @@ class OvalEvaluator
     /**
      * @param  array<string,mixed>  $test
      * @param  Collection<int,ServerPackage>  $packages
+     * @param  Collection<string,Collection<int,ServerPackage>>  $packagesByName
      * @param  list<array<string,mixed>>  $candidates
      */
     private function evaluateTest(
         array $test,
         Collection $packages,
+        Collection $packagesByName,
         array &$candidates,
         bool $negate = false,
     ): bool {
@@ -163,9 +169,11 @@ class OvalEvaluator
         $kind = (string) ($test['kind'] ?? '');
 
         /** @var Collection<int,ServerPackage> $matchingName */
-        $matchingName = $packages->filter(
-            fn (ServerPackage $package): bool => $this->packageMatchesObject($package, $objectName, $kind, $state),
-        );
+        $matchingName = $objectName !== ''
+            ? ($packagesByName->get($objectName) ?? new Collection())
+            : $packages->filter(
+                fn (ServerPackage $package): bool => $this->packageMatchesObject($package, $objectName, $kind, $state),
+            );
 
         $hasEvr = isset($state['evr']);
         $matched = [];

@@ -467,6 +467,10 @@ Application packages (Composer, npm, Python, panels) are out of scope.
   scan of a new inventory marks it failed while keeping earlier completed
   findings; a failed rescan of a completed inventory keeps its last good state
   and findings. Enrichment failures do not change scan status.
+  `ScanServerInventory` allows up to 240 seconds within the 360-second queue
+  retry window, and OVAL evaluation indexes packages by name so large
+  inventories are evaluated without repeatedly scanning the whole package
+  list.
 - **Coverage honesty:** only a successful scan with `full` coverage and no
   findings can show a clean state. `pending`, `limited`, `unsupported`, and
   `failed` always display an explicit state. RHEL is marked `limited`; distros
