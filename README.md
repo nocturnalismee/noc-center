@@ -374,6 +374,13 @@ Cloudflare rejects the token, returns an error, or cannot be reached. Run
 optionally overrides the verification endpoint (default
 `https://challenges.cloudflare.com/turnstile/v0/siteverify`).
 
+Use production keys from the Turnstile dashboard; the always-fail test key
+(`2x00000000000000000000AB`) reports client error `600010`. Error `600010` is a
+client-side challenge failure (often DevTools or device emulation, headless
+automation, extensions, or an unusual browser), not a sitekey or secret error;
+the login page shows a client-side retry message and server-side verification
+still fails closed. Test in a normal browser window with the real keys.
+
 ## Scheduler and queue
 
 The schedule lives in `routes/console.php` and runs:

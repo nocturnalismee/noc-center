@@ -91,6 +91,30 @@ class TurnstileLoginTest extends TestCase
         $this->assertStringContainsString('nonce="'.$nonce.'"', $turnstileScript['attributes']);
     }
 
+    public function test_enabled_turnstile_renders_a_nonced_client_error_handler(): void
+    {
+        $this->enableTurnstile();
+
+        $response = $this->get('/login')->assertOk();
+        $html = (string) $response->getContent();
+        $nonce = $this->cspNonce($response);
+
+        $response->assertSee('data-error-callback="nocTurnstileError"', false);
+        $response->assertSee('data-callback="nocTurnstileSuccess"', false);
+        $response->assertSee('id="turnstile-client-error"', false);
+        $response->assertSee('role="alert"', false);
+        $this->assertStringContainsString('window.nocTurnstileError = function', $html);
+        $this->assertStringContainsString('window.nocTurnstileSuccess = function', $html);
+
+        preg_match_all('/<script\b(?<attributes>[^>]*)>(?<body>.*?)<\/script>/is', $html, $matches, PREG_SET_ORDER);
+        $callbackScript = collect($matches)->first(
+            fn (array $match): bool => str_contains($match['body'], 'window.nocTurnstileError')
+        );
+
+        $this->assertNotNull($callbackScript, 'The Turnstile callback script was not rendered.');
+        $this->assertStringContainsString('nonce="'.$nonce.'"', $callbackScript['attributes']);
+    }
+
     public function test_a_missing_turnstile_token_is_rejected_before_calling_cloudflare(): void
     {
         $this->enableTurnstile();
