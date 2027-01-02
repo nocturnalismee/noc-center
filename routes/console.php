@@ -57,6 +57,20 @@ Schedule::command('noc:purge-deleted-servers')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping(30);
 
+// Vulnerability feeds (CISA KEV, FIRST EPSS, CloudLinux OVAL) sync daily after
+// the retention jobs, then every active server's latest inventory is rescanned
+// so the new feed data and advisories are applied. Feed failures preserve the
+// previous snapshot and are retried on the next daily run.
+Schedule::command('vulnerabilities:sync-feeds')
+    ->dailyAt('04:40')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(120);
+
+Schedule::command('vulnerabilities:rescan')
+    ->dailyAt('05:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(120);
+
 // Shared hosting has no supervisor: drain the queue from the scheduler instead
 // (spec §15.1/§15.3). `--stop-when-empty` and `--max-time=50` keep each run
 // below the one-minute cadence; `--tries=3` bounds retries and `--sleep=1`
