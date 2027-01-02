@@ -24,7 +24,9 @@ An **operations ledger**, not a dashboard product.
   monospace.
 - No ornament: no sparklines in tables, no rings, no gradient heroes, no
   left accent bars, no eyebrow labels, no decorative avatars, no oversized
-  empty-state illustrations.
+  empty-state illustrations. Exception: the compact 40px threshold-coloured
+  usage ring for CPU, Memory, and Disk in the fleet table/mobile cards is
+  approved (see §6.6).
 - Light and dark are peers. Both must be legible and intentional; dark is not
   an inverted afterthought.
 
@@ -218,6 +220,10 @@ Maximum four series. No dual axes. Units live in the tick labels and legend.
   with `server_type` as a small secondary label, a `label` chip (asset code such
   as JHD-001), and the primary IP in mono. Provider and location appear in the
   detail view and filters, not as table columns.
+- CPU, Memory, and Disk cells use a compact 40px circular usage ring with the
+  percentage inside; the arc uses `ok` below warning, `warning` at the warning
+  threshold, and `critical` at the critical threshold. Rings are exempt from
+  the §12 no-rings rule and are not used as large gauges elsewhere.
 - Missing values are an em dash `—` in `text-muted`, never blank or `0`.
 - Below 768px the table becomes stacked cards; each card preserves status dot,
   name, hostname, and the three resource values.
@@ -407,7 +413,8 @@ is a static dot with text.
 ## 12. Anti-patterns (do not ship)
 
 - Card grids, nested cards, coloured card headers.
-- Sparklines, progress rings, gauges, gradient heroes.
+- Sparklines, large progress rings/gauges, gradient heroes (the compact 40px
+  table/mobile usage ring in §6.6 is the only approved exception).
 - Left accent bars on alerts or list items.
 - Decorative avatars or initials circles in tables.
 - Uppercase “eyebrow” text above titles.

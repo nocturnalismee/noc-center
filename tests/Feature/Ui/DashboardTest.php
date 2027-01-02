@@ -448,6 +448,28 @@ class DashboardTest extends TestCase
         $this->assertStringNotContainsString('style="width:', $html);
     }
 
+    public function test_resource_cells_render_threshold_coloured_usage_rings(): void
+    {
+        $this->online('ok-01', ['cpu_usage_pct' => 10, 'mem_used_pct' => 90, 'disk_used_pct' => 96]);
+        $this->online('empty-01', ['cpu_usage_pct' => null, 'mem_used_pct' => null, 'disk_used_pct' => null]);
+
+        $html = Livewire::test(ServerTable::class)->html();
+
+        $this->assertStringContainsString('data-usage-ring="ok"', $html);
+        $this->assertStringContainsString('data-usage-ring="warning"', $html);
+        $this->assertStringContainsString('data-usage-ring="critical"', $html);
+        $this->assertStringContainsString('data-usage-empty', $html);
+        $this->assertStringContainsString('usage-ring--ok', $html);
+        $this->assertStringContainsString('usage-ring--warning', $html);
+        $this->assertStringContainsString('usage-ring--critical', $html);
+        $this->assertStringContainsString('10%', $html);
+        $this->assertStringContainsString('96%', $html);
+        $this->assertSame(6, substr_count($html, 'data-usage-empty'));
+        $this->assertStringContainsString('>CPU</span>', $html);
+        $this->assertStringContainsString('>Mem</span>', $html);
+        $this->assertStringContainsString('>Disk</span>', $html);
+    }
+
     public function test_default_and_explicit_sorting(): void
     {
         $this->online('ok-01', ['health' => 'ok', 'cpu_usage_pct' => 10]);
