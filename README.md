@@ -478,8 +478,11 @@ Application packages (Composer, npm, Python, panels) are out of scope.
   the ~49 MB CloudLinux 8 feed stays within a 128 MB PHP limit. OVAL sync jobs
   allow up to 300 seconds and the queue `retry_after` defaults to 360 seconds
   so the download is not killed mid-job; refresh the config cache after
-  deploy. Failed feed syncs preserve their previous snapshot and record the
-  error in the UI. Both rely on the configured scheduler and queue worker.
+  deploy. If cisa.gov rejects the panel network with HTTP 403, the KEV sync
+  automatically retries the official CISA GitHub mirror
+  (`cisagov/kev-data`, overridable with `VULNERABILITY_KEV_FALLBACK_URL`).
+  Failed feed syncs preserve their previous snapshot and record the error in
+  the UI. Both rely on the configured scheduler and queue worker.
 - **UI:** **Fleet → Vulnerabilities** shows fleet summary counts, feed freshness,
   and per-server coverage/scan state. Each server's **Vulnerabilities** tab
   lists findings sorted by known-exploited first, then EPSS descending (nulls
@@ -502,7 +505,7 @@ inventory timer is installed.
 Useful environment overrides live in `config/vulnerabilities.php`:
 `VULNERABILITY_INVENTORY_MAX_BYTES`, `VULNERABILITY_INVENTORY_PER_TOKEN_PER_MINUTE`,
 `VULNERABILITY_INVENTORY_MAX_PACKAGES`, `VULNERABILITY_KEV_URL`,
-`VULNERABILITY_EPSS_URL`, `VULNERABILITY_OSV_*`,
+`VULNERABILITY_KEV_FALLBACK_URL`, `VULNERABILITY_EPSS_URL`, `VULNERABILITY_OSV_*`,
 `VULNERABILITY_OVAL_URL_TEMPLATE`, and `VULNERABILITY_OVAL_TIMEOUT` (default
 240 seconds).
 

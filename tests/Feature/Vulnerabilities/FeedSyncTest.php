@@ -72,6 +72,42 @@ class FeedSyncTest extends TestCase
         $this->assertSame(1, $state->meta['count']);
     }
 
+    public function test_kev_feed_falls_back_to_official_mirror_when_cisa_returns_403(): void
+    {
+        $primary = (string) config('vulnerabilities.feeds.kev_url');
+        $fallback = (string) config('vulnerabilities.feeds.kev_fallback_url');
+        $this->assertNotSame('', $fallback);
+
+        Http::fake([
+            $primary => Http::response('Access Denied', 403),
+            $fallback => Http::response($this->kevPayload(), 200),
+        ]);
+
+        $count = app(KevFeedSynchronizer::class)->sync();
+
+        $this->assertSame(1, $count);
+        $this->assertDatabaseHas('kev_entries', ['cve_id' => 'CVE-2026-1001']);
+        $state = VulnerabilitySyncState::query()->findOrFail('kev');
+        $this->assertNull($state->last_error);
+        $this->assertSame($fallback, $state->meta['source_url']);
+    }
+
+    public function test_kev_feed_falls_back_when_primary_payload_is_malformed(): void
+    {
+        $primary = (string) config('vulnerabilities.feeds.kev_url');
+        $fallback = (string) config('vulnerabilities.feeds.kev_fallback_url');
+
+        Http::fake([
+            $primary => Http::response('{not valid json', 200),
+            $fallback => Http::response($this->kevPayload(), 200),
+        ]);
+
+        $count = app(KevFeedSynchronizer::class)->sync();
+
+        $this->assertSame(1, $count);
+        $this->assertDatabaseHas('kev_entries', ['cve_id' => 'CVE-2026-1001']);
+    }
+
     public function test_kev_failure_preserves_previous_snapshot_and_records_error(): void
     {
         KevEntry::query()->create([
@@ -277,5 +313,29 @@ class FeedSyncTest extends TestCase
         $this->assertTrue($finding->is_kev);
         $this->assertEqualsWithDelta(0.72, $finding->epss_score, 0.00001);
         $this->assertEqualsWithDelta(0.95, $finding->epss_percentile, 0.00001);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function kevPayload(): array
+    {
+        return [
+            'catalogVersion' => '2026.02.01',
+            'dateReleased' => '2026-02-01T00:00:00Z',
+            'count' => 1,
+            'vulnerabilities' => [[
+                'cveID' => 'CVE-2026-1001',
+                'vendorProject' => 'Acme',
+                'product' => 'Widget',
+                'vulnerabilityName' => 'Acme Widget RCE',
+                'dateAdded' => '2026-01-15',
+                'shortDescription' => 'Remote code execution',
+                'requiredAction' => 'Apply updates',
+                'dueDate' => '2026-02-05',
+                'knownRansomwareCampaignUse' => 'Known',
+                'notes' => 'Mirror test',
+            ]],
+        ];
     }
 }

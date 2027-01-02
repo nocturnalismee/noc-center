@@ -23,6 +23,12 @@ return [
             'VULNERABILITY_KEV_URL',
             'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json',
         ),
+        // CISA's official GitHub mirror, used when the main cisa.gov endpoint
+        // rejects the panel's network with HTTP 403.
+        'kev_fallback_url' => env(
+            'VULNERABILITY_KEV_FALLBACK_URL',
+            'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json',
+        ),
         'epss_url' => env(
             'VULNERABILITY_EPSS_URL',
             'https://epss.empiricalsecurity.com/epss_scores-current.csv.gz',

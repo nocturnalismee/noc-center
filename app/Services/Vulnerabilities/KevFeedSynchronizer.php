@@ -22,11 +22,36 @@ class KevFeedSynchronizer
         $state->save();
 
         try {
-            $body = $this->http->get((string) config('vulnerabilities.feeds.kev_url'));
-            $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+            $urls = array_values(array_unique(array_filter([
+                (string) config('vulnerabilities.feeds.kev_url'),
+                (string) config('vulnerabilities.feeds.kev_fallback_url'),
+            ], static fn (string $url): bool => $url !== '')));
 
-            if (! is_array($data) || ! isset($data['vulnerabilities']) || ! is_array($data['vulnerabilities'])) {
-                throw new RuntimeException('KEV feed is missing the vulnerabilities list');
+            $data = null;
+            $sourceUrl = null;
+            $lastException = null;
+
+            foreach ($urls as $url) {
+                try {
+                    $body = $this->http->get($url);
+                    $candidate = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+
+                    if (! is_array($candidate)
+                        || ! isset($candidate['vulnerabilities'])
+                        || ! is_array($candidate['vulnerabilities'])) {
+                        throw new RuntimeException('KEV feed is missing the vulnerabilities list');
+                    }
+
+                    $data = $candidate;
+                    $sourceUrl = $url;
+                    break;
+                } catch (Throwable $exception) {
+                    $lastException = $exception;
+                }
+            }
+
+            if ($data === null) {
+                throw $lastException ?? new RuntimeException('No KEV feed URL is configured');
             }
 
             $now = now();
@@ -74,6 +99,7 @@ class KevFeedSynchronizer
                 'count' => count($rows),
                 'catalog_version' => is_string($data['catalogVersion'] ?? null) ? $data['catalogVersion'] : null,
                 'date_released' => is_string($data['dateReleased'] ?? null) ? $data['dateReleased'] : null,
+                'source_url' => $sourceUrl,
             ];
             $state->save();
 
