@@ -58,6 +58,8 @@ class AlertSettings extends Component
 
     public bool $replacingToken = false;
 
+    public bool $confirmingClearToken = false;
+
     public ?string $statusMessage = null;
 
     public function mount(): void
@@ -103,6 +105,19 @@ class AlertSettings extends Component
         $this->resetErrorBag('botToken');
     }
 
+    public function startClearToken(): void
+    {
+        Gate::authorize('viewAny', Setting::class);
+
+        $this->confirmingClearToken = true;
+        $this->statusMessage = null;
+    }
+
+    public function cancelClearToken(): void
+    {
+        $this->confirmingClearToken = false;
+    }
+
     public function clearToken(): void
     {
         Gate::authorize('viewAny', Setting::class);
@@ -114,6 +129,7 @@ class AlertSettings extends Component
             'is_secret' => true,
         ]);
 
+        $this->confirmingClearToken = false;
         $this->replacingToken = false;
         $this->botToken = '';
         $this->statusMessage = 'Bot token cleared.';

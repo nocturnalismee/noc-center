@@ -182,7 +182,7 @@ class Show extends Component
         $entries = [[
             'at' => $this->formatDate($this->alert->first_seen_at),
             'label' => 'Opened',
-            'detail' => $this->alert->rule_key->value.' on '.($this->alert->server?->name ?? 'this server'),
+            'detail' => $this->alert->rule_key->label().' on '.($this->alert->server?->name ?? 'this server'),
         ]];
 
         if ($this->alert->acknowledged_at !== null) {

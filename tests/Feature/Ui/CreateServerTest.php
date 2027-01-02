@@ -123,6 +123,29 @@ class CreateServerTest extends TestCase
         $this->assertStringNotContainsString('wire:model', $html);
     }
 
+    public function test_the_reveal_has_one_primary_action_a_standard_header_and_a_polling_checklist(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = $this->server();
+        $payload = $this->payload($server);
+
+        $html = $this->actingAs($operator)
+            ->withSession(['issued_token' => $payload])
+            ->get(route('servers.token-reveal', $server))
+            ->assertOk()
+            ->assertSee('page-header__title', false)
+            ->assertSee('min-h-14', false)
+            ->assertSee('data-install-key="'.$server->getKey().'-'.$payload['prefix'].'"', false)
+            ->assertSee('data-install-poll-url="'.route('servers.status', $server).'"', false)
+            ->assertSee('data-install-status', false)
+            ->assertSee('data-install-step="0"', false)
+            ->getContent();
+
+        $this->assertSame(1, preg_match_all('/class="primary-button"/', $html), 'Token reveal must have one primary action.');
+        $this->assertStringNotContainsString('>View server</a>', $html);
+        $this->assertStringContainsString('href="'.route('servers.tokens', $server).'"', $html);
+    }
+
     public function test_the_operator_can_open_the_reveal_and_waiting_pages(): void
     {
         $operator = User::factory()->create(['role' => 'operator']);

@@ -131,4 +131,28 @@ class AlertSettingsLayoutTest extends TestCase
 
         $this->assertSame(88, app(SettingsRepository::class)->get('alerts.rules.cpu_high.warning'));
     }
+
+    public function test_clearing_the_telegram_token_uses_an_inline_confirmation_instead_of_a_native_dialog(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin);
+
+        $repository = app(SettingsRepository::class);
+        $repository->set('alerts.channels.telegram.bot_token', '123456:secret-token', 'string', true);
+
+        $component = Livewire::test(AlertSettings::class)
+            ->assertDontSee('wire:confirm', false)
+            ->assertSee('wire:click="startClearToken"', false)
+            ->assertDontSee('Clear the Telegram bot token?');
+
+        $component->call('startClearToken')
+            ->assertSet('confirmingClearToken', true)
+            ->assertSee('Clear the Telegram bot token?')
+            ->assertSee('wire:click="clearToken"', false)
+            ->assertSee('wire:click="cancelClearToken"', false)
+            ->call('cancelClearToken')
+            ->assertSet('confirmingClearToken', false);
+
+        $this->assertTrue($repository->hasSecret('alerts.channels.telegram.bot_token'));
+    }
 }

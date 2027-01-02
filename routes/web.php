@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AgentDownloadController;
 use App\Http\Controllers\ServerSeriesController;
+use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\StoredSnapshotController;
 use App\Http\Controllers\TokenRevealController;
 use App\Livewire\Activity\Index as ActivityIndex;
@@ -38,6 +39,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/servers/{server}/edit', Edit::class)->name('servers.edit');
     Route::get('/servers/{server}/series', ServerSeriesController::class)->name('servers.series');
     Route::get('/servers/{server}/snapshot', StoredSnapshotController::class)->name('servers.snapshot');
+    Route::get('/servers/{server}/status', ServerStatusController::class)->name('servers.status');
     Route::get('/servers/{server}/token-reveal', [TokenRevealController::class, 'show'])->name('servers.token-reveal');
     Route::livewire('/servers/{server}/waiting', Waiting::class)->name('servers.waiting');
 

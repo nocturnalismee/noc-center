@@ -113,7 +113,7 @@ function formatChartTableTime(x) {
 
 function seriesValueFormatter(unit) {
     return (value, line) => {
-        const format = line?.format ?? (unit === 'mixed' ? 'load' : unit);
+        const format = line?.format ?? unit;
 
         return formatMetricValue(value, format);
     };
@@ -346,7 +346,7 @@ function chartOptions(el, series, initial = true) {
     const muted = cssColor('--text-muted');
     const unit = el.dataset.chartUnit || 'percent';
     const thresholds = parseThresholds(el);
-    const axis = chartAxis(unit === 'mixed' ? 'load' : unit);
+    const axis = chartAxis(unit);
     const yTicks = axis.ticks ?? {};
     const y = {
         ...axis,
@@ -381,24 +381,6 @@ function chartOptions(el, series, initial = true) {
         y,
     };
 
-    if (unit === 'mixed') {
-        const rateAxis = chartAxis('rate');
-        const rateTicks = rateAxis.ticks ?? {};
-
-        scales.y1 = {
-            ...rateAxis,
-            position: 'right',
-            grid: { display: false },
-            border: { display: false },
-            ticks: {
-                ...rateTicks,
-                color: muted,
-                font: { size: 11 },
-                padding: 8,
-            },
-        };
-    }
-
     return {
         responsive: true,
         maintainAspectRatio: false,
@@ -429,7 +411,7 @@ function chartOptions(el, series, initial = true) {
                     },
                     label: (context) => {
                         const line = series[context.datasetIndex] ?? {};
-                        const format = line.format ?? (unit === 'mixed' ? 'load' : unit);
+                        const format = line.format ?? unit;
 
                         return `${context.dataset.label}: ${formatMetricValue(context.parsed?.y, format)}`;
                     },
@@ -453,7 +435,7 @@ function buildDatasets(series, merged) {
             backgroundColor: single ? withAlpha(borderColor, 0.14) : 'transparent',
             fill: single,
             borderWidth: 1.8,
-            yAxisID: line.axis === 'y1' ? 'y1' : 'y',
+            yAxisID: 'y',
             pointRadius: seriesPointRadius(merged.length),
             pointHitRadius: 8,
             spanGaps: false,
@@ -685,6 +667,57 @@ if (typeof document !== 'undefined') {
     });
 }
 
+/**
+ * Repaint mounted charts from the current CSS tokens without destroying the
+ * canvas or refetching series data. Theme switching is purely visual.
+ */
+export function applySeriesChartTheme(root = document) {
+    root.querySelectorAll('[data-series-chart]').forEach((el) => {
+        const chart = el.chart;
+
+        if (!chart) {
+            return;
+        }
+
+        const series = parseSeries(el);
+        const single = series.length === 1;
+
+        if (Array.isArray(chart.data?.datasets)) {
+            chart.data.datasets.forEach((dataset, index) => {
+                const line = series[index] ?? DEFAULT_SERIES[index] ?? {};
+                const borderColor = cssColor(line.color || '--chart-cpu');
+                dataset.borderColor = borderColor;
+                dataset.backgroundColor = single ? withAlpha(borderColor, 0.14) : 'transparent';
+            });
+        }
+
+        const options = chart.options ?? {};
+        const scales = options.scales ?? {};
+
+        if (scales.x) {
+            scales.x.grid = { ...(scales.x.grid ?? {}), color: cssColor('--divider') };
+            scales.x.border = { ...(scales.x.border ?? {}), color: cssColor('--divider') };
+            scales.x.ticks = { ...(scales.x.ticks ?? {}), color: cssColor('--text-muted') };
+        }
+
+        if (scales.y) {
+            scales.y.grid = { ...(scales.y.grid ?? {}), color: cssColor('--divider') };
+            scales.y.ticks = { ...(scales.y.ticks ?? {}), color: cssColor('--text-muted') };
+        }
+
+        const tooltip = options.plugins?.tooltip;
+
+        if (tooltip) {
+            tooltip.backgroundColor = cssColor('--surface-2');
+            tooltip.borderColor = cssColor('--border');
+            tooltip.titleColor = cssColor('--text');
+            tooltip.bodyColor = cssColor('--text-sub');
+        }
+
+        chart.update?.('none');
+    });
+}
+
 if (typeof window !== 'undefined') {
-    window.addEventListener('theme-changed', () => refreshSeriesCharts());
+    window.addEventListener('theme-changed', () => applySeriesChartTheme());
 }

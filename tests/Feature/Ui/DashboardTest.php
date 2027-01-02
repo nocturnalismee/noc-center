@@ -148,8 +148,30 @@ class DashboardTest extends TestCase
         $response->assertSee('1/2');
         $response->assertSee('web-01');
         $response->assertSee('node-07');
+        $response->assertSee('data-freshness', false);
+        $response->assertSee('Data as of 19:00:00 WIB', false);
+        $response->assertSee('data-fleet-freshness', false);
         $response->assertDontSee('<x-sparkline', false);
         $response->assertDontSee('stat-card', false);
+    }
+
+    public function test_the_server_table_footer_reports_when_the_data_was_rendered(): void
+    {
+        $this->online('web-01');
+
+        Livewire::test(ServerTable::class)
+            ->assertSee('data-fleet-freshness', false)
+            ->assertSee('Updated 19:00:00 WIB', false);
+    }
+
+    public function test_the_dashboard_exposes_a_hidden_connection_banner_live_region(): void
+    {
+        $html = $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/data-connection-banner[^>]*role="status"[^>]*aria-live="polite"[^>]*hidden/s',
+            $html,
+        );
     }
 
     public function test_the_dashboard_omits_fleet_composition_and_header_actions(): void
@@ -392,7 +414,7 @@ class DashboardTest extends TestCase
         $this->online('db-01', ['provider' => 'Contabo', 'server_type' => 'Database']);
 
         $component = Livewire::test(ServerTable::class)
-            ->assertSee('Provider')
+            ->assertSee('Filter by provider')
             ->assertDontSee('All groups')
             ->set('provider', 'Nusantara Cloud')
             ->assertSee('web-01')
@@ -411,21 +433,19 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $counts['all']);
     }
 
-    public function test_memory_and_disk_bars_follow_alert_thresholds(): void
+    public function test_memory_and_disk_render_numeric_values_without_gauge_bars(): void
     {
         $this->online('low-01', ['mem_used_pct' => 10, 'disk_used_pct' => 10]);
         $this->online('warn-01', ['mem_used_pct' => 90, 'disk_used_pct' => 85]);
-        $this->online('crit-01', ['mem_used_pct' => 95, 'disk_used_pct' => 95]);
         $this->online('null-01', ['mem_used_pct' => null, 'disk_used_pct' => null]);
 
         $html = Livewire::test(ServerTable::class)->html();
 
-        $this->assertSame(2, substr_count($html, 'data-tone="ok"'));
-        $this->assertSame(2, substr_count($html, 'data-tone="warning"'));
-        $this->assertSame(2, substr_count($html, 'data-tone="critical"'));
-        $this->assertSame(3, substr_count($html, 'data-usage="memory"'));
-        $this->assertSame(3, substr_count($html, 'data-usage="disk"'));
-        $this->assertStringContainsString('style="width: 95%"', $html);
+        $this->assertStringContainsString('90%', $html);
+        $this->assertStringContainsString('85%', $html);
+        $this->assertStringNotContainsString('data-usage=', $html);
+        $this->assertStringNotContainsString('data-tone=', $html);
+        $this->assertStringNotContainsString('style="width:', $html);
     }
 
     public function test_default_and_explicit_sorting(): void
@@ -494,13 +514,33 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString('Never seen', $html);
     }
 
-    public function test_the_fleet_table_shows_the_mail_queue_after_load(): void
+    public function test_the_fleet_table_omits_provider_and_mail_queue_columns(): void
     {
-        $this->online('web-01', ['mail_queue' => 1234]);
+        $this->online('web-01', ['mail_queue' => 1234, 'provider' => 'Nusantara Cloud']);
 
-        Livewire::test(ServerTable::class)
-            ->assertSeeInOrder(['Load', 'Mail queue', 'Last sample'])
-            ->assertSee('1,234');
+        $html = Livewire::test(ServerTable::class)
+            ->assertSeeInOrder(['Load', 'Last sample'])
+            ->assertDontSee('Mail queue')
+            ->assertDontSee('1,234')
+            ->assertDontSee('<th scope="col" class="w-[112px] font-medium">Provider</th>', false)
+            ->html();
+
+        $this->assertStringNotContainsString('>Provider</th>', $html);
+    }
+
+    public function test_the_desktop_table_fits_without_a_fixed_minimum_width_and_collapses_columns_on_tablet(): void
+    {
+        $this->online('web-01', ['server_type' => 'Web']);
+
+        $html = Livewire::test(ServerTable::class)->html();
+
+        $this->assertStringNotContainsString('min-w-[1040px]', $html);
+        $this->assertMatchesRegularExpression('/<table[^>]*class="[^"]*table-fixed[^"]*"/s', $html);
+        $this->assertStringContainsString('server-table-region', $html);
+        $this->assertStringContainsString('server-col-secondary', $html);
+        $css = file_get_contents(resource_path('css/app.css'));
+        $this->assertStringContainsString('container-type: inline-size', $css);
+        $this->assertMatchesRegularExpression('/@container \(min-width: 700px\)\s*\{[^}]*\.server-col-secondary[^}]*display:\s*table-cell/s', $css);
     }
 
     public function test_issue_codes_render_as_compact_labels(): void

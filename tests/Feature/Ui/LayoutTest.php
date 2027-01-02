@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Ui;
 
+use App\Models\Alert;
+use App\Models\Server;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
@@ -103,7 +105,18 @@ class LayoutTest extends TestCase
             ->assertOk()
             ->assertSee('action="'.route('servers.index').'"', false)
             ->assertSee('name="q"', false)
-            ->assertSee('placeholder="Search servers"', false);
+            ->assertSee('placeholder="Search servers"', false)
+            ->assertSee('hidden md:block', false);
+    }
+
+    public function test_search_inputs_are_never_shown_twice_at_the_same_viewport(): void
+    {
+        $user = User::factory()->create();
+
+        $html = $this->actingAs($user)->get('/servers')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<form[^>]*role="search"[^>]*class="hidden md:block"/s', $html);
+        $this->assertMatchesRegularExpression('/class="[^"]*md:hidden[^"]*"[^>]*>\s*<svg[^>]*>.*?id="server-search"/s', $html);
     }
 
     public function test_the_status_toast_is_a_fixed_live_region(): void
@@ -257,6 +270,40 @@ class LayoutTest extends TestCase
             'The collapse control must be hidden below lg.',
         );
         $this->assertMatchesRegularExpression('/<button[^>]*data-sidebar-toggle[^>]*>/s', $view);
+    }
+
+    public function test_the_sidebar_exposes_counts_and_links_the_identity_row_to_the_profile(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $server = Server::query()->create([
+            'name' => 'web-01',
+            'hostname' => 'web-01.example.test',
+            'health' => 'warning',
+            'issue_codes' => ['cpu_high'],
+            'is_active' => true,
+            'interval_seconds' => 60,
+        ]);
+        Alert::query()->create([
+            'server_id' => $server->id,
+            'rule_key' => 'cpu_high',
+            'severity' => 'critical',
+            'status' => 'open',
+            'active_key' => $server->id.':cpu_high',
+            'title' => 'CPU high',
+            'message' => 'CPU high',
+            'context_json' => [],
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+            'notification_count' => 0,
+        ]);
+
+        $html = $this->actingAs($admin)->get('/dashboard')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-nav-count="servers"', $html);
+        $this->assertStringContainsString('data-nav-count="alerts"', $html);
+        $this->assertMatchesRegularExpression('/<a(?=[^>]*class="sidebar-footer)(?=[^>]*href="'.preg_quote(route('settings.profile'), '/').'")[^>]*>/s', $html);
+        $this->assertDoesNotMatchRegularExpression('/<div class="sidebar-footer /', $html);
+        $this->assertStringContainsString('text-critical', $html);
     }
 
     public function test_the_content_gutter_is_sixteen_pixels_below_1024(): void

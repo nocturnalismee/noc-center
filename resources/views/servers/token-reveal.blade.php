@@ -11,15 +11,16 @@
 
 @section('content')
     <x-ui.page>
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div class="min-w-0">
+        <x-ui.page-header title="Server created">
+            <x-slot:before>
                 <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text">
                     <x-heroicon-o-arrow-left class="size-3.5" />
                     Back to fleet
                 </a>
+            </x-slot:before>
 
-                <h1 class="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.01em] text-text">Server created</h1>
-                <p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-text-sub">
+            <x-slot:lead>
+                <p class="page-header__summary flex flex-wrap items-center gap-x-2">
                     <span>{{ $server->name }}</span>
                     <span class="text-border-strong">·</span>
                     <span>{{ $server->server_type ?: 'Unassigned' }}</span>
@@ -28,10 +29,8 @@
                     <span class="text-border-strong">·</span>
                     <span>token prefix {{ $prefix }}</span>
                 </p>
-            </div>
-
-            <a href="{{ route('servers.show', $server) }}" class="primary-button">View server</a>
-        </div>
+            </x-slot:lead>
+        </x-ui.page-header>
 
         <div class="mt-6 grid gap-10 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div class="min-w-0">
@@ -46,9 +45,9 @@
                 <section class="mt-6" aria-labelledby="agent-token-heading">
                     <h2 id="agent-token-heading" class="text-[11px] font-medium uppercase tracking-[0.09em] text-text-muted">Agent token</h2>
 
-                    <div class="mt-2 flex items-start gap-3 rounded-control border border-border bg-surface px-4 py-4">
+                    <div class="mt-2 flex min-h-14 items-center gap-3 rounded-control border border-border bg-surface px-4 py-2.5">
                         <code id="agent-token" class="min-w-0 flex-1 break-all font-mono text-[13px] leading-5 text-text">{{ $plain }}</code>
-                        <x-ui.copy-button target="agent-token" class="h-9 shrink-0 px-3 text-[13px]" />
+                        <x-ui.copy-button target="agent-token" class="shrink-0" />
                     </div>
 
                     <p class="mt-2 text-[11px] text-text-muted">Created just now · never expires · revoke or rotate at any time</p>
@@ -75,7 +74,13 @@
                 <section class="mt-6 border-t border-border pt-5" aria-labelledby="checklist-heading">
                     <h2 id="checklist-heading" class="text-[11px] font-medium uppercase tracking-[0.09em] text-text-muted">Install checklist</h2>
 
-                    <ol class="mt-3 flex flex-col gap-3" data-install-checklist>
+                    <ol
+                        class="mt-3 flex flex-col gap-3"
+                        data-install-checklist
+                        data-install-key="{{ $server->getKey() }}-{{ $prefix }}"
+                        data-install-poll-url="{{ route('servers.status', $server) }}"
+                        data-install-timeout-ms="600000"
+                    >
                         @foreach ([
                             ['Token copied', 'Shown once. Store it in your password manager.'],
                             ['Install the agent', 'Run the command above as root.'],
@@ -86,6 +91,7 @@
                                     <input
                                         type="checkbox"
                                         data-install-check
+                                        data-install-step="{{ $index }}"
                                         class="peer mt-0.5 h-4 w-4 shrink-0 rounded border-border bg-surface-2 accent-text"
                                     >
                                     <span class="min-w-0 peer-checked:text-text-muted">
@@ -96,6 +102,10 @@
                             </li>
                         @endforeach
                     </ol>
+
+                    <p class="mt-2 text-[12px] text-text-muted" data-install-status role="status" aria-live="polite">
+                        Waiting for the first sample. This page checks automatically.
+                    </p>
 
                     <p class="mt-5 border-t border-divider pt-3 text-[11px] text-text-muted">
                         Keep this page open while you install. The agent authenticates with the token, not this browser.
@@ -135,7 +145,7 @@
                     <p class="mt-2 text-[12px] text-text-muted">
                         Rotate it from the server page. The old token keeps working for 24 hours, then it stops.
                     </p>
-                    <a href="{{ route('servers.show', $server) }}" class="mt-3 inline-block text-[12px] text-focus hover:underline">Manage tokens &rarr;</a>
+                    <a href="{{ route('servers.tokens', $server) }}" class="mt-3 inline-block text-[12px] text-focus hover:underline">Manage tokens &rarr;</a>
                 </section>
 
                 <section class="border-t border-border pt-5" aria-labelledby="reveal-security-heading">

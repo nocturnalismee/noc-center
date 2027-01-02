@@ -7,7 +7,6 @@ use App\Enums\ServerHealth;
 use App\Enums\ServerStatus;
 use App\Fleet\FleetState;
 use App\Models\Server;
-use App\Services\SettingsRepository;
 use App\Support\MetricFormatter;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
@@ -132,15 +131,12 @@ class ServerTable extends Component
             ->pluck('provider')
             ->all());
 
-        // The table renders memory and disk bars only; CPU is not read here.
-        $thresholds = FleetState::usageThresholds(app(SettingsRepository::class), ['memory', 'disk']);
-
         return view('livewire.servers.server-table', [
             'servers' => $servers,
             'counts' => $counts,
             'providers' => count($providers) >= 2 ? $providers : [],
-            'thresholds' => $thresholds,
             'totalServers' => Server::query()->count(),
+            'renderedAt' => now()->timezone('Asia/Jakarta'),
         ]);
     }
 
@@ -159,28 +155,6 @@ class ServerTable extends Component
     public function percent(?float $value): string
     {
         return MetricFormatter::percent($value);
-    }
-
-    /**
-     * @param  array{warning:int,critical:int}  $thresholds
-     */
-    public function usageTone(?float $value, array $thresholds): string
-    {
-        return MetricFormatter::tone($value, $thresholds);
-    }
-
-    public function usageBarColor(string $tone): string
-    {
-        return match ($tone) {
-            'critical' => 'bg-critical',
-            'warning' => 'bg-warning',
-            default => 'bg-ok',
-        };
-    }
-
-    public function usageWidth(?float $value): string
-    {
-        return $value === null ? '0%' : max(0, min(100, round($value, 1))).'%';
     }
 
     public function load(?float $value): string

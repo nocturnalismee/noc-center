@@ -22,6 +22,8 @@ class Tokens extends Component
 
     public string $revokeName = '';
 
+    public bool $confirmingRotate = false;
+
     public ?string $statusMessage = null;
 
     public function mount(Server $server): void
@@ -38,9 +40,37 @@ class Tokens extends Component
      * The plaintext never becomes a public property, a URL segment, or a
      * Livewire payload: only `Crypt::encryptString($plain)` is flashed.
      */
+    public function startRotate(): void
+    {
+        Gate::authorize('manageTokens', Server::class);
+
+        $this->confirmingRotate = true;
+        $this->statusMessage = null;
+    }
+
+    public function cancelRotate(): void
+    {
+        $this->confirmingRotate = false;
+    }
+
+    public function graceWindow(): string
+    {
+        $minutes = max(1, (int) config('tokens.grace_minutes', 1440));
+
+        if ($minutes >= 60 && $minutes % 60 === 0) {
+            $hours = intdiv($minutes, 60);
+
+            return $hours.' '.($hours === 1 ? 'hour' : 'hours');
+        }
+
+        return $minutes.' '.($minutes === 1 ? 'minute' : 'minutes');
+    }
+
     public function rotate(): void
     {
         Gate::authorize('manageTokens', Server::class);
+
+        $this->confirmingRotate = false;
 
         $issued = app(TokenService::class)->rotate(
             $this->server,

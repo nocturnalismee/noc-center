@@ -12,6 +12,10 @@ function setStatus(next) {
     status = next;
 
     document.documentElement.setAttribute('data-realtime-status', next);
+
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('noc:realtime-status', { detail: { status: next } }));
+    }
 }
 
 function disableRealtime() {

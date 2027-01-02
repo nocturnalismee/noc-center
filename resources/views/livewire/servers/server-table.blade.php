@@ -48,7 +48,7 @@
             @endif
 
             <label class="sr-only" for="server-search">Search servers</label>
-            <div class="relative w-full sm:w-auto">
+            <div class="relative w-full sm:w-auto md:hidden">
                 <x-heroicon-o-magnifying-glass class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
                 <input
                     id="server-search"
@@ -81,46 +81,38 @@
         </div>
     @else
         <div
-            class="hidden overflow-x-auto border-t border-divider md:block"
+            class="server-table-region hidden overflow-x-auto border-t border-divider md:block"
             role="region"
             aria-label="Servers table"
             tabindex="0"
         >
-            <table class="data-table w-full min-w-[1040px] table-fixed border-collapse">
+            <table class="data-table w-full table-fixed border-collapse">
                 <caption class="sr-only">Servers</caption>
                 <thead>
                     <tr class="h-10 text-left table-heading">
-                        <th class="w-[112px] pl-5 font-medium" scope="col" @if ($sort === 'status') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                        <th class="w-[96px] pl-5 font-medium" scope="col" @if ($sort === 'status') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                             <button type="button" wire:click="sortBy('status')" class="hover:text-text-sub">Status <span aria-hidden="true">{{ $sort === 'status' ? ($dir === 'asc' ? '↑' : '↓') : '' }}</span></button>
                         </th>
                         <th class="font-medium" scope="col" @if ($sort === 'hostname') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                             <button type="button" wire:click="sortBy('hostname')" class="hover:text-text-sub">Server <span aria-hidden="true">{{ $sort === 'hostname' ? ($dir === 'asc' ? '↑' : '↓') : '' }}</span></button>
                         </th>
-                        <th class="w-[112px] font-medium" scope="col">Provider</th>
-                        <th class="w-[64px] text-right font-medium" scope="col" @if ($sort === 'cpu') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                        <th class="w-[60px] px-1 text-right font-medium" scope="col" @if ($sort === 'cpu') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                             <button type="button" wire:click="sortBy('cpu')" class="hover:text-text-sub">CPU <span aria-hidden="true">{{ $sort === 'cpu' ? ($dir === 'asc' ? '↑' : '↓') : '' }}</span></button>
                         </th>
-                        <th class="w-[64px] text-right font-medium" scope="col" @if ($sort === 'memory') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                        <th class="w-[60px] px-1 text-right font-medium" scope="col" @if ($sort === 'memory') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                             <button type="button" wire:click="sortBy('memory')" class="hover:text-text-sub">Mem <span aria-hidden="true">{{ $sort === 'memory' ? ($dir === 'asc' ? '↑' : '↓') : '' }}</span></button>
                         </th>
-                        <th class="w-[64px] text-right font-medium" scope="col" @if ($sort === 'disk') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                        <th class="w-[60px] px-1 text-right font-medium" scope="col" @if ($sort === 'disk') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                             <button type="button" wire:click="sortBy('disk')" class="hover:text-text-sub">Disk <span aria-hidden="true">{{ $sort === 'disk' ? ($dir === 'asc' ? '↑' : '↓') : '' }}</span></button>
                         </th>
-                        <th class="w-[78px] pr-3 text-right font-medium" scope="col" @if ($sort === 'load') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                        <th class="server-col-secondary w-[64px] pr-2 text-right font-medium" scope="col" @if ($sort === 'load') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                             <button type="button" wire:click="sortBy('load')" class="hover:text-text-sub">Load <span aria-hidden="true">{{ $sort === 'load' ? ($dir === 'asc' ? '↑' : '↓') : '' }}</span></button>
                         </th>
-                        <th class="w-[94px] pr-2 text-right font-medium" scope="col">Mail queue</th>
-                        <th class="w-[120px] pl-3 font-medium" scope="col">Last sample</th>
-                        <th class="w-[152px] pr-5 font-medium" scope="col">Issues</th>
+                        <th class="server-col-secondary w-[100px] pl-2 pr-2 font-medium" scope="col">Last sample</th>
+                        <th class="w-[110px] pr-5 font-medium" scope="col">Issues</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @php
-                        // Resolved once per render, not per row: these keys are
-                        // read through the settings repository.
-                        $memoryThresholds = $thresholds['memory'];
-                        $diskThresholds = $thresholds['disk'];
-                    @endphp
                     @foreach ($servers as $server)
                         <tr wire:key="server-{{ $server->id }}" class="h-[52px] transition-colors last:border-b-0 hover:bg-surface-3">
                             <td class="pl-5">
@@ -137,29 +129,11 @@
                                     {{ $server->hostname }}@if ($server->ip_address)<span class="text-text-muted"> · {{ $server->ip_address }}</span>@endif
                                 </p>
                             </td>
-                            <td class="truncate pr-3 text-[13px] text-text-sub">{{ $server->provider ?: '—' }}</td>
-                            <td class="pr-2 text-right font-mono text-[13px] {{ $server->cpu_usage_pct === null ? 'text-text-muted' : 'text-text' }}">{{ $this->percent($server->cpu_usage_pct) }}</td>
-                            <td class="pr-2 text-right">
-                                <span class="block font-mono text-[13px] {{ $server->mem_used_pct === null ? 'text-text-muted' : 'text-text' }}">{{ $this->percent($server->mem_used_pct) }}</span>
-                                @if ($server->mem_used_pct !== null)
-                                    @php($memoryTone = $this->usageTone($server->mem_used_pct, $memoryThresholds))
-                                    <span class="ml-auto mt-1 block h-1 w-10 overflow-hidden rounded-full bg-surface-2" data-usage="memory" data-tone="{{ $memoryTone }}" aria-hidden="true">
-                                        <span class="block h-full rounded-full {{ $this->usageBarColor($memoryTone) }}" style="width: {{ $this->usageWidth($server->mem_used_pct) }}"></span>
-                                    </span>
-                                @endif
-                            </td>
-                            <td class="pr-2 text-right">
-                                <span class="block font-mono text-[13px] {{ $server->disk_used_pct === null ? 'text-text-muted' : 'text-text' }}">{{ $this->percent($server->disk_used_pct) }}</span>
-                                @if ($server->disk_used_pct !== null)
-                                    @php($diskTone = $this->usageTone($server->disk_used_pct, $diskThresholds))
-                                    <span class="ml-auto mt-1 block h-1 w-10 overflow-hidden rounded-full bg-surface-2" data-usage="disk" data-tone="{{ $diskTone }}" aria-hidden="true">
-                                        <span class="block h-full rounded-full {{ $this->usageBarColor($diskTone) }}" style="width: {{ $this->usageWidth($server->disk_used_pct) }}"></span>
-                                    </span>
-                                @endif
-                            </td>
-                            <td class="pr-2 text-right font-mono text-[13px] {{ $server->load1 === null ? 'text-text-muted' : 'text-text' }}">{{ $this->load($server->load1) }}</td>
-                            <td class="pr-2 text-right font-mono text-[13px] {{ $server->mail_queue === null ? 'text-text-muted' : 'text-text' }}">{{ $this->mailQueue($server->mail_queue) }}</td>
-                            <td class="pl-3 pr-3">
+                            <td class="px-1 text-right font-mono text-[13px] {{ $server->cpu_usage_pct === null ? 'text-text-muted' : 'text-text' }}">{{ $this->percent($server->cpu_usage_pct) }}</td>
+                            <td class="px-1 text-right font-mono text-[13px] {{ $server->mem_used_pct === null ? 'text-text-muted' : 'text-text' }}">{{ $this->percent($server->mem_used_pct) }}</td>
+                            <td class="px-1 text-right font-mono text-[13px] {{ $server->disk_used_pct === null ? 'text-text-muted' : 'text-text' }}">{{ $this->percent($server->disk_used_pct) }}</td>
+                            <td class="server-col-secondary pr-2 text-right font-mono text-[13px] {{ $server->load1 === null ? 'text-text-muted' : 'text-text' }}">{{ $this->load($server->load1) }}</td>
+                            <td class="server-col-secondary pl-2 pr-2">
                                 <p class="text-[12px] {{ $server->last_sample_at === null ? 'text-text-muted' : 'text-text-sub' }}">{{ $this->sampleAge($server->last_sample_at) }}</p>
                                 @if ($server->last_sample_at)
                                     <p class="font-mono text-[11px] text-text-muted">{{ $this->sampleClock($server->last_sample_at) }}</p>
@@ -196,9 +170,14 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-divider px-4 py-2.5 lg:px-5">
-            <p class="text-[12px] text-text-muted">
-                Showing {{ $servers->firstItem() }}–{{ $servers->lastItem() }} of {{ $servers->total() }}
-            </p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <p class="text-[12px] text-text-muted">
+                    Showing {{ $servers->firstItem() }}–{{ $servers->lastItem() }} of {{ $servers->total() }}
+                </p>
+                <p class="font-mono text-[11px] text-text-muted" data-fleet-freshness>
+                    Updated {{ $renderedAt->format('H:i:s') }} WIB
+                </p>
+            </div>
 
             <div class="text-[12px]">
                 {{ $servers->links() }}

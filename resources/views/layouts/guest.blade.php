@@ -24,6 +24,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-canvas text-text">
+    @inject('systemHealth', 'App\Services\SystemHealth')
+    @php($health = $systemHealth->check())
+
     <a class="skip-link" href="#main">Skip to content</a>
 
     <div class="guest-shell">
@@ -49,7 +52,7 @@
                 <button
                     type="button"
                     data-theme-toggle
-                    aria-label="Switch to dark theme"
+                    aria-label="Dark theme"
                     aria-pressed="false"
                     class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-text-sub hover:text-text"
                 >
@@ -69,8 +72,9 @@
             </div>
 
             <div class="mt-12 flex flex-col items-center gap-2 text-center">
-                <div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
-                    <x-status state="online" label="All systems operational" />
+                <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+                    <x-status :state="$health['state']" :label="$health['label']" />
+                    <span class="text-[11px] text-text-muted">Last check {{ $health['checked_at']->format('H:i:s') }} WIB</span>
                     <span class="text-[11px] text-text-muted">NOC Center {{ $appVersion }}</span>
                 </div>
 

@@ -8,13 +8,26 @@ import { focusableElements, nextFocusIndex } from './focus';
 import { createMorphedHandler } from './morph';
 import { bootRealtime } from './realtime';
 import { registerRealtimeRefresh } from './realtime-refresh';
+import { registerLivewireConnectionStatus, realtimeFailure } from './connection-status';
 import { registerLivewireProgress } from './refresh-progress';
-import { initLiveValues, initTabs } from './ui';
+import { COPY_FEEDBACK_MS, initLiveValues, initTabs } from './ui';
+import { initInstallChecklists } from './install-checklist';
+import { initRailTooltips } from './rail-tooltip';
 
 window.Alpine = Alpine;
 window.NocCharts = { fitSeriesCharts, refreshSeriesCharts, updateSeriesCharts };
 
 registerRealtimeRefresh(Alpine);
+
+const connectionStatus = registerLivewireConnectionStatus(Livewire, document.querySelector('[data-connection-banner]'));
+
+window.addEventListener('noc:realtime-status', (event) => {
+    connectionStatus.set(
+        'realtime',
+        realtimeFailure(Boolean(window.__NOC_REALTIME__?.enabled), event?.detail?.status),
+    );
+});
+
 bootRealtime();
 
 const handleMorphed = createMorphedHandler({
@@ -204,7 +217,6 @@ function applyTheme(theme) {
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
 
     document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
-        button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
         button.setAttribute('aria-pressed', dark ? 'true' : 'false');
     });
 
@@ -310,6 +322,8 @@ async function copyText(text) {
     return copied;
 }
 
+const copyFeedbackTimers = new WeakMap();
+
 async function copyFrom(button) {
     const target = document.getElementById(button.dataset.copyTarget);
 
@@ -326,14 +340,19 @@ async function copyFrom(button) {
     }
 
     const label = button.querySelector('[data-copy-label]') ?? button;
-    const original = label.textContent;
+    const original = label.dataset.copyOriginal ?? label.textContent;
 
+    label.dataset.copyOriginal = original;
+    window.clearTimeout(copyFeedbackTimers.get(label));
     label.textContent = 'Copied';
     label.classList.add('is-copied');
-    window.setTimeout(() => {
+    copyFeedbackTimers.set(label, window.setTimeout(() => {
         label.textContent = original;
         label.classList.remove('is-copied');
-    }, 1500);
+        copyFeedbackTimers.delete(label);
+    }, COPY_FEEDBACK_MS));
+
+    document.dispatchEvent(new CustomEvent('noc:copied', { detail: { targetId: target.id } }));
 }
 
 function initWaitingIndicators(root = document) {
@@ -540,6 +559,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initLiveValues();
     initWaitingIndicators();
     initSeriesCharts();
+    initInstallChecklists();
+    initRailTooltips();
     initAlertSound();
 });
 document.addEventListener('livewire:navigated', () => {
@@ -547,5 +568,6 @@ document.addEventListener('livewire:navigated', () => {
     initLiveValues();
     initWaitingIndicators();
     initSeriesCharts();
+    initInstallChecklists();
     initAlertSound();
 });
