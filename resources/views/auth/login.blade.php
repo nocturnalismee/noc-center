@@ -98,7 +98,10 @@
                     class="cf-turnstile"
                     data-sitekey="{{ $turnstile->siteKey() }}"
                     data-theme="auto"
+                    data-callback="nocTurnstileSuccess"
+                    data-error-callback="nocTurnstileError"
                 ></div>
+                <p id="turnstile-client-error" class="mt-1.5 text-[12px] text-critical" role="alert" hidden>Security check failed. Refresh the page and try again.</p>
                 @error('cf-turnstile-response')
                     <p id="turnstile-error" class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
                 @enderror
@@ -111,6 +114,17 @@
 
 @if ($turnstileEnabled)
     @push('scripts')
+        <script nonce="{{ $cspNonce }}">
+            window.nocTurnstileSuccess = function () {
+                var error = document.getElementById('turnstile-client-error');
+                if (error) error.hidden = true;
+            };
+            window.nocTurnstileError = function () {
+                var error = document.getElementById('turnstile-client-error');
+                if (error) error.hidden = false;
+                return true;
+            };
+        </script>
         <script
             src="https://challenges.cloudflare.com/turnstile/v0/api.js"
             async
