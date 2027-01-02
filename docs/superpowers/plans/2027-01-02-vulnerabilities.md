@@ -1,6 +1,6 @@
 # Vulnerabilities Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add package-inventory vulnerability scanning (OSV + CloudLinux OVAL + KEV/EPSS enrichment) with fleet and per-server UI.
 
@@ -40,10 +40,10 @@
 - Models: `ServerInventory`, `ServerPackage`, `VulnerabilityAdvisory`, `VulnerabilityAdvisoryCve`, `OsvQueryCache`, `KevEntry`, `EpssScore`, `VulnerabilitySyncState`, `VulnerabilityFinding`, `OvalFeed`, `OvalDefinition`
 - `Server` relations: `inventories()`, `latestInventory()`, `latestCompletedInventory()`, `vulnerabilityFindings()`
 
-- [ ] **Step 1: Write migration/model existence test**
-- [ ] **Step 2: Create migrations and models with casts/relations**
-- [ ] **Step 3: Run migration/model tests**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write migration/model existence test**
+- [x] **Step 2: Create migrations and models with casts/relations**
+- [x] **Step 3: Run migration/model tests**
+- [x] **Step 4: Commit**
 
 ### Task 2: Version comparison, CVSS, and OSV mapping services
 
@@ -57,10 +57,10 @@
 - `OsvEcosystemResolver::resolve(array $system): array{ecosystem:?string,coverage:string,reason:?string}`
 - `OsvAdvisoryParser::parse(array $raw): array{advisory_id,title,description,severity,cvss_score,cve_ids,references,raw}`
 
-- [ ] **Step 1: Write failing unit tests for version ordering, CVSS v3 score, distro mapping, alias/related CVE extraction, and fixed version extraction**
-- [ ] **Step 2: Implement services**
-- [ ] **Step 3: Run unit tests**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write failing unit tests for version ordering, CVSS v3 score, distro mapping, alias/related CVE extraction, and fixed version extraction**
+- [x] **Step 2: Implement services**
+- [x] **Step 3: Run unit tests**
+- [x] **Step 4: Commit**
 
 ### Task 3: Inventory API endpoint and ingestion
 
@@ -75,10 +75,10 @@
 - `POST /api/v1/inventory` accepts schema-1 payload, returns 202 JSON.
 - `InventoryIngestor::ingest(Server $server, array $payload): array{inventory:ServerInventory,unchanged:bool}`
 
-- [ ] **Step 1: Write failing endpoint tests: auth, JSON content type, size limit, validation, package max, unchanged hash no rescan, changed hash queues scan**
-- [ ] **Step 2: Implement middleware, controller, config, ingestor**
-- [ ] **Step 3: Run feature tests**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write failing endpoint tests: auth, JSON content type, size limit, validation, package max, unchanged hash no rescan, changed hash queues scan**
+- [x] **Step 2: Implement middleware, controller, config, ingestor**
+- [x] **Step 3: Run feature tests**
+- [x] **Step 4: Commit**
 
 ### Task 4: KEV and EPSS feed sync + enrichment
 
@@ -93,10 +93,10 @@
 - `FindingEnricher::refreshAll(): void`
 - Feed sync states updated with last success/attempt/error/meta.
 
-- [ ] **Step 1: Write failing tests using Http::fake for KEV JSON, EPSS gzip CSV, relevant-CVE filtering, malformed feed preserving old snapshot, enrichment refresh**
-- [ ] **Step 2: Implement services and jobs**
-- [ ] **Step 3: Run tests**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write failing tests using Http::fake for KEV JSON, EPSS gzip CSV, relevant-CVE filtering, malformed feed preserving old snapshot, enrichment refresh**
+- [x] **Step 2: Implement services and jobs**
+- [x] **Step 3: Run tests**
+- [x] **Step 4: Commit**
 
 ### Task 5: OSV scanning pipeline
 
@@ -109,10 +109,10 @@
 - `OsvScanner::scan(ServerInventory $inventory): array{findings: list<array>, coverage:string, reason:?string}`
 - `ScanRunner::run(ServerInventory $inventory): void`
 
-- [ ] **Step 1: Write failing tests: batch queries, pagination, source package mapping, withdrawn skipped, fixed version selected, findings replaced atomically, failure preserves previous findings/status**
-- [ ] **Step 2: Implement scanner and job**
-- [ ] **Step 3: Run tests**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write failing tests: batch queries, pagination, source package mapping, withdrawn skipped, fixed version selected, findings replaced atomically, failure preserves previous findings/status**
+- [x] **Step 2: Implement scanner and job**
+- [x] **Step 3: Run tests**
+- [x] **Step 4: Commit**
 
 ### Task 6: CloudLinux OVAL sync and evaluation
 
@@ -125,10 +125,10 @@
 - `OvalSynchronizer::import(int $major, string $xmlPath): OvalFeed`
 - `OvalEvaluator::evaluate(ServerInventory $inventory, OvalFeed $feed): array{findings: list<array>, coverage:string, reason:?string}`
 
-- [ ] **Step 1: Write failing tests: parse sample OVAL XML with EVR/arch/signature/release tests, evaluate matching and non-matching packages, unsupported tests force limited, failed import preserves old feed**
-- [ ] **Step 2: Implement parser, synchronizer, evaluator, and wire into scan job**
-- [ ] **Step 3: Run tests**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write failing tests: parse sample OVAL XML with EVR/arch/signature/release tests, evaluate matching and non-matching packages, unsupported tests force limited, failed import preserves old feed**
+- [x] **Step 2: Implement parser, synchronizer, evaluator, and wire into scan job**
+- [x] **Step 3: Run tests**
+- [x] **Step 4: Commit**
 
 ### Task 7: Agent inventory command, config, and systemd units
 
@@ -142,11 +142,11 @@
 - `agent/inventory.sh` reads config, collects `rpm`/`dpkg-query` packages, posts JSON to inventory URL, exits 0 on 2xx.
 - Config defaults: `ENABLE_VULNERABILITY_INVENTORY=1`, `INVENTORY_URL=""`, `INVENTORY_MAX_PACKAGES=10000`, `INVENTORY_TIMEOUT=60`.
 
-- [ ] **Step 1: Write failing agent test with mock HTTP server, fake rpm/dpkg, deterministic JSON assertions, limit failure, URL derivation, auth/header checks, no token leak**
-- [ ] **Step 2: Implement script, config, units, installer/update/uninstall**
-- [ ] **Step 3: Bump agent version to 0.1.3 and update tests/docs**
-- [ ] **Step 4: Run `bash tools/test-agent.sh`**
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing agent test with mock HTTP server, fake rpm/dpkg, deterministic JSON assertions, limit failure, URL derivation, auth/header checks, no token leak**
+- [x] **Step 2: Implement script, config, units, installer/update/uninstall**
+- [x] **Step 3: Bump agent version to 0.1.3 and update tests/docs**
+- [x] **Step 4: Run `bash tools/test-agent.sh`**
+- [x] **Step 5: Commit**
 
 ### Task 8: Scheduling and maintenance commands
 
@@ -158,10 +158,10 @@
 - `vulnerabilities:sync-feeds` dispatches KEV, EPSS, and OVAL 8/9/10 jobs.
 - `vulnerabilities:rescan` dispatches scans for latest inventory per active server.
 
-- [ ] **Step 1: Write failing command tests**
-- [ ] **Step 2: Implement commands and scheduler entries**
-- [ ] **Step 3: Run tests**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write failing command tests**
+- [x] **Step 2: Implement commands and scheduler entries**
+- [x] **Step 3: Run tests**
+- [x] **Step 4: Commit**
 
 ### Task 9: Fleet Vulnerabilities UI
 
@@ -175,10 +175,10 @@
 - Route `vulnerabilities.index` at `/vulnerabilities`.
 - Fleet rows use latest completed inventory findings; coverage/scan status explicit.
 
-- [ ] **Step 1: Write failing UI tests for viewer access, sidebar link, summary counts, server rows, coverage/empty/failed states**
-- [ ] **Step 2: Implement page, presenter, route, sidebar**
-- [ ] **Step 3: Run UI tests**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write failing UI tests for viewer access, sidebar link, summary counts, server rows, coverage/empty/failed states**
+- [x] **Step 2: Implement page, presenter, route, sidebar**
+- [x] **Step 3: Run UI tests**
+- [x] **Step 4: Commit**
 
 ### Task 10: Server Vulnerabilities tab
 
@@ -191,17 +191,17 @@
 - New tab key `vulnerabilities`; updates `TABS` and tab nav.
 - Sorted findings, coverage warnings, pending/failed/unsupported states, fixed version, KEV, EPSS, CVSS, references.
 
-- [ ] **Step 1: Write failing tests for tab rendering and states**
-- [ ] **Step 2: Implement tab data loading and view**
-- [ ] **Step 3: Run tests**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write failing tests for tab rendering and states**
+- [x] **Step 2: Implement tab data loading and view**
+- [x] **Step 3: Run tests**
+- [x] **Step 4: Commit**
 
 ### Task 11: Docs, full verification, review
 
 **Files:**
 - Modify `agent/README.md`, `CHANGELOG.md`, optionally `README.md`
 
-- [ ] **Step 1: Document inventory endpoint, agent config/units, UI, coverage rules**
-- [ ] **Step 2: Run `bash tools/test-agent.sh`, `php artisan test`, `npm run test:js`**
-- [ ] **Step 3: Run fresh review of branch diff and fix findings**
-- [ ] **Step 4: Commit docs/fixes and report deployment notes (no push unless asked)**
+- [x] **Step 1: Document inventory endpoint, agent config/units, UI, coverage rules**
+- [x] **Step 2: Run `bash tools/test-agent.sh`, `php artisan test`, `npm run test:js`**
+- [x] **Step 3: Run fresh review of branch diff and fix findings**
+- [x] **Step 4: Commit docs/fixes and report deployment notes (no push unless asked)**

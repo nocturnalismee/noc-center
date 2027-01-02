@@ -125,7 +125,7 @@
                                     <td data-label="Risk">
                                         <div class="flex flex-wrap items-center gap-2">
                                             @if ($finding['is_kev'])
-                                                <span class="rounded border border-critical px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-critical">KEV</span>
+                                                <span class="rounded border border-critical px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-critical">KEV</span>
                                             @endif
                                             <span class="font-medium {{ $finding['severity_tone'] }}">{{ $finding['severity'] }}</span>
                                             <span class="font-mono text-[11px] text-text-muted">CVSS {{ $finding['cvss'] }}</span>
