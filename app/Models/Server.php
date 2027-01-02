@@ -114,6 +114,28 @@ class Server extends Model
         return $this->hasMany(Alert::class);
     }
 
+    public function inventories(): HasMany
+    {
+        return $this->hasMany(ServerInventory::class);
+    }
+
+    public function latestInventory(): HasOne
+    {
+        return $this->hasOne(ServerInventory::class)->latestOfMany('received_at');
+    }
+
+    public function latestCompletedInventory(): HasOne
+    {
+        return $this->hasOne(ServerInventory::class)
+            ->where('scan_status', 'completed')
+            ->latestOfMany('scanned_at');
+    }
+
+    public function vulnerabilityFindings(): HasMany
+    {
+        return $this->hasMany(VulnerabilityFinding::class);
+    }
+
     public function latestSample(): HasOne
     {
         return $this->hasOne(MetricSample::class)->latestOfMany('collected_at');
