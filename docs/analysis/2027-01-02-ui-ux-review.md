@@ -250,4 +250,4 @@ Item yang sebelumnya ditunda sudah diimplementasikan dan diverifikasi:
 
 ### Tindak lanjut tahap 3 (2 Januari 2027)
 
-- **Circular usage progress**: CPU, Memory, dan Disk di tabel fleet (Dashboard + Servers) dan kartu mobile kini memakai ring 40px dengan persen di tengah, warna `--ok` / `--warning` / `--critical` sesuai threshold Alert settings. Nilai kosong tetap `—` tanpa ring. `DESIGN.md` diperbarui dengan exception terbatas untuk komponen ini.
+- **Circular usage progress**: CPU, Memory, dan Disk di tabel fleet (Dashboard + Servers) dan kartu mobile kini memakai ring 40px dengan persen di tengah, warna ring memakai pita visual tetap: `--ok` di bawah 50%, `--warning` 50–79.99%, dan `--critical` ≥80% (tidak mengubah threshold Alert settings). Nilai kosong tetap `—` tanpa ring. `DESIGN.md` diperbarui dengan exception terbatas untuk komponen ini.

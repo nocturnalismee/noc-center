@@ -24,7 +24,7 @@ An **operations ledger**, not a dashboard product.
   monospace.
 - No ornament: no sparklines in tables, no rings, no gradient heroes, no
   left accent bars, no eyebrow labels, no decorative avatars, no oversized
-  empty-state illustrations. Exception: the compact 40px threshold-coloured
+  empty-state illustrations. Exception: the compact 40px fixed-band-coloured
   usage ring for CPU, Memory, and Disk in the fleet table/mobile cards is
   approved (see §6.6).
 - Light and dark are peers. Both must be legible and intentional; dark is not
@@ -221,8 +221,9 @@ Maximum four series. No dual axes. Units live in the tick labels and legend.
   as JHD-001), and the primary IP in mono. Provider and location appear in the
   detail view and filters, not as table columns.
 - CPU, Memory, and Disk cells use a compact 40px circular usage ring with the
-  percentage inside; the arc uses `ok` below warning, `warning` at the warning
-  threshold, and `critical` at the critical threshold. Rings are exempt from
+  percentage inside; the arc uses fixed display bands: `ok` below 50%,
+  `warning` for 50–79.99%, and `critical` at 80% or above. These ring colours
+  are visual only and do not change alert thresholds. Rings are exempt from
   the §12 no-rings rule and are not used as large gauges elsewhere.
 - Missing values are an em dash `—` in `text-muted`, never blank or `0`.
 - Below 768px the table becomes stacked cards; each card preserves status dot,
