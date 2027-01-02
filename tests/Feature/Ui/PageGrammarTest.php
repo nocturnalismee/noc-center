@@ -21,6 +21,7 @@ class PageGrammarTest extends TestCase
 
         $routes = [
             route('activity.index'),
+            route('audit-log.index'),
             route('settings.users'),
             route('settings.deleted-servers'),
             route('alerts.index'),

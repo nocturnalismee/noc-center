@@ -107,6 +107,67 @@ class AlertCenterTest extends TestCase
             ->assertDontSee('Beta alert');
     }
 
+    public function test_index_renders_desktop_master_detail_and_switches_the_selected_alert(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = $this->server();
+        $first = $this->alert($server, ['title' => 'Alpha alert', 'last_seen_at' => now()->subMinute()]);
+        $second = $this->alert($server, ['title' => 'Beta alert', 'rule_key' => 'memory_high', 'last_seen_at' => now()->subMinutes(2)]);
+
+        $this->actingAs($operator);
+
+        $component = Livewire::test(Index::class)
+            ->assertSee('data-alert-master', false)
+            ->assertSee('data-alert-detail', false)
+            ->assertSee('data-alert-selected="'.$first->getKey().'"', false)
+            ->assertSeeHtml('wire:click="selectAlert(\''.$second->getKey().'\')"')
+            ->assertSee('data-embedded-alert', false);
+
+        $component->call('selectAlert', $second->getKey())
+            ->assertSet('selected', $second->getKey())
+            ->assertSee('data-alert-selected="'.$second->getKey().'"', false);
+    }
+
+    public function test_index_selected_query_parameter_and_filter_changes_reset_selection(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $server = $this->server();
+        $first = $this->alert($server, ['title' => 'Alpha alert']);
+        $acknowledged = $this->alert($server, [
+            'title' => 'Beta alert',
+            'rule_key' => 'memory_high',
+            'status' => 'acknowledged',
+            'acknowledged_at' => now()->subMinute(),
+            'acknowledged_by' => $operator->getKey(),
+        ]);
+
+        $this->actingAs($operator);
+
+        Livewire::withQueryParams(['status' => 'all', 'selected' => $acknowledged->getKey()])
+            ->test(Index::class)
+            ->assertSet('selected', $acknowledged->getKey())
+            ->assertSee('data-alert-selected="'.$acknowledged->getKey().'"', false);
+
+        Livewire::test(Index::class)
+            ->call('selectAlert', $first->getKey())
+            ->set('status', 'acknowledged')
+            ->assertSet('selected', '')
+            ->assertSee('data-alert-selected="'.$acknowledged->getKey().'"', false);
+    }
+
+    public function test_embedded_detail_actions_dispatch_an_update_for_the_master_list(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $alert = $this->alert($this->server());
+
+        $this->actingAs($operator);
+
+        Livewire::test(Show::class, ['alert' => $alert, 'embedded' => true])
+            ->assertSee('data-embedded-alert', false)
+            ->call('acknowledge')
+            ->assertDispatched('alert-updated');
+    }
+
     public function test_index_paginates_twenty_five_newest_first(): void
     {
         $operator = User::factory()->create(['role' => 'operator']);

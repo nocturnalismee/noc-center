@@ -857,6 +857,31 @@
     }
 }
 
+
+.chart-skeleton {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    background: var(--canvas);
+    padding: 20px;
+    pointer-events: none;
+}
+
+.chart-skeleton[hidden] {
+    display: none;
+}
+
+.chart-skeleton__bar {
+    display: block;
+    height: 10px;
+    border-radius: 4px;
+    background: var(--surface-2);
+}
+
 @media (pointer: coarse) {
     :where(
         button,
@@ -1068,6 +1093,14 @@
         visibility: visible;
         transform: translateX(0);
         transition: transform var(--motion-slow) var(--ease-out);
+    }
+
+    .sidebar.is-dragging {
+        transition: none;
+    }
+
+    .sidebar {
+        touch-action: pan-y;
     }
 
     .sidebar-backdrop.is-open {

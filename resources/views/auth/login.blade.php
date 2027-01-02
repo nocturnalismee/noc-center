@@ -7,7 +7,14 @@
     <p class="mt-1 text-[13.5px] text-text-sub">Use your NOC Center account to continue.</p>
 
     @if ($errors->any())
-        <div class="mt-5 rounded-control border border-critical/40 bg-critical/5 px-3 py-2.5" role="alert">
+        <div
+            class="mt-5 rounded-control border border-critical/40 bg-critical/5 px-3 py-2.5"
+            role="alert"
+            data-error-summary
+            tabindex="-1"
+            x-data
+            x-init="$nextTick(() => $el.focus())"
+        >
             <ul class="space-y-1 text-[13px] text-critical">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -27,7 +34,7 @@
                 type="email"
                 value="{{ old('email') }}"
                 required
-                autofocus
+                @if (! $errors->any()) autofocus @endif
                 autocomplete="username"
                 class="field"
                 aria-describedby="{{ $errors->has('email') ? 'email-error' : '' }}"

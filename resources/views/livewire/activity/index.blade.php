@@ -8,94 +8,18 @@
 <x-ui.page>
     <x-ui.page-header
         title="Activity"
-        summary="Read-only audit trail. Records sign-ins, server and token changes, alert actions, and settings updates. Entries cannot be edited or deleted. Date filters use Asia/Jakarta calendar days."
-    />
-
-    <div class="mt-6 flex flex-wrap items-end gap-3 border-y border-divider py-3">
-        <div>
-            <label for="activity-action" class="field-label">Action</label>
-            <select id="activity-action" wire:model.live="action" class="field h-9 w-auto min-w-44">
-                <option value="">All actions</option>
-                @foreach ($actions as $option)
-                    <option value="{{ $option }}">{{ $option }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label for="activity-actor" class="field-label">Actor</label>
-            <select id="activity-actor" wire:model.live="actorId" class="field h-9 w-auto min-w-40">
-                <option value="">All actors</option>
-                @foreach ($actors as $id => $name)
-                    <option value="{{ $id }}">{{ $name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label for="activity-from" class="field-label">From</label>
-            <input id="activity-from" type="date" wire:model.live="from" class="field h-9 w-auto font-mono">
-        </div>
-
-        <div>
-            <label for="activity-to" class="field-label">To</label>
-            <input id="activity-to" type="date" wire:model.live="to" class="field h-9 w-auto font-mono">
-        </div>
-
-        <button type="button" wire:click="clearFilters" class="secondary-button h-9">Clear filters</button>
-
-        <p class="ml-auto font-mono text-[12px] text-text-muted">{{ $events->total() }} {{ Str::plural('event', $events->total()) }}</p>
-    </div>
+        summary="Recent operations across the fleet. Read-only; open Audit log for filters and the full history."
+    >
+        <x-slot:actions>
+            <a href="{{ route('audit-log.index') }}" class="secondary-button">Open audit log</a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if ($events->isEmpty())
         <x-empty-state class="mt-4">
-            No audit events match the selected filters.
+            No activity yet.
         </x-empty-state>
     @else
-        <x-ui.table-surface class="mt-4">
-            <div class="overflow-x-auto">
-            <table class="data-table table-responsive">
-                <caption class="sr-only">Activity events</caption>
-                <thead>
-                    <tr class="table-heading">
-                        <th scope="col" class="w-[176px] font-medium">Time</th>
-                        <th scope="col" class="w-[192px] font-medium">Action</th>
-                        <th scope="col" class="w-[152px] font-medium">Actor</th>
-                        <th scope="col" class="font-medium">Target</th>
-                        <th scope="col" class="w-[128px] font-medium">IP</th>
-                        <th scope="col" class="w-[220px] font-medium">Metadata</th>
-                    </tr>
-                </thead>
-                <tbody data-mobile-list class="mobile-record-list">
-                    @foreach ($events as $event)
-                        <tr class="mobile-record align-top text-[13px]" wire:key="audit-{{ $event->id }}">
-                            <td class="whitespace-nowrap font-mono text-[12px] text-text-muted" data-label="Time">
-                                {{ $event->created_at ? $event->created_at->timezone('Asia/Jakarta')->format('Y-m-d H:i:s').' WIB' : '—' }}
-                            </td>
-                            <td class="font-mono text-[12px] text-text" data-label="Action">{{ $event->action }}</td>
-                            <td class="text-text-sub" data-label="Actor">
-                                {{ $event->user?->name ?? 'System' }}
-                            </td>
-                            <td class="font-mono text-[12px] text-text-muted" data-label="Target">
-                                {{ $this->targetLabel($event, $targetNames) ?: '—' }}
-                            </td>
-                            <td class="font-mono text-[12px] text-text-muted" data-label="IP">{{ $event->ip ?? '—' }}</td>
-                            <td class="text-[12px] text-text-muted" data-label="Metadata">
-                                @php
-                                    $meta = is_array($event->meta_json) ? $event->meta_json : [];
-                                    $summary = collect($meta)->keys()->implode(' · ');
-                                @endphp
-                                {{ $summary !== '' ? $summary : '—' }}
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            </div>
-        </x-ui.table-surface>
-
-        <div class="mt-4">
-            {{ $events->links() }}
-        </div>
+        @include('livewire.audit.event-table', ['caption' => 'Recent activity'])
     @endif
 </x-ui.page>

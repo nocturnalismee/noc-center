@@ -66,8 +66,8 @@
 
         if ($user?->canOperate()) {
             $groups['operations']['entries'][] = [
-                'label' => 'Activity',
-                'href' => route('activity.index'),
+                'label' => 'Audit log',
+                'href' => route('audit-log.index'),
                 'description' => 'Read-only audit trail of sign-ins, server, token, alert, and settings changes.',
                 'meta' => 'Administrators and operators',
             ];

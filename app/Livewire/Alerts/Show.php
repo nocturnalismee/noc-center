@@ -22,17 +22,20 @@ class Show extends Component
 {
     public Alert $alert;
 
+    public bool $embedded = false;
+
     public string $note = '';
 
     public ?string $statusMessage = null;
 
     public string $statusTone = 'success';
 
-    public function mount(Alert $alert): void
+    public function mount(Alert $alert, bool $embedded = false): void
     {
         Gate::authorize('view', $alert);
 
         $this->alert = $alert;
+        $this->embedded = $embedded;
     }
 
     public function pollRefresh(): void
@@ -62,6 +65,7 @@ class Show extends Component
         $this->statusTone = 'success';
         $this->alert->refresh();
         $this->statusMessage = 'Alert acknowledged. Reminders are paused until it resolves.';
+        $this->dispatch('alert-updated');
     }
 
     /**
@@ -93,6 +97,7 @@ class Show extends Component
         $this->alert->refresh();
         $this->note = '';
         $this->statusMessage = 'Alert resolved. A recovery message was queued for each channel that actually opened this alert.';
+        $this->dispatch('alert-updated');
     }
 
     public function render(): View
@@ -101,7 +106,7 @@ class Show extends Component
             ->whereIn('id', collect([$this->alert->acknowledged_by, $this->alert->resolved_by])->filter()->unique()->all())
             ->pluck('name', 'id');
 
-        return view('livewire.alerts.show', [
+        return view($this->embedded ? 'livewire.alerts.embedded' : 'livewire.alerts.show', [
             'canOperate' => auth()->user()?->canOperate() ?? false,
             'contextRows' => $this->contextRows(),
             'timeline' => $this->timeline($actors),

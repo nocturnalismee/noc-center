@@ -209,6 +209,18 @@ class UserManagementTest extends TestCase
         $this->assertNull(User::query()->find($second->id));
     }
 
+    public function test_user_row_actions_render_as_compact_buttons(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $target = User::factory()->create(['name' => 'Target Operator', 'email' => 'target@example.com']);
+
+        $html = $this->actingAs($admin)->get('/settings/users')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<button[^>]*wire:click="openEdit\([^)]+\)"[^>]*class="[^"]*secondary-button[^"]*"/s', $html);
+        $this->assertMatchesRegularExpression('/<button[^>]*wire:click="startReset\([^)]+\)"[^>]*class="[^"]*secondary-button[^"]*"/s', $html);
+        $this->assertMatchesRegularExpression('/<button[^>]*wire:click="startDelete\([^)]+\)"[^>]*class="[^"]*secondary-button[^"]*border-critical/s', $html);
+    }
+
     public function test_deleting_a_user_uses_an_inline_focused_confirmation(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

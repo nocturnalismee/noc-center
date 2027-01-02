@@ -58,13 +58,13 @@ class SettingsTest extends TestCase
             ->assertDontSee('href="'.route('settings.users').'"', false)
             ->assertDontSee('href="'.route('settings.alerts').'"', false)
             ->assertDontSee('href="'.route('settings.deleted-servers').'"', false)
-            ->assertDontSee('href="'.route('activity.index').'"', false);
+            ->assertDontSee('href="'.route('audit-log.index').'"', false);
 
         $this->actingAs($operator)
             ->get('/settings')
             ->assertOk()
             ->assertSee('href="'.route('settings.profile').'"', false)
-            ->assertSee('href="'.route('activity.index').'"', false)
+            ->assertSee('href="'.route('audit-log.index').'"', false)
             ->assertDontSee('href="'.route('settings.users').'"', false)
             ->assertDontSee('href="'.route('settings.alerts').'"', false)
             ->assertDontSee('href="'.route('settings.deleted-servers').'"', false);
@@ -77,7 +77,7 @@ class SettingsTest extends TestCase
             ->assertSee('href="'.route('settings.users').'"', false)
             ->assertSee('href="'.route('settings.alerts').'"', false)
             ->assertSee('href="'.route('settings.deleted-servers').'"', false)
-            ->assertSee('href="'.route('activity.index').'"', false);
+            ->assertSee('href="'.route('audit-log.index').'"', false);
     }
 
     public function test_settings_index_groups_rows_into_account_operations_and_data(): void

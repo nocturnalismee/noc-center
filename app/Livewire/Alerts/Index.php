@@ -9,6 +9,7 @@ use App\Models\Server;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -32,6 +33,9 @@ class Index extends Component
     #[Url(except: '')]
     public string $serverId = '';
 
+    #[Url(except: '')]
+    public string $selected = '';
+
     public function mount(): void
     {
         Gate::authorize('viewAny', Alert::class);
@@ -45,6 +49,7 @@ class Index extends Component
     public function updated(string $property): void
     {
         if (in_array($property, ['status', 'severity', 'serverId'], true)) {
+            $this->selected = '';
             $this->resetPage();
         }
     }
@@ -53,7 +58,27 @@ class Index extends Component
     {
         $this->severity = 'all';
         $this->serverId = '';
+        $this->selected = '';
         $this->resetPage();
+    }
+
+    public function selectAlert(string $id): void
+    {
+        $alert = Alert::query()->find($id);
+
+        if ($alert === null) {
+            return;
+        }
+
+        Gate::authorize('view', $alert);
+
+        $this->selected = $alert->getKey();
+    }
+
+    #[On('alert-updated')]
+    public function refreshAlerts(): void
+    {
+        // Re-render the list/pane after an acknowledge or resolve in the embedded detail.
     }
 
     public function render(): View
@@ -74,8 +99,20 @@ class Index extends Component
             ->groupBy('status')
             ->pluck('aggregate', 'status');
 
+        $alerts = $query->paginate(25);
+        $selectedAlert = null;
+
+        if ($alerts->isNotEmpty()) {
+            $pageAlerts = $alerts->getCollection();
+            $selectedAlert = $this->selected !== ''
+                ? $pageAlerts->firstWhere('id', $this->selected)
+                : null;
+            $selectedAlert ??= $pageAlerts->first();
+        }
+
         return view('livewire.alerts.index', [
-            'alerts' => $query->paginate(25),
+            'alerts' => $alerts,
+            'selectedAlert' => $selectedAlert,
             'status' => $status,
             'severity' => $severity,
             'counts' => [

@@ -16,7 +16,7 @@
     }
 
     if ($settingsUser?->canOperate()) {
-        $sections[] = ['label' => 'Activity', 'href' => route('activity.index'), 'active' => request()->routeIs('activity.index')];
+        $sections[] = ['label' => 'Audit log', 'href' => route('audit-log.index'), 'active' => request()->routeIs('audit-log.index')];
     }
 @endphp
 

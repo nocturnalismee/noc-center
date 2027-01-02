@@ -129,6 +129,13 @@
                                 </a>
                             @endif
 
+                            @if (auth()->user()->canOperate())
+                                <a href="{{ route('audit-log.index') }}" @if (request()->routeIs('audit-log.index')) aria-current="page" @endif class="nav-link" title="Audit log" aria-label="Audit log" data-tooltip="Audit log">
+                                    <x-heroicon-o-document-text class="h-5 w-5 shrink-0" />
+                                    <span class="sidebar-label">Audit log</span>
+                                </a>
+                            @endif
+
                         @endauth
                     </div>
                 </div>

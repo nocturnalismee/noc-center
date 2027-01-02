@@ -106,14 +106,14 @@
                                 {{ $user->last_login_at ? $user->last_login_at->timezone('Asia/Jakarta')->format('Y-m-d H:i').' WIB' : '—' }}
                             </td>
                             <td class="text-right" data-label="Actions">
-                                <div class="flex flex-wrap justify-end gap-3 text-[12px]">
-                                    <button type="button" wire:click="openEdit({{ $user->id }})" class="text-text-sub hover:text-text">Edit</button>
-                                    <button type="button" wire:click="startReset({{ $user->id }})" class="text-text-sub hover:text-text">Reset password</button>
+                                <div class="flex flex-wrap justify-end gap-2">
+                                    <button type="button" wire:click="openEdit({{ $user->id }})" class="secondary-button h-9 px-3 text-[12px]">Edit</button>
+                                    <button type="button" wire:click="startReset({{ $user->id }})" class="secondary-button h-9 px-3 text-[12px]">Reset password</button>
                                     <button
                                         type="button"
                                         id="user-delete-{{ $user->id }}"
                                         wire:click="startDelete({{ $user->id }})"
-                                        class="text-text-sub hover:text-critical"
+                                        class="secondary-button h-9 border-critical px-3 text-[12px] text-critical"
                                     >Delete</button>
                                 </div>
 
