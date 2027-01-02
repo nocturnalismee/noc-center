@@ -3,6 +3,7 @@ import Pusher from 'pusher-js';
 
 let echo = null;
 let status = 'unavailable';
+let unbindLifecycle = null;
 
 function realtimeConfig() {
     return window.__NOC_REALTIME__ ?? {};
@@ -19,6 +20,8 @@ function setStatus(next) {
 }
 
 function disableRealtime() {
+    unbindLifecycle?.();
+    unbindLifecycle = null;
     echo = null;
     window.NocRealtime = {
         enabled: false,
@@ -29,6 +32,29 @@ function disableRealtime() {
     };
 
     setStatus('unavailable');
+}
+
+export function bindRealtimeLifecycle(target, pusher, onStatus = () => {}) {
+    const handlePageHide = () => {
+        pusher?.disconnect?.();
+    };
+
+    const handlePageShow = (event) => {
+        if (!event?.persisted) {
+            return;
+        }
+
+        onStatus('connecting');
+        pusher?.connect?.();
+    };
+
+    target.addEventListener('pagehide', handlePageHide);
+    target.addEventListener('pageshow', handlePageShow);
+
+    return () => {
+        target.removeEventListener('pagehide', handlePageHide);
+        target.removeEventListener('pageshow', handlePageShow);
+    };
 }
 
 export function bootRealtime() {
@@ -59,6 +85,9 @@ export function bootRealtime() {
         echo.connector?.pusher?.connection?.bind('disconnected', () => setStatus('connecting'));
         echo.connector?.pusher?.connection?.bind('unavailable', () => setStatus('unavailable'));
         echo.connector?.pusher?.connection?.bind('failed', () => setStatus('unavailable'));
+
+        unbindLifecycle?.();
+        unbindLifecycle = bindRealtimeLifecycle(window, echo.connector?.pusher, setStatus);
     } catch (error) {
         console.error('Realtime could not start; continuing with polling.', error);
         disableRealtime();
