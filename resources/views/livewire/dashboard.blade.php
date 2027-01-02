@@ -129,7 +129,7 @@
         <section class="mt-8" data-dashboard-activity aria-labelledby="activity-heading">
             <div class="flex items-baseline justify-between gap-3">
                 <h2 id="activity-heading" class="text-[15px] font-semibold text-text">Activity</h2>
-                <a href="{{ route('activity.index') }}" class="text-[12px] text-focus hover:underline">Open audit log</a>
+                <a href="{{ route('audit-log.index') }}" class="text-[12px] text-focus hover:underline">Open audit log</a>
             </div>
 
             @if ($activityEvents->isEmpty())

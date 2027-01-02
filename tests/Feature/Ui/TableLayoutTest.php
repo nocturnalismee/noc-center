@@ -50,7 +50,7 @@ class TableLayoutTest extends TestCase
         $this->assertStringContainsString('w-[136px]', $alerts);
         $this->assertStringContainsString('w-[104px]', $alerts);
 
-        $activity = File::get(resource_path('views/livewire/activity/index.blade.php'));
+        $activity = File::get(resource_path('views/livewire/audit/event-table.blade.php'));
         $this->assertStringContainsString('w-[176px]', $activity);
         $this->assertStringContainsString('w-[192px]', $activity);
         $this->assertStringContainsString('w-[152px]', $activity);

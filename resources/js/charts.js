@@ -315,6 +315,66 @@ function mergePoints(payloads, fallbackStepSeconds) {
     return merged;
 }
 
+export const SKELETON_DELAY_MS = 300;
+
+export function chartErrorMessage(error) {
+    const status = Number(error?.status);
+
+    if (Number.isFinite(status) && status >= 500) {
+        return `The server could not return chart data (HTTP ${status}). Try again.`;
+    }
+
+    if ([401, 403, 404].includes(status)) {
+        return 'Chart data is not available for this range.';
+    }
+
+    if (error?.name === 'TypeError' || /failed to fetch|network/i.test(String(error?.message ?? ''))) {
+        return 'Could not reach the server. Check your connection and try again.';
+    }
+
+    return 'Chart data could not be loaded.';
+}
+
+export function clearChartSkeleton(el) {
+    if (!el) {
+        return;
+    }
+
+    if (el.__skeletonTimer != null && typeof window !== 'undefined' && typeof window.clearTimeout === 'function') {
+        window.clearTimeout(el.__skeletonTimer);
+    }
+
+    el.__skeletonTimer = null;
+    const skeleton = el.querySelector?.('[data-chart-skeleton]');
+
+    if (skeleton) {
+        skeleton.hidden = true;
+    }
+}
+
+export function scheduleChartSkeleton(el, delay = SKELETON_DELAY_MS) {
+    if (!el) {
+        return;
+    }
+
+    clearChartSkeleton(el);
+    const skeleton = el.querySelector?.('[data-chart-skeleton]');
+
+    if (!skeleton || typeof window === 'undefined' || typeof window.setTimeout !== 'function') {
+        return;
+    }
+
+    el.__skeletonTimer = window.setTimeout(() => {
+        el.__skeletonTimer = null;
+
+        if (el.dataset?.chartMounted === 'true'
+            && el.dataset?.chartReady !== 'true'
+            && el.dataset?.chartError !== 'true') {
+            skeleton.hidden = false;
+        }
+    }, delay);
+}
+
 async function fetchPayload(series) {
     const response = await fetch(series.url, {
         headers: { Accept: 'application/json' },
@@ -322,7 +382,9 @@ async function fetchPayload(series) {
     });
 
     if (!response.ok) {
-        throw new Error(`Series request failed (${response.status})`);
+        const error = new Error(`Series request failed (${response.status})`);
+        error.status = response.status;
+        throw error;
     }
 
     return response.json();
@@ -444,12 +506,19 @@ function buildDatasets(series, merged) {
     });
 }
 
-function setChartState(el, state, message = '') {
+function setChartState(el, state, message = '', errorDetail = '') {
     const status = el.querySelector('[data-chart-status]');
     const error = el.querySelector('[data-chart-error]');
+    const errorMessage = el.querySelector('[data-chart-error-message]');
     const retry = el.querySelector('[data-chart-retry]');
 
     el.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+
+    if (state === 'loading') {
+        scheduleChartSkeleton(el);
+    } else {
+        clearChartSkeleton(el);
+    }
 
     if (status) {
         status.hidden = !['loading', 'empty'].includes(state);
@@ -460,12 +529,17 @@ function setChartState(el, state, message = '') {
         error.hidden = state !== 'error';
     }
 
+    if (errorMessage && state === 'error') {
+        errorMessage.textContent = errorDetail || 'Chart data could not be loaded.';
+    }
+
     if (retry) {
         retry.disabled = state === 'loading';
     }
 }
 
 function resetChartInstance(el) {
+    clearChartSkeleton(el);
     el.chart?.destroy?.();
     el.chart = null;
     delete el.dataset.chartMounted;
@@ -540,7 +614,7 @@ export async function mountSeriesChart(el, url = null, deps = {}) {
     } catch (error) {
         console.warn('Series chart unavailable', error);
         el.dataset.chartError = 'true';
-        setChartState(el, 'error');
+        setChartState(el, 'error', '', chartErrorMessage(error));
     }
 }
 
@@ -619,7 +693,7 @@ export async function updateSeriesChart(el, deps = {}) {
     } catch (error) {
         console.warn('Series chart refresh unavailable', error);
         el.dataset.chartError = 'true';
-        setChartState(el, 'error');
+        setChartState(el, 'error', '', chartErrorMessage(error));
     }
 }
 

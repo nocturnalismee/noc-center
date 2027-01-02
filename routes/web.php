@@ -8,6 +8,7 @@ use App\Http\Controllers\TokenRevealController;
 use App\Livewire\Activity\Index as ActivityIndex;
 use App\Livewire\Alerts\Index as AlertsIndex;
 use App\Livewire\Alerts\Show as AlertsShow;
+use App\Livewire\AuditLog\Index as AuditLogIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Servers\Create;
 use App\Livewire\Servers\Edit;
@@ -54,6 +55,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/settings/deleted-servers', DeletedServers::class)->name('settings.deleted-servers');
 
     Route::livewire('/activity', ActivityIndex::class)->name('activity.index');
+    Route::livewire('/audit-log', AuditLogIndex::class)->name('audit-log.index');
 
     Route::view('/agent/guide', 'agent.guide')->name('agent.guide');
 });

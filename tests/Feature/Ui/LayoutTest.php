@@ -37,6 +37,7 @@ class LayoutTest extends TestCase
             'servers.index',
             'alerts.index',
             'activity.index',
+            'audit-log.index',
             'settings.index',
             'settings.users',
         ] as $name) {
@@ -45,11 +46,10 @@ class LayoutTest extends TestCase
 
         $response->assertSee('aria-current="page"', false);
 
-        foreach (['Dashboard', 'Servers', 'Alerts', 'Activity', 'Settings', 'Users'] as $label) {
+        foreach (['Dashboard', 'Servers', 'Alerts', 'Activity', 'Settings', 'Users', 'Audit log'] as $label) {
             $response->assertSee('aria-label="'.$label.'"', false);
         }
 
-        $response->assertDontSee('aria-label="Audit log"', false);
         $response->assertSee('data-search-hint', false);
 
         $response->assertSee('data-sidebar-toggle', false);
@@ -140,7 +140,9 @@ class LayoutTest extends TestCase
             ->get('/dashboard')
             ->assertOk()
             ->assertDontSee('href="'.route('activity.index').'"', false)
-            ->assertDontSee('aria-label="Activity"', false);
+            ->assertDontSee('href="'.route('audit-log.index').'"', false)
+            ->assertDontSee('aria-label="Activity"', false)
+            ->assertDontSee('aria-label="Audit log"', false);
     }
 
     public function test_the_account_menu_exposes_menu_attributes_and_the_sidebar_defers_dialog_attributes(): void
@@ -371,6 +373,26 @@ class LayoutTest extends TestCase
         $response->assertDontSee('data-sidebar-toggle', false);
         $response->assertDontSee('Audit log');
         $response->assertDontSee('OPERATIONS CONSOLE');
+    }
+
+    public function test_login_error_summary_is_focused_and_email_autofocus_is_deferred(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('autofocus', false)
+            ->assertDontSee('data-error-summary', false);
+
+        $this->from('/login')
+            ->post('/login', ['email' => 'not-an-email', 'password' => ''])
+            ->assertRedirect('/login');
+
+        $html = $this->get('/login')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/data-error-summary[^>]*tabindex="-1"/s', $html);
+        $this->assertStringContainsString('x-init="$nextTick(() => $el.focus())"', $html);
+        preg_match('/<input[^>]*id="email"[^>]*>/s', $html, $emailInput);
+        $this->assertNotEmpty($emailInput);
+        $this->assertStringNotContainsString('autofocus', $emailInput[0]);
     }
 
     public function test_the_sign_in_screen_preserves_old_input_and_the_error_summary(): void

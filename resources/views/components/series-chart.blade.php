@@ -51,10 +51,17 @@
     >
         <canvas role="img" aria-label="{{ $chart['title'] }} chart. {{ $chart['summary'] }}"></canvas>
 
+        <div data-chart-skeleton class="chart-skeleton" aria-hidden="true" hidden>
+            <span class="chart-skeleton__bar" style="width: 88%"></span>
+            <span class="chart-skeleton__bar" style="width: 64%"></span>
+            <span class="chart-skeleton__bar" style="width: 76%"></span>
+            <span class="chart-skeleton__bar" style="width: 52%"></span>
+        </div>
+
         <div data-chart-status class="pointer-events-none absolute left-3 top-2 z-10 text-[12px] text-text-muted" role="status" aria-live="polite" hidden></div>
 
         <div data-chart-error class="absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-3 border border-border bg-canvas px-3 py-2 text-[12px] text-critical" role="alert" hidden>
-            <span>Chart data could not be loaded.</span>
+            <span data-chart-error-message>Chart data could not be loaded.</span>
             <button type="button" data-chart-retry class="pointer-events-auto underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus">Try again</button>
         </div>
 

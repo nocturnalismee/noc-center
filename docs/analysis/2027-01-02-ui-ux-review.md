@@ -235,4 +235,14 @@ Perbaikan berikut sudah diimplementasikan dan diverifikasi ulang dengan test oto
 
 Verifikasi terakhir: PHPUnit 1235 test lulus, 39 test JS lulus, `npm run build` sukses, dan pemeriksaan browser pada 1440/1024/768/390 tidak menemukan overflow body maupun console error pada alur normal. Detail bukti perbaikan tercatat di plan `docs/superpowers/plans/2027-01-02-ui-ux-review-fixes.md`.
 
-**Masih ditunda (perlu pass tersendiri):** master–detail alerts ≥1024px, penambahan item navigasi Audit log/rute baru, perombakan gestur drawer, sistem skeleton 300ms, dan pembersihan Activity/Users yang lebih luas.
+### Tindak lanjut tahap 2 (2 Januari 2027)
+
+Item yang sebelumnya ditunda sudah diimplementasikan dan diverifikasi:
+
+- **Alerts master–detail ≥1024px**: daftar master di kiri + pane detail 420px pada 1024–1279 dan 492px pada ≥1280; detail memakai komponen Livewire tersemat yang berbagi partial dengan halaman detail penuh. Memilih alert, filter, acknowledge/resolve, dan route detail <1024 sudah diperiksa di browser. `/alerts/{alert}` tetap tersedia.
+- **Activity vs Audit log**: Activity di Fleet kini berupa feed 50 operasi terbaru tanpa filter; **Audit log** penuh dengan filter action/actor/tanggal berada di Admin (`/audit-log`). Metadata menampilkan `key=value` dengan redaksi token/secret/password dan pembatasan panjang nilai.
+- **Gestur drawer mobile**: pointer drag-to-close 1:1 dengan threshold arah, velocity, snap-back, click suppression, dan pengembalian fokus. Diverifikasi via drag di viewport 390 (drawer tertutup, fokus kembali ke tombol Open navigation).
+- **Skeleton 300ms & error chart**: skeleton chart muncul hanya bila pemuatan melewati 300ms dan hilang saat data siap; pesan error membedakan jaringan, HTTP 5xx, dan data tidak tersedia. Diverifikasi dengan respons `/series` diperlambat dan HTTP 500.
+- **Login & Users**: ringkasan error login menerima fokus (email `autofocus` ditunda saat error); aksi baris Users menjadi tombol sekunder kompak dengan target coarse tetap 44px.
+
+**Sisa QA yang belum dijalankan:** audit kontras terukur otomatis, uji pembaca layar nyata, dan QA manual perangkat fisik; secara fungsional item UI yang ditunda sudah ditangani.

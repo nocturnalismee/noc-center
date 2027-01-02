@@ -13,6 +13,7 @@ import { registerLivewireProgress } from './refresh-progress';
 import { COPY_FEEDBACK_MS, initLiveValues, initTabs } from './ui';
 import { initInstallChecklists } from './install-checklist';
 import { initRailTooltips } from './rail-tooltip';
+import { initSidebarDrag } from './sidebar-drag';
 
 window.Alpine = Alpine;
 window.NocCharts = { fitSeriesCharts, refreshSeriesCharts, updateSeriesCharts };
@@ -133,6 +134,15 @@ function closeSidebar({ restoreFocus = true } = {}) {
         opener?.focus();
     }
 }
+
+initSidebarDrag({
+    sidebar: sidebarElement(),
+    backdrop: backdropElement(),
+    isOpen: () => sidebarElement()?.classList.contains('is-open') ?? false,
+    isMobile: () => mobileQuery.matches,
+    onClose: () => closeSidebar(),
+    prefersReducedMotion,
+});
 
 let accountMenuOpen = false;
 let accountMenuHideTimer = null;

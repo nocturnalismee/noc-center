@@ -57,8 +57,8 @@ class TypographyScaleTest extends TestCase
     {
         $views = [
             'alerts/index.blade.php',
-            'alerts/show.blade.php',
-            'activity/index.blade.php',
+            'alerts/partials/delivery.blade.php',
+            'audit/event-table.blade.php',
             'servers/server-table.blade.php',
             'servers/show.blade.php',
             'servers/tabs/modules.blade.php',
