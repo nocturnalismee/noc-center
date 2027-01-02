@@ -17,4 +17,15 @@ return [
         'per_token_per_minute' => (int) env('VULNERABILITY_INVENTORY_PER_TOKEN_PER_MINUTE', 10),
         'max_packages' => (int) env('VULNERABILITY_INVENTORY_MAX_PACKAGES', 10_000),
     ],
+
+    'feeds' => [
+        'kev_url' => env(
+            'VULNERABILITY_KEV_URL',
+            'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json',
+        ),
+        'epss_url' => env(
+            'VULNERABILITY_EPSS_URL',
+            'https://epss.empiricalsecurity.com/epss_scores-current.csv.gz',
+        ),
+    ],
 ];
