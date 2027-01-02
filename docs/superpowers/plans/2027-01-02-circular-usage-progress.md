@@ -77,3 +77,7 @@
 3. **Normal colour:** green `--ok` below warning, matching the previous usage bars; `--warning` and `--critical` at their configured thresholds.
 4. **Accessibility:** ring SVG is decorative; percentage text stays visible; sr-only threshold state for warning/critical; missing values stay `—` without a ring.
 5. **Contract:** `DESIGN.md` updated with a narrow exception for these 40px table/mobile usage rings.
+
+## Revision 2 Jan 2027
+
+Ring colour bands are visual only and fixed: `<50%` = `--ok`, `50–79.99%` = `--warning`, `>=80%` = `--critical`. Alert thresholds in Settings are unchanged; `ServerTable` no longer reads them for ring rendering.

@@ -1,15 +1,15 @@
 @props([
     'label',
     'value' => null,
-    'thresholds' => [],
     'showLabel' => false,
 ])
 
 @php
     $hasValue = $value !== null;
     $clamped = $hasValue ? max(0, min(100, (float) $value)) : 0;
-    $tone = $hasValue ? \App\Support\MetricFormatter::tone((float) $value, $thresholds) : null;
-    $toneClass = 'usage-ring--'.($tone === 'muted' || $tone === null ? 'ok' : $tone);
+    $rounded = $hasValue ? round((float) $value) : null;
+    $tone = ! $hasValue ? null : ($rounded >= 80 ? 'critical' : ($rounded >= 50 ? 'warning' : 'ok'));
+    $toneClass = 'usage-ring--'.($tone ?? 'ok');
     $offset = 100 - round($clamped, 1);
     $percent = \App\Support\MetricFormatter::percent($hasValue ? (float) $value : null);
     $stateLabel = match ($tone) {

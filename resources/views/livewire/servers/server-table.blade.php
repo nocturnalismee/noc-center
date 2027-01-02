@@ -130,13 +130,13 @@
                                 </p>
                             </td>
                             <td class="usage-cell px-1 text-right align-middle">
-                                <x-ui.usage-ring label="CPU" :value="$server->cpu_usage_pct" :thresholds="$thresholds['cpu']" />
+                                <x-ui.usage-ring label="CPU" :value="$server->cpu_usage_pct" />
                             </td>
                             <td class="usage-cell px-1 text-right align-middle">
-                                <x-ui.usage-ring label="Memory" :value="$server->mem_used_pct" :thresholds="$thresholds['memory']" />
+                                <x-ui.usage-ring label="Memory" :value="$server->mem_used_pct" />
                             </td>
                             <td class="usage-cell px-1 text-right align-middle">
-                                <x-ui.usage-ring label="Disk" :value="$server->disk_used_pct" :thresholds="$thresholds['disk']" />
+                                <x-ui.usage-ring label="Disk" :value="$server->disk_used_pct" />
                             </td>
                             <td class="server-col-secondary pr-2 text-right font-mono text-[13px] {{ $server->load1 === null ? 'text-text-muted' : 'text-text' }}">{{ $this->load($server->load1) }}</td>
                             <td class="server-col-secondary pl-2 pr-2">
@@ -165,9 +165,9 @@
                     <p class="mt-1.5 truncate text-[13.5px] font-medium text-text">{{ $server->name }}</p>
                     <p class="truncate font-mono text-[11px] text-text-muted">{{ $server->hostname }}@if ($server->ip_address) · {{ $server->ip_address }}@endif</p>
                     <div class="mt-3 grid grid-cols-3 gap-2 border-t border-divider pt-3">
-                        <x-ui.usage-ring label="CPU" :value="$server->cpu_usage_pct" :thresholds="$thresholds['cpu']" :show-label="true" />
-                        <x-ui.usage-ring label="Mem" :value="$server->mem_used_pct" :thresholds="$thresholds['memory']" :show-label="true" />
-                        <x-ui.usage-ring label="Disk" :value="$server->disk_used_pct" :thresholds="$thresholds['disk']" :show-label="true" />
+                        <x-ui.usage-ring label="CPU" :value="$server->cpu_usage_pct" :show-label="true" />
+                        <x-ui.usage-ring label="Mem" :value="$server->mem_used_pct" :show-label="true" />
+                        <x-ui.usage-ring label="Disk" :value="$server->disk_used_pct" :show-label="true" />
                     </div>
                 </a>
             @endforeach

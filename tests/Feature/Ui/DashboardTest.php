@@ -8,6 +8,7 @@ use App\Livewire\Settings\AlertSettings;
 use App\Models\Alert;
 use App\Models\AuditEvent;
 use App\Models\Server;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\FleetSummary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -448,9 +449,14 @@ class DashboardTest extends TestCase
         $this->assertStringNotContainsString('style="width:', $html);
     }
 
-    public function test_resource_cells_render_threshold_coloured_usage_rings(): void
+    public function test_resource_cells_render_fixed_band_usage_rings(): void
     {
-        $this->online('ok-01', ['cpu_usage_pct' => 10, 'mem_used_pct' => 90, 'disk_used_pct' => 96]);
+        // Alert thresholds are deliberately much lower; ring bands must not follow them.
+        Setting::query()->create(['key' => 'alerts.rules.cpu_high.warning', 'value' => '5', 'type' => 'int', 'is_secret' => false]);
+        Setting::query()->create(['key' => 'alerts.rules.cpu_high.critical', 'value' => '8', 'type' => 'int', 'is_secret' => false]);
+        Cache::flush();
+
+        $this->online('ok-01', ['cpu_usage_pct' => 10, 'mem_used_pct' => 60, 'disk_used_pct' => 96]);
         $this->online('empty-01', ['cpu_usage_pct' => null, 'mem_used_pct' => null, 'disk_used_pct' => null]);
 
         $html = Livewire::test(ServerTable::class)->html();
