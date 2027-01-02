@@ -28,4 +28,12 @@ return [
             'https://epss.empiricalsecurity.com/epss_scores-current.csv.gz',
         ),
     ],
+
+    'osv' => [
+        'base_url' => env('VULNERABILITY_OSV_URL', 'https://api.osv.dev'),
+        'batch_size' => (int) env('VULNERABILITY_OSV_BATCH_SIZE', 1000),
+        'timeout' => (int) env('VULNERABILITY_OSV_TIMEOUT', 20),
+        'cache_ttl_hours' => (int) env('VULNERABILITY_OSV_CACHE_TTL_HOURS', 24),
+        'detail_cache_hours' => (int) env('VULNERABILITY_OSV_DETAIL_CACHE_HOURS', 24),
+    ],
 ];

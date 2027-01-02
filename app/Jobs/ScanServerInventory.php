@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Models\ServerInventory;
+use App\Services\Vulnerabilities\ScanRunner;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -16,8 +18,11 @@ class ScanServerInventory implements ShouldQueue
     {
     }
 
-    public function handle(): void
+    public function handle(ScanRunner $runner): void
     {
-        // Wired to the vulnerability scan pipeline in a later task.
+        $inventory = ServerInventory::query()->find($this->inventoryId);
+        if ($inventory !== null) {
+            $runner->run($inventory);
+        }
     }
 }
