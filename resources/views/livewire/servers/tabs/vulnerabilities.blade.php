@@ -115,11 +115,16 @@
                                         <p class="font-mono text-[12px] text-text">{{ $group['advisory_id'] }}</p>
                                         <p class="mt-0.5 break-words text-[12px] text-text-sub">{{ $group['title'] }}</p>
                                         @if ($group['cve_ids'] !== [])
-                                            <p class="mt-1 flex flex-wrap gap-1.5">
-                                                @foreach ($group['cve_ids'] as $cve)
-                                                    <span class="font-mono text-[11px] text-text-muted">{{ $cve }}</span>
-                                                @endforeach
-                                            </p>
+                                            <details class="vulnerability-cves mt-1">
+                                                <summary class="text-[12px] font-medium text-focus hover:underline">
+                                                    CVEs ({{ count($group['cve_ids']) }})
+                                                </summary>
+                                                <div class="vulnerability-cves__list flex flex-wrap gap-1.5">
+                                                    @foreach ($group['cve_ids'] as $cve)
+                                                        <span class="font-mono text-[11px] text-text-muted">{{ $cve }}</span>
+                                                    @endforeach
+                                                </div>
+                                            </details>
                                         @endif
                                     </td>
                                     <td data-label="Affected packages">

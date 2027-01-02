@@ -348,6 +348,35 @@ class ServerVulnerabilitiesTabTest extends TestCase
         $this->assertSame(1, substr_count($response->getContent(), 'ADV-KERNEL'));
     }
 
+    public function test_long_cve_list_is_collapsed_in_grouped_findings(): void
+    {
+        $server = $this->server();
+        $inventory = $this->inventory($server, [
+            'scan_status' => 'completed',
+            'coverage' => 'full',
+            'scanned_at' => now()->subMinutes(20),
+        ]);
+        $this->advisory('ADV-CVES', 'Kernel security update');
+
+        $cves = array_map(fn (int $i): string => sprintf('CVE-2026-%04d', $i), range(1, 12));
+        $this->finding($server, $inventory, [
+            'advisory_id' => 'ADV-CVES',
+            'package_name' => 'kernel-core',
+            'cve_ids' => $cves,
+        ]);
+
+        $response = $this->actingAs(User::factory()->create())
+            ->get(route('servers.show', ['server' => $server, 'tab' => 'vulnerabilities']))
+            ->assertOk()
+            ->assertSee('CVEs (12)', false)
+            ->assertSee('<details', false)
+            ->assertSee('vulnerability-cves', false);
+
+        $content = $response->getContent();
+        $this->assertStringContainsString('CVE-2026-0001', $content);
+        $this->assertStringContainsString('CVE-2026-0012', $content);
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */

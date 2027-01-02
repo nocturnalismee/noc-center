@@ -493,7 +493,7 @@ Application packages (Composer, npm, Python, panels) are out of scope.
   then EPSS descending (nulls last), then CVSS/severity descending. Each group
   shows aggregate risk, all affected installed packages with installed/fixed
   versions, CVE list, title, KEV badge, numeric EPSS, severity/CVSS, and
-  collapsed safe external reference links; groups are paginated 25 per page.
+  collapsing safe external reference links and CVE lists; groups are paginated 25 per page.
   Viewers can read both pages.
 
 Manual operations:

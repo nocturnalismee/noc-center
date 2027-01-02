@@ -757,6 +757,33 @@
         padding-right: 4px;
     }
 
+    .vulnerability-cves summary {
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .vulnerability-cves summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .vulnerability-cves summary::before {
+        content: '+';
+        display: inline-block;
+        width: 12px;
+        color: var(--text-muted);
+    }
+
+    .vulnerability-cves[open] summary::before {
+        content: '−';
+    }
+
+    .vulnerability-cves__list {
+        max-height: 10rem;
+        margin-top: 4px;
+        overflow-y: auto;
+        padding-right: 4px;
+    }
+
     @media (max-width: 767px) {
         .vulnerability-findings-table {
             min-width: 0;
