@@ -58,6 +58,7 @@ class LayoutTest extends TestCase
         $response->assertSee('Andi Pratama');
         $response->assertSee('Administrator');
         $response->assertSee('data-sidebar-backdrop', false);
+        $response->assertDontSee('UTC in storage · Asia/Jakarta display');
 
         $html = (string) $response->getContent();
         $this->assertStringContainsString("localStorage.getItem('theme')", $html);
@@ -356,17 +357,21 @@ class LayoutTest extends TestCase
         $response->assertOk();
         $response->assertSee('Sign in');
         $response->assertSee('Use your NOC Center account to continue.');
-        $response->assertSee('Need access? Contact your administrator.');
+        $response->assertDontSee('Need access? Contact your administrator.');
+        $response->assertDontSee('Accounts are created by administrators.');
+        $response->assertDontSee('Public registration is disabled.');
+        $response->assertDontSee('UTC in storage · Asia/Jakarta display');
+        $response->assertDontSee('href="'.route('agent.guide').'"', false);
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
         $response->assertSee('name="remember"', false);
         $response->assertSee('autocomplete="username"', false);
         $response->assertSee('autocomplete="current-password"', false);
         $response->assertSee('data-theme-toggle', false);
-        $response->assertSee('Accounts are created by administrators.');
+        $response->assertSee('Internal operations console');
         $response->assertDontSee('Read the access policy');
         $response->assertDontSee('Changelog');
-        $response->assertSee('href="'.route('agent.guide').'"', false);
+        $response->assertDontSee('Agent guide');
         $response->assertSee(route('login.store'), false);
         $response->assertSee(route('password.request'), false);
 
@@ -411,7 +416,7 @@ class LayoutTest extends TestCase
         $this->get('/forgot-password')
             ->assertOk()
             ->assertSee(route('password.email'), false)
-            ->assertSee('Need access? Contact your administrator.');
+            ->assertDontSee('Need access? Contact your administrator.');
 
         $this->get('/reset-password/dummy-token')
             ->assertOk()

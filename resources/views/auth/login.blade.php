@@ -2,7 +2,11 @@
 
 @section('title', 'Sign in — '.config('app.name'))
 
+@inject('turnstile', 'App\Services\Turnstile')
+
 @section('content')
+    @php($turnstileEnabled = $turnstile->enabled())
+
     <h1 class="text-[24px] font-semibold leading-8 tracking-[-0.01em] text-text">Sign in</h1>
     <p class="mt-1 text-[13.5px] text-text-sub">Use your NOC Center account to continue.</p>
 
@@ -88,11 +92,30 @@
             @endif
         </div>
 
+        @if ($turnstileEnabled)
+            <div role="group" aria-label="Security verification">
+                <div
+                    class="cf-turnstile"
+                    data-sitekey="{{ $turnstile->siteKey() }}"
+                    data-theme="auto"
+                ></div>
+                @error('cf-turnstile-response')
+                    <p id="turnstile-error" class="mt-1.5 text-[12px] text-critical">{{ $message }}</p>
+                @enderror
+            </div>
+        @endif
+
         <button type="submit" class="primary-button h-11 w-full">Sign in</button>
     </form>
-
-    <div class="mt-6 border-t border-divider pt-5">
-        <p class="text-[13px] text-text-sub">Accounts are created by administrators.</p>
-        <p class="mt-0.5 text-[13px] text-text-sub">Public registration is disabled.</p>
-    </div>
 @endsection
+
+@if ($turnstileEnabled)
+    @push('scripts')
+        <script
+            src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+            async
+            defer
+            nonce="{{ $cspNonce }}"
+        ></script>
+    @endpush
+@endif

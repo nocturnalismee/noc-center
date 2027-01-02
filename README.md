@@ -356,6 +356,24 @@ Notes:
 - On a VPS, Redis must be installed and listening on loopback; the queue and
   scheduler systemd units assume the application is at `/var/www/noc/current`.
 
+### Cloudflare Turnstile on sign-in (optional)
+
+Set both keys from the Cloudflare Turnstile dashboard to require a challenge
+on `/login`; leave both empty to keep the current sign-in form unchanged:
+
+```dotenv
+TURNSTILE_SITE_KEY=0x4AAAAAAA...
+TURNSTILE_SECRET_KEY=0x4AAAAAAA...
+```
+
+The widget script loads only when both keys are present, and the CSP allows
+`https://challenges.cloudflare.com` only in that state. The secret key stays on
+the server; verification runs in a login middleware and fails closed when
+Cloudflare rejects the token, returns an error, or cannot be reached. Run
+`php artisan config:cache` after changing the keys. `TURNSTILE_VERIFY_URL`
+optionally overrides the verification endpoint (default
+`https://challenges.cloudflare.com/turnstile/v0/siteverify`).
+
 ## Scheduler and queue
 
 The schedule lives in `routes/console.php` and runs:

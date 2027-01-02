@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Turnstile;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
@@ -24,14 +25,24 @@ class SecurityHeaders
 
         $connectSrc = "'self'";
         $realtimeOrigin = $this->realtimeOrigin();
+        $turnstileEnabled = app(Turnstile::class)->enabled();
+        $turnstileOrigin = 'https://challenges.cloudflare.com';
 
         if ($realtimeOrigin !== null) {
             $connectSrc .= ' '.$realtimeOrigin;
         }
 
+        if ($turnstileEnabled) {
+            $connectSrc .= ' '.$turnstileOrigin;
+        }
+
+        $scriptSrc = "script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'"
+            .($turnstileEnabled ? ' '.$turnstileOrigin : '');
+        $frameSrc = $turnstileEnabled ? $turnstileOrigin : "'none'";
+
         $response->headers->set(
             'Content-Security-Policy',
-            "default-src 'self'; script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src {$connectSrc}; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+            "default-src 'self'; {$scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src {$connectSrc}; object-src 'none'; frame-src {$frameSrc}; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
         );
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
