@@ -226,22 +226,26 @@ final class FleetState
      */
     public static function usageThresholds(SettingsRepository $settings, array $rules = ['cpu', 'memory', 'disk']): array
     {
+        $keys = [];
+
+        foreach ($rules as $rule) {
+            foreach (['warning', 'critical'] as $key) {
+                $keys[] = 'alerts.rules.'.$rule.'_high.'.$key;
+            }
+        }
+
+        $values = $settings->many($keys);
         $thresholds = [];
 
         foreach ($rules as $rule) {
-            $thresholds[$rule] = [
-                'warning' => self::threshold($settings, $rule, 'warning'),
-                'critical' => self::threshold($settings, $rule, 'critical'),
-            ];
+            $thresholds[$rule] = [];
+
+            foreach (['warning', 'critical'] as $key) {
+                $path = 'alerts.rules.'.$rule.'_high.'.$key;
+                $thresholds[$rule][$key] = (int) ($values[$path] ?? config($path));
+            }
         }
 
         return $thresholds;
-    }
-
-    private static function threshold(SettingsRepository $settings, string $rule, string $key): int
-    {
-        $path = 'alerts.rules.'.$rule.'_high.'.$key;
-
-        return (int) $settings->get($path, config($path));
     }
 }

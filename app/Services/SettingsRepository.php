@@ -90,6 +90,64 @@ class SettingsRepository
     }
 
     /**
+     * Read several settings in one database round-trip for callers that need
+     * a small set of values on every render (for example threshold rings).
+     * Missing keys return null so callers can apply their config default.
+     *
+     * @param  list<string>  $keys
+     * @return array<string, mixed>
+     */
+    public function many(array $keys): array
+    {
+        $values = [];
+        $missing = [];
+
+        foreach ($keys as $key) {
+            $cached = Cache::get(self::CACHE_PREFIX.$key);
+
+            if ($cached === self::ABSENT) {
+                $values[$key] = null;
+
+                continue;
+            }
+
+            if (is_array($cached)) {
+                $values[$key] = $this->valueFromRow($cached);
+
+                continue;
+            }
+
+            $missing[] = $key;
+        }
+
+        if ($missing !== []) {
+            $rows = Setting::query()->whereIn('key', $missing)->get()->keyBy('key');
+
+            foreach ($missing as $key) {
+                $setting = $rows->get($key);
+
+                if ($setting === null) {
+                    Cache::put(self::CACHE_PREFIX.$key, self::ABSENT, self::CACHE_TTL);
+                    $values[$key] = null;
+
+                    continue;
+                }
+
+                $row = [
+                    'value' => $setting->getRawOriginal('value'),
+                    'type' => (string) $setting->getRawOriginal('type'),
+                    'is_secret' => (bool) $setting->getRawOriginal('is_secret'),
+                ];
+
+                Cache::put(self::CACHE_PREFIX.$key, $row, self::CACHE_TTL);
+                $values[$key] = $this->valueFromRow($row);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
      * Determine whether the setting currently holds an encrypted secret.
      */
     public function hasSecret(string $key): bool
@@ -119,6 +177,28 @@ class SettingsRepository
      *
      * @return array{value: string|null, type: string, is_secret: bool}|null
      */
+    /**
+     * @param  array{value: string|null, type: string, is_secret: bool}  $row
+     */
+    private function valueFromRow(array $row): mixed
+    {
+        if ($row['value'] === null) {
+            return null;
+        }
+
+        $value = $row['value'];
+
+        if ($row['is_secret']) {
+            try {
+                $value = Crypt::decryptString((string) $value);
+            } catch (DecryptException) {
+                return null;
+            }
+        }
+
+        return $this->cast($value, $row['type']);
+    }
+
     private function row(string $key): ?array
     {
         $cached = Cache::get(self::CACHE_PREFIX.$key);

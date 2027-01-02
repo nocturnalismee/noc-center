@@ -7,6 +7,7 @@ use App\Enums\ServerHealth;
 use App\Enums\ServerStatus;
 use App\Fleet\FleetState;
 use App\Models\Server;
+use App\Services\SettingsRepository;
 use App\Support\MetricFormatter;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
@@ -135,6 +136,7 @@ class ServerTable extends Component
             'servers' => $servers,
             'counts' => $counts,
             'providers' => count($providers) >= 2 ? $providers : [],
+            'thresholds' => FleetState::usageThresholds(app(SettingsRepository::class)),
             'totalServers' => Server::query()->count(),
             'renderedAt' => now()->timezone('Asia/Jakarta'),
         ]);

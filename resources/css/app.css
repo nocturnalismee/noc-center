@@ -588,6 +588,10 @@
         border-bottom: 0;
     }
 
+    .data-table td.usage-cell {
+        padding-block: 4px;
+    }
+
     .data-table tbody tr {
         transition: background-color var(--motion-fast) var(--ease-out);
     }
@@ -857,6 +861,63 @@
     }
 }
 
+
+
+.usage-ring {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.usage-ring__svg {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+}
+
+.usage-ring__track {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 4;
+}
+
+.usage-ring__value {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    transform: rotate(-90deg);
+    transform-origin: 20px 20px;
+    transition:
+        stroke-dashoffset var(--motion-medium) var(--ease-out),
+        stroke var(--motion-medium) var(--ease-out);
+}
+
+.usage-ring--ok .usage-ring__value {
+    stroke: var(--ok);
+}
+
+.usage-ring--warning .usage-ring__value {
+    stroke: var(--warning);
+}
+
+.usage-ring--critical .usage-ring__value {
+    stroke: var(--critical);
+}
+
+.usage-ring__label {
+    position: relative;
+    z-index: 1;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
 
 .chart-skeleton {
     position: absolute;
